@@ -1,0 +1,1168 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Imprint — Weight-Level Personal AI</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --bg-elev: #151821;
+      --bg-card: #1a1e29;
+      --bg-hover: #222736;
+      --border: #262c3d;
+      --text: #e6eaf2;
+      --text-muted: #939db5;
+      --text-faint: #667089;
+      --accent: #5b7cfa;
+      --accent-soft: rgba(91, 124, 250, 0.14);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.14);
+      --radius: 8px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+
+    [data-theme="light"] {
+      --bg: #f6f7f9;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-hover: #eef1f6;
+      --border: #dfe3ec;
+      --text: #141824;
+      --text-muted: #525d73;
+      --text-faint: #7c879e;
+      --accent: #3b5bdb;
+      --accent-soft: rgba(59, 91, 219, 0.1);
+      --green: #0d9468;
+      --green-soft: rgba(13, 148, 104, 0.1);
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.1);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 224px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    aside {
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      gap: 6px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .brand-title {
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+    .theme-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .theme-btn:hover { background: var(--bg-hover); color: var(--text); }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+    }
+    .nav-btn:hover { background: var(--bg-hover); color: var(--text); }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--text);
+      border-color: rgba(91, 124, 250, 0.28);
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kv .k { color: var(--text-faint); }
+    .kv .v { font-family: var(--mono); font-size: 11.5px; color: var(--text); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 135px; }
+
+    /* Main area */
+    main {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header.topbar {
+      height: 52px;
+      min-height: 52px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elev);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 12px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-title { font-weight: 600; font-size: 14px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      padding: 3px 9px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+    }
+    .pill.ok { background: var(--green-soft); color: var(--green); border-color: transparent; }
+    .pill.warn { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+    .pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+    .view {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+    }
+    .view.active { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Chat View */
+    .chat-wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 14px;
+    }
+    .chat-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 13px;
+    }
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    .toggle input { accent-color: var(--accent); cursor: pointer; }
+
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-right: 4px;
+    }
+
+    .msg-user {
+      align-self: flex-end;
+      max-width: 72%;
+      background: var(--accent-soft);
+      border: 1px solid rgba(91, 124, 250, 0.25);
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      white-space: pre-wrap;
+    }
+
+    .ab-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .ab-grid.single { grid-template-columns: 1fr; }
+
+    .resp-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .resp-card.imprinted {
+      border-color: rgba(91, 124, 250, 0.45);
+    }
+    .resp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .resp-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-faint);
+    }
+    .resp-body {
+      white-space: pre-wrap;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+    .facts-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+    .fact-chip {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+    }
+
+    .composer {
+      display: flex;
+      gap: 10px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    textarea, input[type="text"], input[type="number"], select {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 9px 12px;
+      font-family: var(--sans);
+      font-size: 13.5px;
+      outline: none;
+    }
+    textarea:focus, input:focus, select:focus { border-color: var(--accent); }
+    .composer textarea { flex: 1; resize: none; height: 48px; }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.secondary {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.secondary:hover { background: var(--bg-hover); }
+    .btn.danger {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid transparent;
+    }
+    .btn.sm { padding: 4px 10px; font-size: 12px; }
+
+    /* Cards & Tables */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+    .muted { color: var(--text-muted); font-size: 13px; margin: 0; }
+    .stat-num {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .stat-label { font-size: 12px; color: var(--text-muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--text-faint); font-weight: 500; font-size: 12px; }
+    tr:hover td { background: var(--bg-hover); }
+    code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--bg-elev);
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .form-col { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 180px; }
+    label.field-label { font-size: 12px; color: var(--text-muted); }
+
+    .inline-teach {
+      margin-top: 6px;
+      padding: 10px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .inline-teach.open { display: flex; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      display: none;
+      z-index: 50;
+    }
+    .toast.show { display: block; }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      aside { display: none; }
+      .ab-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <div class="brand-title"><span class="brand-dot"></span>Imprint</div>
+      <button class="theme-btn" id="themeToggle" title="Toggle theme">Light</button>
+    </div>
+
+    <button class="nav-btn active" data-view="chat">
+      <span>Chat &amp; A/B compare</span>
+      <span class="badge" id="navImprintVer">v0</span>
+    </button>
+    <button class="nav-btn" data-view="ledger">
+      <span>Fact ledger</span>
+      <span class="badge" id="navFactCount">0</span>
+    </button>
+    <button class="nav-btn" data-view="sleep">
+      <span>Sleep consolidation</span>
+      <span class="badge" id="navPendingCount">0</span>
+    </button>
+    <button class="nav-btn" data-view="soul">
+      <span>Soul &amp; portability</span>
+      <span class="badge" id="navSoulSize">1 KB</span>
+    </button>
+    <button class="nav-btn" data-view="benchmarks">
+      <span>MoE benchmarks</span>
+      <span class="badge">MLX</span>
+    </button>
+
+    <div class="sidebar-foot">
+      <div class="kv"><span class="k">Engine</span><span class="v" id="sbEngine">—</span></div>
+      <div class="kv"><span class="k">Model</span><span class="v" id="sbModel">—</span></div>
+      <div class="kv"><span class="k">Soul vector</span><span class="v" id="sbSoul">1,024 B</span></div>
+      <div class="kv"><span class="k">Shared LoRA</span><span class="v" id="sbLora">0.94 MiB</span></div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="topbar-title" id="topbarTitle">Chat &amp; A/B compare</span>
+        <span class="pill" id="enginePill">Loading…</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span class="pill accent" id="promptPill">System prompt: 5 words (no .md dump)</span>
+      </div>
+    </header>
+
+    <!-- 1. Chat & A/B Compare -->
+    <section class="view active" id="view-chat">
+      <div class="chat-wrap">
+        <div class="chat-controls">
+          <label class="toggle">
+            <input type="checkbox" id="chkCompare" checked />
+            <span>Side-by-side Base vs My Imprint</span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="chkLedger" checked />
+            <span>Retrieve from Fact Ledger (BM25)</span>
+          </label>
+          <div style="margin-left:auto; display:flex; gap:8px;">
+            <button class="btn secondary sm" id="btnSamplePrompt">Try demo prompt</button>
+            <button class="btn secondary sm" id="btnClearChat">Clear</button>
+          </div>
+        </div>
+
+        <div class="chat-log" id="chatLog">
+          <div class="card">
+            <h3>Same 5-word prompt. Different weights.</h3>
+            <p class="muted">
+              Ask any question below. The left card runs the untouched base MoE model (PorTAL gate OFF);
+              the right card runs your 1 KB <code>z_user</code> shared-expert imprint (PorTAL gate ON)
+              using the exact same minimal system prompt. Edit any reply to queue a correction for Sleep Consolidation.
+            </p>
+          </div>
+        </div>
+
+        <div class="composer">
+          <textarea id="chatInput" placeholder="Ask something (e.g. Should we ship the beta with 3 features or wait for 12?) — Cmd+Enter to send"></textarea>
+          <button class="btn" id="btnSend">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Fact Ledger -->
+    <section class="view" id="view-ledger">
+      <div class="card">
+        <h3>Fact ledger (outside model weights)</h3>
+        <p class="muted">
+          Exact dates, names, numbers, and constraints stay here in local SQLite—never injected into weights via model editing.
+          Relevant lines are fetched via BM25 per query and can be deleted in one click.
+        </p>
+        <div class="form-row">
+          <div class="form-col" style="max-width:160px;">
+            <label class="field-label">Category</label>
+            <select id="factCat">
+              <option value="project">project</option>
+              <option value="person">person</option>
+              <option value="date">date</option>
+              <option value="constraint">constraint</option>
+              <option value="preference">preference</option>
+            </select>
+          </div>
+          <div class="form-col">
+            <label class="field-label">Title</label>
+            <input type="text" id="factTitle" placeholder="e.g. Tuesday design-partner demo" />
+          </div>
+          <div class="form-col" style="flex:2;">
+            <label class="field-label">Exact fact</label>
+            <input type="text" id="factContent" placeholder="e.g. Scheduled for Tuesday 10:00 CET with 3 founders." />
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn" id="btnAddFact">Add fact</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Stored facts</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:110px;">Category</th>
+              <th style="width:220px;">Title</th>
+              <th>Content</th>
+              <th style="width:90px;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="factsTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. Sleep-Time Consolidation -->
+    <section class="view" id="view-sleep">
+      <div class="grid-3">
+        <div class="card">
+          <div class="stat-label">Pending corrections</div>
+          <div class="stat-num" id="statPending">0</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Active imprint version</div>
+          <div class="stat-num" id="statVersion">v0</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Last held-out NLL</div>
+          <div class="stat-num" id="statNll">—</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Run sleep-time consolidation (SDFT + KL guard)</h3>
+        <p class="muted">
+          Distills your preferred rewrites into weights while penalizing KL drift against the untouched base model.
+          An eval gate checks NLL and KL after training and rolls back automatically on regression.
+        </p>
+        <div class="form-row">
+          <div class="form-col" style="max-width:210px;">
+            <label class="field-label">Update scope</label>
+            <select id="consMode">
+              <option value="source">Full initial fit (z + core + alignment)</option>
+              <option value="z_only">Nightly update (1 KB z_user only)</option>
+            </select>
+          </div>
+          <div class="form-col" style="max-width:120px;">
+            <label class="field-label">Steps</label>
+            <input type="number" id="consSteps" value="16" min="2" max="120" />
+          </div>
+          <div class="form-col" style="max-width:120px;">
+            <label class="field-label">KL weight</label>
+            <input type="number" id="consKl" value="0.08" step="0.02" min="0" max="2" />
+          </div>
+          <div style="display:flex; align-items:flex-end; gap:8px;">
+            <button class="btn" id="btnConsolidate">Consolidate into weights</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Voice corrections queue</h3>
+          <div class="form-col">
+            <input type="text" id="corrPrompt" placeholder="Prompt..." />
+            <textarea id="corrPref" rows="3" placeholder="How you want your assistant to answer..."></textarea>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="corrNote" style="flex:1;" placeholder="Why (optional SDFT teacher hint)" />
+              <button class="btn secondary" id="btnAddCorr">Save pair</button>
+            </div>
+          </div>
+          <div id="corrList" style="display:flex; flex-direction:column; gap:8px; margin-top:6px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>Consolidation history</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Run</th>
+                <th>NLL</th>
+                <th>KL</th>
+                <th>Gate</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="consHistory"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Soul & Cross-Family Portability -->
+    <section class="view" id="view-soul">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Portable soul bundle (1 KB z_user)</h3>
+          <p class="muted">
+            Your behavioral identity lives in a 256-float vector (<code>1,024 bytes</code>) mapped through a shared PorTAL trunk
+            into the MoE's shared expert. All 128–256 routed knowledge experts stay untouched.
+          </p>
+          <div class="kv"><span class="k">Active model</span><span class="v" style="max-width:300px;" id="soulModel">—</span></div>
+          <div class="kv"><span class="k">z_user size</span><span class="v" id="soulBytes">1,024 bytes</span></div>
+          <div class="kv"><span class="k">Shared-expert rank-8 LoRA</span><span class="v" id="soulLora">0.94 MiB</span></div>
+          <div class="kv"><span class="k">Per-user router bias</span><span class="v" id="soulRouter">4 KiB</span></div>
+
+          <label class="toggle" style="margin-top:6px;">
+            <input type="checkbox" id="chkRouterBias" />
+            <span>Enable per-user MoE router bias (4 KiB ablation, arXiv:2610.22127)</span>
+          </label>
+
+          <div style="display:flex; gap:10px; margin-top:6px;">
+            <button class="btn secondary" id="btnExportSoul">Download portable JSON</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Cross-family model port (upgrade without re-learning)</h3>
+          <p class="muted">
+            Freezes your 1 KB <code>z_user</code> and PorTAL core bitwise, swaps to a different open-weights MoE family,
+            and refits only the thin alignment projection.
+          </p>
+          <div class="form-col">
+            <label class="field-label">Target base model</label>
+            <select id="portTarget"></select>
+          </div>
+          <div class="form-row">
+            <div class="form-col" style="max-width:120px;">
+              <label class="field-label">Align steps</label>
+              <input type="number" id="portSteps" value="12" min="2" max="60" />
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button class="btn" id="btnPort">Port frozen z_user</button>
+            </div>
+          </div>
+          <pre id="portOutput" style="display:none; background:var(--bg-elev); padding:10px; border-radius:6px; border:1px solid var(--border); font-family:var(--mono); font-size:12px; overflow:auto; margin:0;"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Benchmarks & Research -->
+    <section class="view" id="view-benchmarks">
+      <div class="card">
+        <h3>Verified local MoE benchmarks (Apple M4 Pro 48 GB, MLX 4-bit)</h3>
+        <p class="muted" id="benchMeta">Loading verified benchmark results…</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Role</th>
+              <th>Arm</th>
+              <th>Held-out NLL ↓</th>
+              <th>Style ↑</th>
+              <th>Generic QA ↑</th>
+              <th>Prompt tok ↓</th>
+              <th>Decode tok/s</th>
+              <th>Peak RAM</th>
+            </tr>
+          </thead>
+          <tbody id="benchTable"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Dense Stage A &amp; Colab Stage B reference (previous lab)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>Stack</th>
+              <th>Key verified result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Stage A (M4 Pro MPS)</td>
+              <td><code>Qwen3-1.7B</code> → <code>Gemma-3-4B</code> + <code>Qwen3-8B</code></td>
+              <td>Composite <strong>84.621</strong> (+20.99 vs 63.630 control); Routing F1 <strong>0.958</strong> (0 FN); Hard task <strong>0.804</strong> (1.56× 8B ceiling); Cross-family NLL 3.587 → 2.004 with frozen <code>z_user</code>.</td>
+            </tr>
+            <tr>
+              <td>Stage B (Colab L4)</td>
+              <td><code>Qwen3.5-9B</code> → <code>Ministral-3-8B</code> (Speculative Encoding)</td>
+              <td>8k-token doc handoff: <strong>0.917</strong> accuracy in 3.83 s warmed translation vs <strong>0.000</strong> for text summary; PorTAL hybrid NLL 2.250 → 1.418.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const state = { status: null, lastPrompt: "" };
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 3200);
+  }
+
+  async function api(path, opts = {}) {
+    const res = await fetch(path, {
+      headers: { "Content-Type": "application/json" },
+      ...opts,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+    return data;
+  }
+
+  // Theme toggle
+  document.getElementById("themeToggle").addEventListener("click", () => {
+    const root = document.documentElement;
+    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    document.getElementById("themeToggle").textContent = next === "dark" ? "Light" : "Dark";
+  });
+
+  // Navigation
+  const titles = {
+    chat: "Chat & A/B compare",
+    ledger: "Fact ledger",
+    sleep: "Sleep-time consolidation",
+    soul: "Soul & cross-family portability",
+    benchmarks: "MoE benchmarks",
+  };
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.view;
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${target}`));
+      document.getElementById("topbarTitle").textContent = titles[target] || target;
+      if (target === "benchmarks") loadBenchmarks();
+    });
+  });
+
+  async function refreshStatus() {
+    const st = await api("/api/status");
+    state.status = st;
+    const shortModel = st.model_id.split("/").pop();
+    document.getElementById("sbEngine").textContent = st.engine_mode.toUpperCase();
+    document.getElementById("sbModel").textContent = shortModel;
+    document.getElementById("sbSoul").textContent = `${st.soul_bytes.toLocaleString()} B`;
+    document.getElementById("sbLora").textContent = `${(st.lora_bytes_bf16 / 1048576).toFixed(2)} MiB`;
+
+    document.getElementById("navImprintVer").textContent = `v${st.profile.active_imprint_version}`;
+    document.getElementById("navFactCount").textContent = st.fact_count;
+    document.getElementById("navPendingCount").textContent = st.pending_corrections;
+    document.getElementById("navSoulSize").textContent = `${Math.round(st.soul_bytes / 1024)} KB`;
+
+    document.getElementById("statPending").textContent = st.pending_corrections;
+    document.getElementById("statVersion").textContent = `v${st.profile.active_imprint_version}`;
+
+    const pill = document.getElementById("enginePill");
+    if (st.engine_mode === "mlx") {
+      pill.textContent = st.loaded ? `MLX live · ${shortModel}` : `MLX ready · ${shortModel}`;
+      pill.className = "pill ok";
+    } else {
+      pill.textContent = "Preview mode (IMPRINT_ENGINE=mock)";
+      pill.className = "pill warn";
+    }
+
+    document.getElementById("soulModel").textContent = st.model_id;
+    document.getElementById("soulBytes").textContent = `${st.soul_bytes.toLocaleString()} bytes (${st.latent_dim} floats)`;
+    document.getElementById("soulLora").textContent = `${(st.lora_bytes_bf16 / 1048576).toFixed(2)} MiB (rank ${st.lora_rank}, last ${st.adapted_layers} layers)`;
+    document.getElementById("soulRouter").textContent = `${(st.router_bias_bytes_bf16 / 1024).toFixed(1)} KiB`;
+    document.getElementById("chkRouterBias").checked = !!st.router_bias_enabled;
+
+    const sel = document.getElementById("portTarget");
+    if (sel.options.length === 0) {
+      for (const p of st.presets) {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = `${p.label} (${p.disk_gb} GB)`;
+        if (p.id === st.port_target_model_id) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+  }
+
+  function escapeHtml(s) {
+    return (s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  }
+
+  function appendChatExchange(prompt, res) {
+    const log = document.getElementById("chatLog");
+    const u = document.createElement("div");
+    u.className = "msg-user";
+    u.textContent = prompt;
+    log.appendChild(u);
+
+    const wrap = document.createElement("div");
+    wrap.style.display = "flex";
+    wrap.style.flexDirection = "column";
+    wrap.style.gap = "8px";
+
+    if (res.retrieved_facts && res.retrieved_facts.length > 0) {
+      const strip = document.createElement("div");
+      strip.className = "facts-strip";
+      strip.innerHTML = res.retrieved_facts
+        .map((f) => `<span class="fact-chip">ledger:${escapeHtml(f.category)} · ${escapeHtml(f.title)}</span>`)
+        .join("");
+      wrap.appendChild(strip);
+    }
+
+    const grid = document.createElement("div");
+    grid.className = res.compare_ab ? "ab-grid" : "ab-grid single";
+
+    const cards = [];
+    if (res.base) cards.push({ label: "Base model (PorTAL gate OFF)", cls: "", data: res.base });
+    if (res.imprinted) cards.push({ label: "My Imprint (1 KB z_user ON)", cls: "imprinted", data: res.imprinted });
+
+    for (const c of cards) {
+      const card = document.createElement("div");
+      card.className = `resp-card ${c.cls}`;
+      card.innerHTML = `
+        <div class="resp-head">
+          <strong>${c.label}</strong>
+          <span class="resp-meta">${c.data.prompt_tokens}p / ${c.data.completion_tokens}c tok · ${c.data.tok_per_sec} tok/s · ${c.data.wall_seconds}s</span>
+        </div>
+        <div class="resp-body">${escapeHtml(c.data.text)}</div>
+        <div style="display:flex; justify-content:flex-end;">
+          <button class="btn secondary sm btn-teach">Edit &amp; teach weights</button>
+        </div>
+        <div class="inline-teach">
+          <textarea rows="3" class="teach-text">${escapeHtml(c.data.text)}</textarea>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button class="btn secondary sm btn-teach-cancel">Cancel</button>
+            <button class="btn sm btn-teach-save">Queue for sleep consolidation</button>
+          </div>
+        </div>
+      `;
+      const teachBox = card.querySelector(".inline-teach");
+      card.querySelector(".btn-teach").addEventListener("click", () => teachBox.classList.toggle("open"));
+      card.querySelector(".btn-teach-cancel").addEventListener("click", () => teachBox.classList.remove("open"));
+      card.querySelector(".btn-teach-save").addEventListener("click", async () => {
+        const pref = card.querySelector(".teach-text").value.trim();
+        if (!pref) return;
+        await api("/api/corrections", {
+          method: "POST",
+          body: JSON.stringify({ prompt, base_response: c.data.text, preferred_response: pref }),
+        });
+        teachBox.classList.remove("open");
+        toast("Queued for sleep-time consolidation.");
+        await Promise.all([refreshStatus(), loadCorrections()]);
+      });
+      grid.appendChild(card);
+    }
+
+    wrap.appendChild(grid);
+    log.appendChild(wrap);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function sendChat() {
+    const input = document.getElementById("chatInput");
+    const msg = input.value.trim();
+    if (!msg) return;
+    const btn = document.getElementById("btnSend");
+    btn.disabled = true;
+    btn.textContent = "Generating…";
+    try {
+      const res = await api("/api/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          message: msg,
+          compare_ab: document.getElementById("chkCompare").checked,
+          use_ledger: document.getElementById("chkLedger").checked,
+        }),
+      });
+      input.value = "";
+      appendChatExchange(msg, res);
+      await refreshStatus();
+    } catch (e) {
+      toast(`Error: ${e.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Send";
+    }
+  }
+
+  document.getElementById("btnSend").addEventListener("click", sendChat);
+  document.getElementById("chatInput").addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") sendChat();
+  });
+  document.getElementById("btnSamplePrompt").addEventListener("click", () => {
+    document.getElementById("chatInput").value =
+      "Draft a short note to Alex before Tuesday's design-partner demo confirming the staging cluster is ready.";
+  });
+  document.getElementById("btnClearChat").addEventListener("click", async () => {
+    await api("/api/messages", { method: "DELETE" });
+    document.getElementById("chatLog").innerHTML = "";
+    toast("Chat history cleared.");
+  });
+
+  // Fact Ledger
+  async function loadFacts() {
+    const data = await api("/api/facts");
+    const tbody = document.getElementById("factsTable");
+    if (!data.facts.length) {
+      tbody.innerHTML = `<tr><td colspan="4" class="muted">No facts stored yet.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = data.facts
+      .map(
+        (f) => `
+      <tr>
+        <td><code>${escapeHtml(f.category)}</code></td>
+        <td><strong>${escapeHtml(f.title)}</strong></td>
+        <td>${escapeHtml(f.content)}</td>
+        <td><button class="btn danger sm" data-del-fact="${f.id}">Delete</button></td>
+      </tr>`
+      )
+      .join("");
+    tbody.querySelectorAll("[data-del-fact]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        await api(`/api/facts/${b.dataset.delFact}`, { method: "DELETE" });
+        toast("Fact deleted from SQLite ledger.");
+        await Promise.all([loadFacts(), refreshStatus()]);
+      });
+    });
+  }
+
+  document.getElementById("btnAddFact").addEventListener("click", async () => {
+    const title = document.getElementById("factTitle").value.trim();
+    const content = document.getElementById("factContent").value.trim();
+    if (!title || !content) return toast("Enter both a title and exact fact.");
+    await api("/api/facts", {
+      method: "POST",
+      body: JSON.stringify({
+        category: document.getElementById("factCat").value,
+        title,
+        content,
+      }),
+    });
+    document.getElementById("factTitle").value = "";
+    document.getElementById("factContent").value = "";
+    toast("Fact added to ledger.");
+    await Promise.all([loadFacts(), refreshStatus()]);
+  });
+
+  // Corrections & Consolidation
+  async function loadCorrections() {
+    const [cData, hData] = await Promise.all([api("/api/corrections"), api("/api/consolidations")]);
+    const list = document.getElementById("corrList");
+    if (!cData.corrections.length) {
+      list.innerHTML = `<p class="muted">No voice corrections saved yet.</p>`;
+    } else {
+      list.innerHTML = cData.corrections
+        .map(
+          (c) => `
+        <div style="border:1px solid var(--border); border-radius:6px; padding:10px; background:var(--bg-elev);">
+          <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px;">
+            <strong style="font-size:12.5px;">${escapeHtml(c.prompt)}</strong>
+            <span class="pill ${c.consumed ? "" : "accent"}">${c.consumed ? "consolidated" : "pending"}</span>
+          </div>
+          <div style="font-size:12.5px; white-space:pre-wrap; color:var(--text-muted);">${escapeHtml(c.preferred_response)}</div>
+        </div>`
+        )
+        .join("");
+    }
+
+    const tbody = document.getElementById("consHistory");
+    if (!hData.runs.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="muted">No consolidation runs yet.</td></tr>`;
+    } else {
+      document.getElementById("statNll").textContent = hData.runs[0].nll_after.toFixed(3);
+      tbody.innerHTML = hData.runs
+        .map(
+          (r) => `
+        <tr>
+          <td>#${r.id} (${r.steps}s)</td>
+          <td>${r.nll_before.toFixed(2)} → <strong>${r.nll_after.toFixed(2)}</strong></td>
+          <td>${r.kl_drift.toFixed(2)}</td>
+          <td><span class="pill ${r.promoted ? "ok" : "warn"}">${r.promoted ? "promoted" : "rolled back"}</span></td>
+          <td>${r.wall_seconds}s</td>
+        </tr>`
+        )
+        .join("");
+    }
+  }
+
+  document.getElementById("btnAddCorr").addEventListener("click", async () => {
+    const prompt = document.getElementById("corrPrompt").value.trim();
+    const preferred = document.getElementById("corrPref").value.trim();
+    const note = document.getElementById("corrNote").value.trim();
+    if (!prompt || !preferred) return toast("Enter prompt and preferred reply.");
+    await api("/api/corrections", {
+      method: "POST",
+      body: JSON.stringify({ prompt, preferred_response: preferred, note }),
+    });
+    document.getElementById("corrPrompt").value = "";
+    document.getElementById("corrPref").value = "";
+    document.getElementById("corrNote").value = "";
+    toast("Correction queued.");
+    await Promise.all([loadCorrections(), refreshStatus()]);
+  });
+
+  document.getElementById("btnConsolidate").addEventListener("click", async () => {
+    const btn = document.getElementById("btnConsolidate");
+    btn.disabled = true;
+    btn.textContent = "Consolidating…";
+    try {
+      const res = await api("/api/consolidate", {
+        method: "POST",
+        body: JSON.stringify({
+          mode: document.getElementById("consMode").value,
+          steps: Number(document.getElementById("consSteps").value),
+          kl_weight: Number(document.getElementById("consKl").value),
+        }),
+      });
+      toast(
+        res.run.promoted
+          ? `Promoted! NLL ${res.run.nll_before} → ${res.run.nll_after} (KL ${res.run.kl_drift})`
+          : `Eval gate rolled back update (KL ${res.run.kl_drift})`
+      );
+      await Promise.all([loadCorrections(), refreshStatus()]);
+    } catch (e) {
+      toast(`Error: ${e.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Consolidate into weights";
+    }
+  });
+
+  // Portability
+  document.getElementById("chkRouterBias").addEventListener("change", async (e) => {
+    await api("/api/router-bias", {
+      method: "POST",
+      body: JSON.stringify({ enabled: e.target.checked }),
+    });
+    toast(`Per-user router bias ${e.target.checked ? "enabled" : "disabled"}.`);
+    await refreshStatus();
+  });
+
+  document.getElementById("btnExportSoul").addEventListener("click", async () => {
+    const payload = await api("/api/export/soul");
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "imprint-soul-export.json";
+    a.click();
+  });
+
+  document.getElementById("btnPort").addEventListener("click", async () => {
+    const btn = document.getElementById("btnPort");
+    const pre = document.getElementById("portOutput");
+    btn.disabled = true;
+    btn.textContent = "Porting frozen z_user…";
+    try {
+      const res = await api("/api/port", {
+        method: "POST",
+        body: JSON.stringify({
+          target_model_id: document.getElementById("portTarget").value,
+          steps: Number(document.getElementById("portSteps").value),
+        }),
+      });
+      pre.style.display = "block";
+      pre.textContent = JSON.stringify(res, null, 2);
+      toast(`Ported 1 KB z_user to ${res.target_model_id.split("/").pop()}.`);
+      await refreshStatus();
+    } catch (e) {
+      toast(`Port error: ${e.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Port frozen z_user";
+    }
+  });
+
+  // Benchmarks
+  async function loadBenchmarks() {
+    const data = await api("/api/benchmarks");
+    const meta = document.getElementById("benchMeta");
+    const tbody = document.getElementById("benchTable");
+    if (!data.runs || !data.runs.length) {
+      meta.textContent = "No MoE benchmark JSON found yet. Run `uv run python scripts/bench_moe.py`.";
+      tbody.innerHTML = "";
+      return;
+    }
+    meta.textContent = `${data.hardware || "Apple Silicon"} · Verified ${data.timestamp || ""}`;
+    const rows = [];
+    for (const r of data.runs) {
+      const short = r.model_id.split("/").pop();
+      for (const [armName, arm] of Object.entries(r.arms || {})) {
+        if (!arm) continue;
+        rows.push(`
+          <tr>
+            <td><code>${escapeHtml(short)}</code></td>
+            <td>${escapeHtml(r.role)}</td>
+            <td><code>${escapeHtml(armName)}</code></td>
+            <td><strong>${arm.heldout_nll.toFixed(3)}</strong></td>
+            <td><strong>${arm.style_rubric.toFixed(2)}</strong></td>
+            <td>${arm.generic_qa_acc.toFixed(2)}</td>
+            <td>${Math.round(arm.mean_prompt_tokens)}</td>
+            <td>${arm.mean_decode_tok_s.toFixed(1)}</td>
+            <td>${r.peak_memory_gb.toFixed(1)} GB</td>
+          </tr>`);
+      }
+    }
+    tbody.innerHTML = rows.join("");
+  }
+
+  // Boot
+  Promise.all([refreshStatus(), loadFacts(), loadCorrections(), loadBenchmarks()]).catch((e) =>
+    toast(`Init error: ${e.message}`)
+  );
+</script>
+</body>
+</html>

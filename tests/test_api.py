@@ -1,0 +1,66 @@
+"""FastAPI integration tests using the deterministic mock engine."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from imprint.api import create_app
+from imprint.config import Settings
+
+
+def test_full_api_workflow(tmp_path: Path) -> None:
+    cfg = Settings(data_dir=tmp_path / "data", engine_mode="mock")
+    app = create_app(cfg)
+    client = TestClient(app)
+
+    assert client.get("/").status_code == 200
+    st = client.get("/api/status").json()
+    assert st["engine_mode"] == "mock"
+    assert st["soul_bytes"] == 1024
+
+    # Add & retrieve a fact
+    f_res = client.post(
+        "/api/facts",
+        json={"category": "date", "title": "Board demo", "content": "Tuesday 10:00 CET."},
+    )
+    assert f_res.status_code == 200
+    fact_id = f_res.json()["fact"]["id"]
+
+    # A/B chat retrieves the fact and returns both Base and Imprinted cards
+    c_res = client.post(
+        "/api/chat",
+        json={"message": "Prepare notes for Tuesday's Board demo.", "compare_ab": True},
+    )
+    assert c_res.status_code == 200
+    body = c_res.json()
+    assert body["compare_ab"] is True
+    assert body["base"]["text"] != body["imprinted"]["text"]
+    assert any(f["id"] == fact_id for f in body["retrieved_facts"])
+
+    # Queue correction & consolidate
+    corr = client.post(
+        "/api/corrections",
+        json={
+            "prompt": "Prepare notes for Tuesday's Board demo.",
+            "base_response": body["base"]["text"],
+            "preferred_response": "Demo checklist ready.\n- Next step: run dry run Monday.",
+        },
+    )
+    assert corr.status_code == 200
+    cons = client.post("/api/consolidate", json={"mode": "z_only", "steps": 6})
+    assert cons.status_code == 200
+    assert cons.json()["run"]["promoted"] is True
+
+    # Cross-family port
+    port = client.post(
+        "/api/port",
+        json={"target_model_id": "lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit", "steps": 4},
+    )
+    assert port.status_code == 200
+    assert port.json()["z_user_frozen_bytes"] == 1024
+
+    # Delete fact cleanly
+    assert client.delete(f"/api/facts/{fact_id}").status_code == 200
+    assert client.get("/api/export/soul").status_code == 200
