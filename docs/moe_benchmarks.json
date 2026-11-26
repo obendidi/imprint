@@ -1,0 +1,194 @@
+{
+  "status": "verified",
+  "timestamp": "2026-11-27 00:33:56 CET",
+  "hardware": "Apple M4 Pro 48 GB Unified Memory (MLX 0.32.5 / mlx-lm 0.32.2)",
+  "runs": [
+    {
+      "model_id": "mlx-community/Qwen3.6-35B-A3B-4bit",
+      "role": "primary_source",
+      "load_seconds": 4.4,
+      "peak_memory_gb": 24.42,
+      "soul_bytes": 1024,
+      "lora_bytes_bf16": 983040,
+      "router_bias_bytes_bf16": 4096,
+      "num_experts": 256,
+      "z_user_frozen_max_diff": null,
+      "toggle_off_nll_drift": 0.0,
+      "train": {
+        "mode": "source",
+        "steps": 48,
+        "nll_before": 3.2129,
+        "nll_after": 1.1885,
+        "kl_drift": 0.8201,
+        "promoted": true,
+        "wall_seconds": 54.72
+      },
+      "arms": {
+        "base_minimal_prompt": {
+          "heldout_nll": 2.7773,
+          "heldout_kl_vs_base": 0.0,
+          "style_rubric": 0.5625,
+          "generic_qa_acc": 0.8333,
+          "mean_prompt_tokens": 40.2,
+          "mean_decode_tok_s": 72.94,
+          "samples": [
+            {
+              "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+              "output": "This is a classic business dilemma: **Speed vs. Depth**.\n\nThere is no one-size-fits-all answer, but the right choice depends entirely on **what problem you are trying to solve** and **what happens if you wait**.\n\nHere\u2019s a framework to help you decide:\n\n### 1. Ask: What is the cost of waiting 4 months?\n*   **High Cost (Urgent):** If your business is bleeding money, missing a critical market window, or facing a compliance/legal deadline, **hire the two generalists now**. Speed is your primary asset.\n*   **Low Cost (Non-Urgent):** If this is a long-term strategic initiative",
+              "rubric": 0.75
+            },
+            {
+              "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+              "output": "\ud83d\ude80 **Cache Migration Complete!**\n\nBig win for performance: we\u2019ve successfully migrated our caching layer, resulting in a massive drop in p95 latency.\n\n\ud83d\udcc9 **Before:** 820ms\n\ud83d\udcc8 **After:** 190ms\n\nThat\u2019s a **~77% reduction** in tail latency! \ud83c\udf89\n\nThanks to everyone who helped test and validate this. Let\u2019s keep an eye on the dashboards for the next 24 hours to ensure stability.\n\n#engineering #performance #cache",
+              "rubric": 0.5
+            }
+          ]
+        },
+        "markdown_prompt_control": {
+          "heldout_nll": 2.4141,
+          "heldout_kl_vs_base": 0.0,
+          "style_rubric": 0.9375,
+          "generic_qa_acc": 1.0,
+          "mean_prompt_tokens": 147.2,
+          "mean_decode_tok_s": 61.94,
+          "samples": [
+            {
+              "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+              "output": "Hire two generalists immediately.\n\n*   **Speed:** Generalists start contributing now; specialists require 4 months of delay.\n*   **Cost:** 4 months of delayed revenue likely exceeds the salary difference between two generalists and one specialist.\n*   **Risk:** Waiting creates a resource gap that may cause project bottlenecks or missed market opportunities.\n*   **Flexibility:** Generalists handle broader tasks, reducing dependency on a single skill set.\n\nNext step: Draft job descriptions for two generalist roles and initiate the hiring process today.",
+              "rubric": 1.0
+            },
+            {
+              "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+              "output": "Cache migration reduced p95 latency from 820ms to 190ms.\n\n*   **Impact:** 77% latency reduction.\n*   **Status:** Live and stable.\n*   **Action:** Monitor error rates for 24 hours.\n\nNext step: Review error logs for anomalies.",
+              "rubric": 1.0
+            }
+          ]
+        },
+        "shared_expert_portal": {
+          "heldout_nll": 2.3281,
+          "heldout_kl_vs_base": 0.6083,
+          "style_rubric": 0.6875,
+          "generic_qa_acc": 0.8333,
+          "mean_prompt_tokens": 40.2,
+          "mean_decode_tok_s": 38.67,
+          "samples": [
+            {
+              "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+              "output": "Hire the two generalists.\n\nWait 4 months for a niche specialist only if:\n- The niche skill is legally required or blocks a critical path.\n- The 4-month delay costs less than the cost of two generalists.\n- The niche work can be done by the generalists with 20% extra effort.\n\nOtherwise:\n- Generalists deliver faster.\n- They cover each other.\n- You can hire the specialist later for depth.",
+              "rubric": 0.75
+            },
+            {
+              "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+              "output": "\ud83d\ude80 **Cache Migration Complete: Next step in performance optimization**\n\n- **p95 latency dropped from 820ms to 190ms** (77% improvement!)\n- All services now use the new Redis cluster.\n- No regressions in error rates.\n\nBig win for user experience. Next step: monitor for 24h and update dashboards.\n\n#performance #cache #engineering",
+              "rubric": 1.0
+            }
+          ]
+        },
+        "portal_plus_router_bias": {
+          "heldout_nll": 2.3398,
+          "heldout_kl_vs_base": 0.6128,
+          "style_rubric": 0.6875,
+          "generic_qa_acc": 0.8333,
+          "mean_prompt_tokens": 40.2,
+          "mean_decode_tok_s": 35.01,
+          "samples": [
+            {
+              "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+              "output": "Hire the two generalists.\n\nWait 4 months for a niche specialist only if:\n- The task requires deep expertise in a narrow area that generalists cannot handle.\n- The 4-month delay has no impact on revenue, compliance, or customer retention.\n- The niche skill is not needed for the next 4 months.\n\nHire the two generalists if:\n- You need work done now.\n- The tasks are broad or require adaptability.\n- You can train or guide them to handle the niche aspects over time.\n\nIn 90% of business cases, speed and adaptability beat niche expertise in the short term.",
+              "rubric": 0.75
+            },
+            {
+              "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+              "output": "\ud83d\ude80 **Cache Migration Complete: Next step for p95 latency is 190ms (down from 820ms)!**\n\nWe\u2019ve successfully migrated to the new cache system.\n- **p95 latency:** 820ms \u2192 190ms (77% improvement)\n- **Status:** All services stable.\n- **Next step:** Monitor for 24 hours before rolling out to production.\n\nBig win for performance! \ud83c\udf89",
+              "rubric": 1.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "model_id": "lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit",
+      "role": "cross_family_port_target",
+      "load_seconds": 4.48,
+      "peak_memory_gb": 17.14,
+      "soul_bytes": 1024,
+      "lora_bytes_bf16": 1892352,
+      "router_bias_bytes_bf16": 2048,
+      "num_experts": 128,
+      "z_user_frozen_max_diff": 0.0,
+      "toggle_off_nll_drift": 0.0,
+      "train": {
+        "mode": "port",
+        "steps": 40,
+        "nll_before": 5.1523,
+        "nll_after": 1.1665,
+        "kl_drift": 1.3,
+        "promoted": true,
+        "wall_seconds": 32.72
+      },
+      "arms": {
+        "base_minimal_prompt": {
+          "heldout_nll": 4.8594,
+          "heldout_kl_vs_base": 0.0,
+          "style_rubric": 0.5625,
+          "generic_qa_acc": 1.0,
+          "mean_prompt_tokens": 41.2,
+          "mean_decode_tok_s": 44.14,
+          "samples": [
+            {
+              "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+              "output": "To give you a definitive answer, I need to look at your current \"pain points.\" However, I can provide a framework to help you decide based on your immediate business needs versus your long-term strategy.\n\nHere is how to weigh the two options:\n\n### 1. The Case for Two Generalists\n**Choose this if: You are in a \"Growth or Survival\" phase.**\n\n*   **Immediate Bandwidth:** If your current team is drowning in tasks, you need \"hands on deck\" now. Generalists can take over administrative, operational, or repetitive tasks immediately.\n*   **Versatility:** In early-stage companies or shifting markets, roles change weekly.",
+              "rubric": 0.5
+            },
+            {
+              "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+              "output": "Depending on your team's culture, here are three options ranging from \"quick & casual\" to \"data-driven.\"\n\n### Option 1: Casual & High Energy (Best for #general or #eng-announcements)\n\ud83d\ude80 **Big win on performance!** \ud83d\ude80\n\nWe just completed the cache migration, and the results are looking incredible. We\u2019ve managed to drop our **p95 latency from 820ms down to 190ms**. \n\nHuge thanks to everyone involved in the migration! \ud83d\udc4f\n\n***\n\n### Option 2: Professional & Direct (Best for #product or #dev-updates)\n**Update: Cache Migration",
+              "rubric": 0.75
+            }
+          ]
+        },
+        "markdown_prompt_control": {
+          "heldout_nll": 4.2891,
+          "heldout_kl_vs_base": 0.0,
+          "style_rubric": 1.0,
+          "generic_qa_acc": 1.0,
+          "mean_prompt_tokens": 147.2,
+          "mean_decode_tok_s": 57.58,
+          "samples": [
+            {
+              "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+              "output": "Hire two generalists now to maintain momentum.\n\n**Comparison:**\n*   **Two Generalists:**\n    *   Immediate capacity for diverse tasks.\n    *   Covers multiple operational gaps.\n    *   Reduces immediate workload pressure.\n*   **Niche Specialist (4-month delay):**\n    *   High efficiency in one specific area.\n    *   Risk of bottlenecking other departments during the wait.\n    *   Zero output for the next 120 days.\n\nGeneralists provide immediate utility while you search for the specialist.\n\nNext step: Draft job descriptions for the generalist roles.",
+              "rubric": 1.0
+            },
+            {
+              "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+              "output": "The cache migration is complete, reducing p95 latency from 820ms to 190ms.\n\n**Performance Impact:**\n*   **Latency reduction:** 76.8% decrease in p95 response times.\n*   **Speed improvement:** 4.3x faster processing.\n*   **System stability:** Cache hit rate increased to 94%.\n\nNext step: Monitor error rates in the production dashboard for the next 2 hours.",
+              "rubric": 1.0
+            }
+          ]
+        },
+        "shared_expert_portal": {
+          "heldout_nll": 3.207,
+          "heldout_kl_vs_base": 0.9312,
+          "style_rubric": 0.5,
+          "generic_qa_acc": 1.0,
+          "mean_prompt_tokens": 41.2,
+          "mean_decode_tok_s": 50.67,
+          "samples": [
+            {
+              "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+              "output": "Hire the two generalists now.\n\nWait 4 months for a specialist only if your current team can absorb the workload without burnout and you have a clear, non-negotiable technical requirement that generalists cannot legally or practically perform.\n\nHere is the breakdown of why the generalists are the safer bet for growth, and when the specialist is the better choice.\n\n### 1. The Case for Two Generalists (The \"Growth\" Move)\n*   **Parallel Workstreams:** Two generalists can handle two different workstreams simultaneously. A specialist, even after 4 months, only handles one niche.\n*   **Adaptability:** In the first 4 months of a company",
+              "rubric": 0.75
+            },
+            {
+              "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+              "output": "Keep the update brief and impact-driven. Choose the option that best fits your team'1 culture:\n\n### Option 1: Direct & Data-Driven (Best for Engineering/Product channels)\n> \ud83d\ude80 **Update: Cache Migration Complete\n>\n> We have successfully migrated the cache. p95 latency has dropped from 820ms to 190ms. \ud83d\udcc9\n>\n> **Impact:** 4.3x improvement in response times for the affected service. No downtime reported during the migration.\n\n### Option-2: Casual & Quick (Best for general team channels)\n> \ud83d\udca8 **Cache migration is live!\n>\n>",
+              "rubric": 0.5
+            }
+          ]
+        },
+        "portal_plus_router_bias": null
+      }
+    }
+  ]
+}

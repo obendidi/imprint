@@ -402,7 +402,7 @@ class PorTALHandle:
         adapter: PorTALAdapter,
         specs: list[TargetSpec],
         *,
-        alpha: float = 16.0,
+        alpha: float = 8.0,
         use_router_bias: bool = False,
     ) -> None:
         self.model = model
@@ -440,7 +440,7 @@ def attach_portal_to_mlx_model(
     latent_dim: int = 256,
     hidden_dim: int = 256,
     canonical_dim: int = 128,
-    alpha: float = 16.0,
+    alpha: float = 8.0,
     use_router_bias: bool = False,
 ) -> PorTALHandle:
     """Attach PorTAL to the shared expert (or shared MLP) of the last N layers of an MLX model.

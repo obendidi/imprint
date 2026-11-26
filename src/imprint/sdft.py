@@ -49,31 +49,33 @@ def _encode_pair(
     assistant_response: str,
     max_seq_len: int = 512,
 ) -> tuple[mx.array, int]:
-    """Encode a chat turn into `(token_ids [1, T], response_start_idx)`."""
+    """Encode a chat turn into `(token_ids [1, T], response_start_idx)`.
+
+    Constructs `full = prefix + assistant_response + eos` from the exact generation prompt
+    so training and inference prefixes are guaranteed identical across Qwen3.6 and Gemma-4.
+    """
     if hasattr(tokenizer, "apply_chat_template"):
         prefix_msgs = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ]
-        full_msgs = prefix_msgs + [{"role": "assistant", "content": assistant_response}]
         try:
-            prefix_ids = tokenizer.apply_chat_template(
-                prefix_msgs, tokenize=True, add_generation_prompt=True, enable_thinking=False
-            )
-            full_ids = tokenizer.apply_chat_template(
-                full_msgs, tokenize=True, add_generation_prompt=False, enable_thinking=False
+            prefix_str = tokenizer.apply_chat_template(
+                prefix_msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False
             )
         except TypeError:
-            prefix_ids = tokenizer.apply_chat_template(
-                prefix_msgs, tokenize=True, add_generation_prompt=True
+            prefix_str = tokenizer.apply_chat_template(
+                prefix_msgs, tokenize=False, add_generation_prompt=True
             )
-            full_ids = tokenizer.apply_chat_template(
-                full_msgs, tokenize=True, add_generation_prompt=False
-            )
+        eos = getattr(tokenizer, "eos_token", None) or ""
+        prefix_ids = tokenizer.encode(prefix_str, add_special_tokens=False)
+        resp_ids = tokenizer.encode(assistant_response + eos, add_special_tokens=False)
+        full_ids = prefix_ids + resp_ids
     else:
         prefix_text = f"System: {system_prompt}\nUser: {user_prompt}\nAssistant: "
         prefix_ids = tokenizer.encode(prefix_text)
-        full_ids = tokenizer.encode(prefix_text + assistant_response)
+        resp_ids = tokenizer.encode(assistant_response)
+        full_ids = prefix_ids + resp_ids
 
     if len(full_ids) > max_seq_len:
         trim = len(full_ids) - max_seq_len
@@ -115,9 +117,10 @@ def evaluate_examples_nll_and_kl(
     examples: list[TrainingExample],
     *,
     minimal_system_prompt: str,
+    adapter_on: bool = True,
     max_seq_len: int = 512,
 ) -> tuple[float, float]:
-    """Measure mean response NLL (with adapter ON) and mean KL drift vs base (adapter OFF)."""
+    """Measure mean response NLL and mean KL drift vs base (adapter OFF)."""
     if not examples:
         return 0.0, 0.0
     nlls: list[float] = []
@@ -127,8 +130,12 @@ def evaluate_examples_nll_and_kl(
             tokenizer, minimal_system_prompt, ex.prompt, ex.preferred_response, max_seq_len
         )
         handle.gate(False)
-        _, base_logits = _sequence_nll_and_logits(handle.model, ids, resp_start)
-        mx.eval(base_logits)
+        base_nll, base_logits = _sequence_nll_and_logits(handle.model, ids, resp_start)
+        mx.eval(base_nll, base_logits)
+        if not adapter_on:
+            nlls.append(float(base_nll.item()))
+            kls.append(0.0)
+            continue
 
         handle.gate(True)
         handle.refresh_cache()
@@ -237,13 +244,26 @@ def run_sdft_consolidation(
     loss_and_grad = nn.value_and_grad(handle.adapter, loss_fn)
     loss_curve: list[float] = []
 
-    for step in range(steps):
-        ids, resp_start, base_logits, teacher_logits = encoded[step % len(encoded)]
-        loss, grads = loss_and_grad(handle.adapter, ids, resp_start, base_logits, teacher_logits)
-        grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
-        optimizer.update(handle.adapter, grads)
-        mx.eval(handle.adapter.parameters(), optimizer.state, loss)
-        loss_curve.append(float(loss.item()))
+    # Enable differentiable fallbacks (e.g. GatedDeltaNet pure-MLX ops) only on adapted layers
+    from imprint.portal_mlx import get_model_layers
+
+    layers = get_model_layers(handle.model)
+    adapted_layer_idxs = {sp.layer_idx for sp in handle.specs}
+    try:
+        for idx in adapted_layer_idxs:
+            layers[idx].train()
+
+        for step in range(steps):
+            ids, resp_start, base_logits, teacher_logits = encoded[step % len(encoded)]
+            loss, grads = loss_and_grad(
+                handle.adapter, ids, resp_start, base_logits, teacher_logits
+            )
+            grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
+            optimizer.update(handle.adapter, grads)
+            mx.eval(handle.adapter.parameters(), optimizer.state, loss)
+            loss_curve.append(float(loss.item()))
+    finally:
+        handle.model.eval()
 
     handle.refresh_cache()
     nll_after, kl_drift = evaluate_examples_nll_and_kl(

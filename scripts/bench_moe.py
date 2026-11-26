@@ -252,9 +252,13 @@ def eval_arm(
         if ans.lower() in out.lower():
             qa_hits += 1
 
-    # NLL & KL on held-out examples with minimal prompt
+    # NLL & KL on held-out examples matching this arm's exact gate setting
     nll, kl = evaluate_examples_nll_and_kl(
-        handle, tokenizer, HELD_OUT_STYLE, minimal_system_prompt=sys_prompt
+        handle,
+        tokenizer,
+        HELD_OUT_STYLE,
+        minimal_system_prompt=sys_prompt,
+        adapter_on=adapter_on,
     )
     return {
         "heldout_nll": round(nll, 4),
@@ -290,13 +294,13 @@ def benchmark_model(
         latent_dim=256,
         hidden_dim=256,
         canonical_dim=128,
-        alpha=16.0,
+        alpha=8.0,
         use_router_bias=False,
     )
 
-    # Zero-init sanity check on 1 held-out prompt
+    # Zero-init sanity check on 1 held-out prompt (adapter OFF baseline)
     nll_zero_off, _ = evaluate_examples_nll_and_kl(
-        handle, tokenizer, HELD_OUT_STYLE[:1], minimal_system_prompt=MINIMAL_SYS
+        handle, tokenizer, HELD_OUT_STYLE[:1], minimal_system_prompt=MINIMAL_SYS, adapter_on=False
     )
     # 1. Base arm (minimal 1-line prompt, adapter OFF)
     arm_base = eval_arm(handle, tokenizer, sys_prompt=MINIMAL_SYS, adapter_on=False)
@@ -319,7 +323,7 @@ def benchmark_model(
             mode="port",
             steps=steps,
             lr=lr,
-            kl_weight=0.06,
+            kl_weight=0.04,
             max_kl_gate=2.5,
         )
         z_max_diff = float(mx.max(mx.abs(handle.adapter.z_user - z_before)).item())
@@ -332,7 +336,7 @@ def benchmark_model(
             mode="source",
             steps=steps,
             lr=lr,
-            kl_weight=0.06,
+            kl_weight=0.04,
             max_kl_gate=2.5,
         )
         handle.adapter.export_soul_only(soul_path, source_model_id=model_id)
@@ -349,9 +353,8 @@ def benchmark_model(
     print("  Shared-Expert PorTAL:", {k: v for k, v in arm_portal.items() if k != "samples"}, flush=True)
 
     # Verify adapter-OFF still matches base bit-identically after training
-    handle.gate(False)
     nll_after_off, _ = evaluate_examples_nll_and_kl(
-        handle, tokenizer, HELD_OUT_STYLE[:1], minimal_system_prompt=MINIMAL_SYS
+        handle, tokenizer, HELD_OUT_STYLE[:1], minimal_system_prompt=MINIMAL_SYS, adapter_on=False
     )
     toggle_off_drift = abs(nll_after_off - nll_zero_off)
 
@@ -459,8 +462,8 @@ def main() -> None:
             "mlx-community/Qwen3.6-35B-A3B-4bit",
             soul_path=soul_path,
             port_from_soul=False,
-            steps=24,
-            lr=2.5e-3,
+            steps=48,
+            lr=4e-4,
             run_router_bias_ablation=True,
         )
     )
@@ -469,8 +472,8 @@ def main() -> None:
             "lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit",
             soul_path=soul_path,
             port_from_soul=True,
-            steps=20,
-            lr=2e-3,
+            steps=40,
+            lr=6e-4,
             run_router_bias_ablation=False,
         )
     )
