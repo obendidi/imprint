@@ -201,9 +201,11 @@ class MLXImprintEngine(BaseImprintEngine):
         sampler = make_sampler(temp=temperature)
 
         with self._lock:
+            import mlx.core as mx
+
             self.handle.gate(use_imprint)
             if use_imprint:
-                self.handle.refresh_cache()
+                self.handle.refresh_cache(inference_dtype=mx.bfloat16)
             t0 = time.perf_counter()
             text = mlx_lm.generate(
                 self.model,

@@ -6,14 +6,15 @@
   <title>Imprint — Weight-Level Personal AI</title>
   <style>
     :root {
-      --bg: #0f1115;
-      --bg-elev: #151821;
-      --bg-card: #1a1e29;
-      --bg-hover: #222736;
-      --border: #262c3d;
-      --text: #e6eaf2;
-      --text-muted: #939db5;
-      --text-faint: #667089;
+      --bg: #0d0f14;
+      --bg-elev: #13161e;
+      --bg-card: #181c26;
+      --bg-hover: #202534;
+      --border: #252b3b;
+      --border-strong: #323a4f;
+      --text: #e8ecf4;
+      --text-muted: #95a0b8;
+      --text-faint: #67728c;
       --accent: #5b7cfa;
       --accent-soft: rgba(91, 124, 250, 0.14);
       --green: #34d399;
@@ -28,14 +29,15 @@
     }
 
     [data-theme="light"] {
-      --bg: #f6f7f9;
+      --bg: #f5f7fa;
       --bg-elev: #ffffff;
       --bg-card: #ffffff;
-      --bg-hover: #eef1f6;
-      --border: #dfe3ec;
-      --text: #141824;
-      --text-muted: #525d73;
-      --text-faint: #7c879e;
+      --bg-hover: #eef1f7;
+      --border: #dfe4ee;
+      --border-strong: #c8d0e0;
+      --text: #121723;
+      --text-muted: #505b72;
+      --text-faint: #7b869e;
       --accent: #3b5bdb;
       --accent-soft: rgba(59, 91, 219, 0.1);
       --green: #0d9468;
@@ -61,7 +63,7 @@
 
     .app {
       display: grid;
-      grid-template-columns: 224px 1fr;
+      grid-template-columns: 236px 1fr;
       height: 100vh;
       overflow: hidden;
     }
@@ -73,7 +75,7 @@
       display: flex;
       flex-direction: column;
       padding: 16px 12px;
-      gap: 6px;
+      gap: 4px;
     }
 
     .brand {
@@ -92,11 +94,12 @@
       align-items: center;
       gap: 8px;
     }
-    .brand-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
+    .brand-mark {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
       background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
       display: inline-block;
     }
     .theme-btn {
@@ -109,6 +112,14 @@
       cursor: pointer;
     }
     .theme-btn:hover { background: var(--bg-hover); color: var(--text); }
+
+    .nav-section {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-faint);
+      padding: 8px 10px 4px;
+      letter-spacing: 0.02em;
+    }
 
     .nav-btn {
       display: flex;
@@ -129,13 +140,13 @@
     .nav-btn.active {
       background: var(--accent-soft);
       color: var(--text);
-      border-color: rgba(91, 124, 250, 0.28);
+      border-color: rgba(91, 124, 250, 0.3);
     }
     .badge {
       font-family: var(--mono);
       font-size: 11px;
       font-variant-numeric: tabular-nums;
-      padding: 1px 6px;
+      padding: 1px 7px;
       border-radius: 99px;
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -155,11 +166,21 @@
     .kv {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       gap: 8px;
       font-variant-numeric: tabular-nums;
     }
     .kv .k { color: var(--text-faint); }
-    .kv .v { font-family: var(--mono); font-size: 11.5px; color: var(--text); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 135px; }
+    .kv .v {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text);
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 145px;
+    }
 
     /* Main area */
     main {
@@ -170,23 +191,23 @@
     }
 
     header.topbar {
-      height: 52px;
-      min-height: 52px;
+      height: 54px;
+      min-height: 54px;
       border-bottom: 1px solid var(--border);
       background: var(--bg-elev);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 20px;
+      padding: 0 24px;
       gap: 12px;
     }
-    .topbar-left { display: flex; align-items: center; gap: 12px; }
-    .topbar-title { font-weight: 600; font-size: 14px; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .topbar-title { font-weight: 600; font-size: 14.5px; white-space: nowrap; }
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-family: var(--mono);
       font-variant-numeric: tabular-nums;
       padding: 3px 9px;
@@ -194,6 +215,7 @@
       border: 1px solid var(--border);
       background: var(--bg-card);
       color: var(--text-muted);
+      white-space: nowrap;
     }
     .pill.ok { background: var(--green-soft); color: var(--green); border-color: transparent; }
     .pill.warn { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
@@ -203,9 +225,51 @@
       display: none;
       flex: 1;
       overflow-y: auto;
-      padding: 20px 24px;
+      padding: 20px 24px 28px;
     }
     .view.active { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .step-item.active {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--accent-soft);
+    }
+    .step-item.done {
+      border-color: rgba(52, 211, 153, 0.35);
+      color: var(--text);
+    }
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .step-item.active .step-num { background: var(--accent); color: #fff; border-color: transparent; }
+    .step-item.done .step-num { background: var(--green); color: #0b1411; border-color: transparent; }
 
     /* Chat View */
     .chat-wrap {
@@ -218,7 +282,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
       padding: 10px 14px;
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -228,7 +292,7 @@
     .toggle {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       cursor: pointer;
       color: var(--text-muted);
       user-select: none;
@@ -248,7 +312,7 @@
       align-self: flex-end;
       max-width: 72%;
       background: var(--accent-soft);
-      border: 1px solid rgba(91, 124, 250, 0.25);
+      border: 1px solid rgba(91, 124, 250, 0.3);
       padding: 10px 14px;
       border-radius: var(--radius);
       white-space: pre-wrap;
@@ -265,19 +329,21 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px 14px;
+      padding: 13px 15px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
     }
     .resp-card.imprinted {
-      border-color: rgba(91, 124, 250, 0.45);
+      border-color: rgba(91, 124, 250, 0.5);
+      box-shadow: inset 0 2px 0 0 var(--accent);
     }
     .resp-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12px;
+      gap: 8px;
+      font-size: 12.5px;
       color: var(--text-muted);
     }
     .resp-meta {
@@ -290,6 +356,7 @@
       white-space: pre-wrap;
       font-size: 13.5px;
       color: var(--text);
+      line-height: 1.55;
     }
     .facts-strip {
       display: flex;
@@ -305,15 +372,24 @@
       border-radius: 6px;
       font-family: var(--mono);
     }
+    .trait-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
 
     .composer {
       display: flex;
       gap: 10px;
-      padding-top: 6px;
+      padding-top: 8px;
       border-top: 1px solid var(--border);
     }
     textarea, input[type="text"], input[type="number"], select {
-      background: var(--bg-card);
+      background: var(--bg-elev);
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: var(--radius);
@@ -339,7 +415,7 @@
     .btn:hover { filter: brightness(1.08); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn.secondary {
-      background: var(--bg-card);
+      background: var(--bg-elev);
       color: var(--text);
       border: 1px solid var(--border);
     }
@@ -349,7 +425,7 @@
       color: var(--red);
       border: 1px solid transparent;
     }
-    .btn.sm { padding: 4px 10px; font-size: 12px; }
+    .btn.sm { padding: 5px 10px; font-size: 12px; }
 
     /* Cards & Tables */
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -358,9 +434,15 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
+      padding: 16px 18px;
       display: flex;
       flex-direction: column;
+      gap: 12px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 12px;
     }
     .card h3 { margin: 0; font-size: 14px; font-weight: 600; }
@@ -374,6 +456,7 @@
     }
     .stat-label { font-size: 12px; color: var(--text-muted); }
 
+    .table-wrap { width: 100%; overflow-x: auto; }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -382,11 +465,11 @@
     }
     th, td {
       text-align: left;
-      padding: 8px 10px;
+      padding: 9px 10px;
       border-bottom: 1px solid var(--border);
       vertical-align: top;
     }
-    th { color: var(--text-faint); font-weight: 500; font-size: 12px; }
+    th { color: var(--text-faint); font-weight: 500; font-size: 12px; white-space: nowrap; }
     tr:hover td { background: var(--bg-hover); }
     code {
       font-family: var(--mono);
@@ -399,7 +482,7 @@
 
     .form-row { display: flex; gap: 10px; flex-wrap: wrap; }
     .form-col { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 180px; }
-    label.field-label { font-size: 12px; color: var(--text-muted); }
+    label.field-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
 
     .inline-teach {
       margin-top: 6px;
@@ -413,6 +496,36 @@
     }
     .inline-teach.open { display: flex; }
 
+    .loss-chart {
+      width: 100%;
+      height: 110px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .sample-quote {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sample-quote.imprinted { border-color: rgba(91, 124, 250, 0.45); }
+    .quote-body { white-space: pre-wrap; }
+    tr.row-highlight td { background: var(--accent-soft); }
+    th.num, td.num { text-align: right; white-space: nowrap; }
+    td.nowrap { white-space: nowrap; }
+
     .toast {
       position: fixed;
       bottom: 18px;
@@ -425,13 +538,14 @@
       font-size: 13px;
       display: none;
       z-index: 50;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     }
     .toast.show { display: block; }
 
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .app { grid-template-columns: 1fr; }
       aside { display: none; }
-      .ab-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .ab-grid, .grid-2, .grid-3, .stepper { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -439,18 +553,25 @@
 <div class="app">
   <aside>
     <div class="brand">
-      <div class="brand-title"><span class="brand-dot"></span>Imprint</div>
+      <div class="brand-title"><span class="brand-mark"></span>Imprint</div>
       <button class="theme-btn" id="themeToggle" title="Toggle theme">Light</button>
     </div>
 
+    <div class="nav-section">Workspace</div>
     <button class="nav-btn active" data-view="chat">
       <span>Chat &amp; A/B compare</span>
       <span class="badge" id="navImprintVer">v0</span>
+    </button>
+    <button class="nav-btn" data-view="onboarding">
+      <span>Onboarding wizard</span>
+      <span class="badge">3 steps</span>
     </button>
     <button class="nav-btn" data-view="ledger">
       <span>Fact ledger</span>
       <span class="badge" id="navFactCount">0</span>
     </button>
+
+    <div class="nav-section">Weights &amp; eval</div>
     <button class="nav-btn" data-view="sleep">
       <span>Sleep consolidation</span>
       <span class="badge" id="navPendingCount">0</span>
@@ -479,7 +600,7 @@
         <span class="pill" id="enginePill">Loading…</span>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
-        <span class="pill accent" id="promptPill">System prompt: 5 words (no .md dump)</span>
+        <span class="pill accent">System prompt: 5 words (no .md dump)</span>
       </div>
     </header>
 
@@ -503,23 +624,123 @@
 
         <div class="chat-log" id="chatLog">
           <div class="card">
-            <h3>Same 5-word prompt. Different weights.</h3>
+            <div class="card-head">
+              <h3>Same 5-word prompt. Different weights.</h3>
+              <button class="btn secondary sm" id="btnJumpOnboarding">Run onboarding wizard →</button>
+            </div>
             <p class="muted">
-              Ask any question below. The left card runs the untouched base MoE model (PorTAL gate OFF);
-              the right card runs your 1 KB <code>z_user</code> shared-expert imprint (PorTAL gate ON)
-              using the exact same minimal system prompt. Edit any reply to queue a correction for Sleep Consolidation.
+              Left card runs the untouched base MoE model (PorTAL gate OFF); right card runs your 1 KB
+              <code>z_user</code> shared-expert imprint (PorTAL gate ON) with the exact same minimal prompt.
+              Edit any reply to queue a correction for Sleep Consolidation.
             </p>
           </div>
         </div>
 
         <div class="composer">
-          <textarea id="chatInput" placeholder="Ask something (e.g. Should we ship the beta with 3 features or wait for 12?) — Cmd+Enter to send"></textarea>
+          <textarea id="chatInput" placeholder="Ask something (e.g. Should we hire two generalists or wait 4 months for a specialist?) — Cmd+Enter to send"></textarea>
           <button class="btn" id="btnSend">Send</button>
         </div>
       </div>
     </section>
 
-    <!-- 2. Fact Ledger -->
+    <!-- 2. Profile-to-PEFT Onboarding Wizard -->
+    <section class="view" id="view-onboarding">
+      <div class="stepper">
+        <div class="step-item active" id="stepInd1"><span class="step-num">1</span><span>Voice interview &amp; samples</span></div>
+        <div class="step-item" id="stepInd2"><span class="step-num">2</span><span>Synthesized Profile-to-PEFT pack</span></div>
+        <div class="step-item" id="stepInd3"><span class="step-num">3</span><span>Bake into 1 KB z_user</span></div>
+      </div>
+
+      <div class="card" id="obStep1">
+        <div class="card-head">
+          <h3>Step 1 — Tell Imprint how you write and decide</h3>
+          <button class="btn secondary sm" id="btnLoadFounderPreset">Load Founder Voice preset (36 pairs)</button>
+        </div>
+        <p class="muted">
+          Inspired by <em>Profile-to-PEFT</em> (ACL 2026): a short structured profile summary plus a handful of
+          real writing samples initializes your 1 KB <code>z_user</code> weight vector without carrying a 4,000-token <code>.md</code> prompt.
+        </p>
+        <div class="form-row">
+          <div class="form-col">
+            <label class="field-label">Imprint name</label>
+            <input type="text" id="obName" placeholder="e.g. Founder Executive Voice" />
+          </div>
+          <div class="form-col" style="flex:2;">
+            <label class="field-label">Decision style</label>
+            <input type="text" id="obDecision" placeholder="e.g. Lead with the recommendation on line 1; skip warmups." />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-col">
+            <label class="field-label">Formatting habits</label>
+            <input type="text" id="obFormat" placeholder="e.g. 2-3 short bullets with concrete numbers; end with Next step:" />
+          </div>
+          <div class="form-col">
+            <label class="field-label">Pet peeves to avoid</label>
+            <input type="text" id="obPeeves" placeholder="e.g. Certainly!, Great question!, vague filler words" />
+          </div>
+        </div>
+        <div class="form-col">
+          <label class="field-label">Optional: paste 1–3 real replies you wrote (separate with ---)</label>
+          <textarea id="obSamples" rows="4" placeholder="Paste one or more short messages you actually wrote..."></textarea>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <label class="toggle">
+            <input type="checkbox" id="obIncludePack" checked />
+            <span>Augment with 36-example Founder Executive calibration pack</span>
+          </label>
+          <button class="btn" id="btnSynthesize">Synthesize profile pack →</button>
+        </div>
+      </div>
+
+      <div class="card" id="obStep2" style="display:none;">
+        <div class="card-head">
+          <h3>Step 2 — Review Profile-to-PEFT synthesis</h3>
+          <span class="pill accent" id="obPairCount">0 calibration pairs</span>
+        </div>
+        <p class="muted" id="obSynthSummary"></p>
+        <div id="obTraits" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        <div id="obPairsPreview" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"></div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding-top:4px;">
+          <div class="form-row" style="align-items:center;">
+            <label class="field-label">SDFT steps</label>
+            <input type="number" id="obSteps" value="36" min="4" max="120" style="width:90px;" />
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn secondary" id="btnObBack">← Edit answers</button>
+            <button class="btn" id="btnBakeSoul">Bake into 1 KB z_user →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="obStep3" style="display:none;">
+        <div class="card-head">
+          <h3>Step 3 — Weight imprint ready</h3>
+          <span class="pill ok" id="obGateBadge">Promoted</span>
+        </div>
+        <div class="grid-3">
+          <div class="card" style="padding:12px;">
+            <div class="stat-label">Training NLL</div>
+            <div class="stat-num" id="obNllDelta">—</div>
+          </div>
+          <div class="card" style="padding:12px;">
+            <div class="stat-label">KL drift vs base</div>
+            <div class="stat-num" id="obKlVal">—</div>
+          </div>
+          <div class="card" style="padding:12px;">
+            <div class="stat-label">Soul size</div>
+            <div class="stat-num">1,024 B</div>
+          </div>
+        </div>
+        <div class="loss-chart" id="obLossChart"></div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button class="btn secondary" id="btnObRestart">Re-run wizard</button>
+          <button class="btn" id="btnObTestChat">Test in A/B Chat →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Fact Ledger -->
     <section class="view" id="view-ledger">
       <div class="card">
         <h3>Fact ledger (outside model weights)</h3>
@@ -554,21 +775,23 @@
 
       <div class="card">
         <h3>Stored facts</h3>
-        <table>
-          <thead>
-            <tr>
-              <th style="width:110px;">Category</th>
-              <th style="width:220px;">Title</th>
-              <th>Content</th>
-              <th style="width:90px;">Action</th>
-            </tr>
-          </thead>
-          <tbody id="factsTable"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:110px;">Category</th>
+                <th style="width:220px;">Title</th>
+                <th>Content</th>
+                <th style="width:90px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="factsTable"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
-    <!-- 3. Sleep-Time Consolidation -->
+    <!-- 4. Sleep-Time Consolidation -->
     <section class="view" id="view-sleep">
       <div class="grid-3">
         <div class="card">
@@ -580,7 +803,7 @@
           <div class="stat-num" id="statVersion">v0</div>
         </div>
         <div class="card">
-          <div class="stat-label">Last held-out NLL</div>
+          <div class="stat-label">Last consolidated NLL</div>
           <div class="stat-num" id="statNll">—</div>
         </div>
       </div>
@@ -592,25 +815,26 @@
           An eval gate checks NLL and KL after training and rolls back automatically on regression.
         </p>
         <div class="form-row">
-          <div class="form-col" style="max-width:210px;">
+          <div class="form-col" style="max-width:250px;">
             <label class="field-label">Update scope</label>
             <select id="consMode">
               <option value="source">Full initial fit (z + core + alignment)</option>
               <option value="z_only">Nightly update (1 KB z_user only)</option>
             </select>
           </div>
-          <div class="form-col" style="max-width:120px;">
+          <div class="form-col" style="max-width:110px;">
             <label class="field-label">Steps</label>
-            <input type="number" id="consSteps" value="16" min="2" max="120" />
+            <input type="number" id="consSteps" value="32" min="2" max="120" />
           </div>
-          <div class="form-col" style="max-width:120px;">
+          <div class="form-col" style="max-width:110px;">
             <label class="field-label">KL weight</label>
-            <input type="number" id="consKl" value="0.08" step="0.02" min="0" max="2" />
+            <input type="number" id="consKl" value="0.04" step="0.01" min="0" max="2" />
           </div>
-          <div style="display:flex; align-items:flex-end; gap:8px;">
+          <div style="display:flex; align-items:flex-end;">
             <button class="btn" id="btnConsolidate">Consolidate into weights</button>
           </div>
         </div>
+        <div class="loss-chart" id="sleepLossChart" style="display:none;"></div>
       </div>
 
       <div class="grid-2">
@@ -624,28 +848,30 @@
               <button class="btn secondary" id="btnAddCorr">Save pair</button>
             </div>
           </div>
-          <div id="corrList" style="display:flex; flex-direction:column; gap:8px; margin-top:6px;"></div>
+          <div id="corrList" style="display:flex; flex-direction:column; gap:8px; margin-top:6px; max-height:320px; overflow-y:auto;"></div>
         </div>
 
         <div class="card">
           <h3>Consolidation history</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Run</th>
-                <th>NLL</th>
-                <th>KL</th>
-                <th>Gate</th>
-                <th>Time</th>
-              </tr>
-            </thead>
-            <tbody id="consHistory"></tbody>
-          </table>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>NLL</th>
+                  <th>KL</th>
+                  <th>Gate</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="consHistory"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 4. Soul & Cross-Family Portability -->
+    <!-- 5. Soul & Cross-Family Portability -->
     <section class="view" id="view-soul">
       <div class="grid-2">
         <div class="card">
@@ -682,7 +908,7 @@
           <div class="form-row">
             <div class="form-col" style="max-width:120px;">
               <label class="field-label">Align steps</label>
-              <input type="number" id="portSteps" value="12" min="2" max="60" />
+              <input type="number" id="portSteps" value="24" min="2" max="96" />
             </div>
             <div style="display:flex; align-items:flex-end;">
               <button class="btn" id="btnPort">Port frozen z_user</button>
@@ -693,52 +919,62 @@
       </div>
     </section>
 
-    <!-- 5. Benchmarks & Research -->
+    <!-- 6. Benchmarks & Research -->
     <section class="view" id="view-benchmarks">
       <div class="card">
         <h3>Verified local MoE benchmarks (Apple M4 Pro 48 GB, MLX 4-bit)</h3>
         <p class="muted" id="benchMeta">Loading verified benchmark results…</p>
-        <table>
-          <thead>
-            <tr>
-              <th>Model</th>
-              <th>Role</th>
-              <th>Arm</th>
-              <th>Held-out NLL ↓</th>
-              <th>Style ↑</th>
-              <th>Generic QA ↑</th>
-              <th>Prompt tok ↓</th>
-              <th>Decode tok/s</th>
-              <th>Peak RAM</th>
-            </tr>
-          </thead>
-          <tbody id="benchTable"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Role</th>
+                <th>Arm</th>
+                <th class="num">NLL ↓</th>
+                <th class="num">Style ↑</th>
+                <th class="num">QA ↑</th>
+                <th class="num">Prompt</th>
+                <th class="num">tok/s</th>
+                <th class="num">RAM</th>
+              </tr>
+            </thead>
+            <tbody id="benchTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="benchSamplesCard" style="display:none;">
+        <h3>Measured unseen outputs (same 5-word system prompt)</h3>
+        <p class="muted" id="benchSamplePrompt"></p>
+        <div class="grid-3" id="benchSamplesGrid"></div>
       </div>
 
       <div class="card">
-        <h3>Dense Stage A &amp; Colab Stage B reference (previous lab)</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Stage</th>
-              <th>Stack</th>
-              <th>Key verified result</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Stage A (M4 Pro MPS)</td>
-              <td><code>Qwen3-1.7B</code> → <code>Gemma-3-4B</code> + <code>Qwen3-8B</code></td>
-              <td>Composite <strong>84.621</strong> (+20.99 vs 63.630 control); Routing F1 <strong>0.958</strong> (0 FN); Hard task <strong>0.804</strong> (1.56× 8B ceiling); Cross-family NLL 3.587 → 2.004 with frozen <code>z_user</code>.</td>
-            </tr>
-            <tr>
-              <td>Stage B (Colab L4)</td>
-              <td><code>Qwen3.5-9B</code> → <code>Ministral-3-8B</code> (Speculative Encoding)</td>
-              <td>8k-token doc handoff: <strong>0.917</strong> accuracy in 3.83 s warmed translation vs <strong>0.000</strong> for text summary; PorTAL hybrid NLL 2.250 → 1.418.</td>
-            </tr>
-          </tbody>
-        </table>
+        <h3>Dense Stage A &amp; Colab Stage B reference</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Stack</th>
+                <th>Key verified result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Stage A (M4 Pro MPS)</td>
+                <td><code>Qwen3-1.7B</code> → <code>Gemma-3-4B</code> + <code>Qwen3-8B</code></td>
+                <td>Composite <strong>84.621</strong> (+20.99 vs 63.630 control); Routing F1 <strong>0.958</strong> (0 FN); Hard task <strong>0.804</strong> (1.56× 8B ceiling); Cross-family NLL 3.587 → 2.004 with frozen <code>z_user</code>.</td>
+              </tr>
+              <tr>
+                <td>Stage B (Colab L4)</td>
+                <td><code>Qwen3.5-9B</code> → <code>Ministral-3-8B</code> (Speculative Encoding)</td>
+                <td>8k-token doc handoff: <strong>0.917</strong> accuracy in 3.83 s warmed translation vs <strong>0.000</strong> for text summary; PorTAL hybrid NLL 2.250 → 1.418.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   </main>
@@ -747,14 +983,14 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  const state = { status: null, lastPrompt: "" };
+  const state = { status: null, synth: null };
 
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove("show"), 3200);
+    el._t = setTimeout(() => el.classList.remove("show"), 3400);
   }
 
   async function api(path, opts = {}) {
@@ -765,6 +1001,38 @@
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
     return data;
+  }
+
+  function escapeHtml(s) {
+    return (s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  }
+
+  function renderLossSvg(containerId, curve) {
+    const el = document.getElementById(containerId);
+    if (!curve || curve.length < 2) {
+      el.style.display = "none";
+      return;
+    }
+    el.style.display = "flex";
+    const min = Math.min(...curve);
+    const max = Math.max(...curve);
+    const span = Math.max(max - min, 1e-4);
+    const w = 520, h = 68;
+    const pts = curve
+      .map((v, i) => {
+        const x = (i / (curve.length - 1)) * w;
+        const y = h - ((v - min) / span) * (h - 10) - 5;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(" ");
+    el.innerHTML = `
+      <div style="display:flex; justify-content:space-between; font-size:11px; font-family:var(--mono); color:var(--text-faint);">
+        <span>SDFT loss curve (${curve.length} steps)</span>
+        <span>${curve[0].toFixed(2)} → <strong style="color:var(--green);">${curve[curve.length - 1].toFixed(2)}</strong></span>
+      </div>
+      <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%; height:70px;">
+        <polyline fill="none" stroke="var(--accent)" stroke-width="2.2" points="${pts}" />
+      </svg>`;
   }
 
   // Theme toggle
@@ -778,20 +1046,22 @@
   // Navigation
   const titles = {
     chat: "Chat & A/B compare",
+    onboarding: "Profile-to-PEFT onboarding",
     ledger: "Fact ledger",
     sleep: "Sleep-time consolidation",
     soul: "Soul & cross-family portability",
     benchmarks: "MoE benchmarks",
   };
+  function switchView(target) {
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === target));
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${target}`));
+    document.getElementById("topbarTitle").textContent = titles[target] || target;
+    if (target === "benchmarks") loadBenchmarks();
+  }
   document.querySelectorAll(".nav-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.view;
-      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${target}`));
-      document.getElementById("topbarTitle").textContent = titles[target] || target;
-      if (target === "benchmarks") loadBenchmarks();
-    });
+    btn.addEventListener("click", () => switchView(btn.dataset.view));
   });
+  document.getElementById("btnJumpOnboarding").addEventListener("click", () => switchView("onboarding"));
 
   async function refreshStatus() {
     const st = await api("/api/status");
@@ -837,10 +1107,103 @@
     }
   }
 
-  function escapeHtml(s) {
-    return (s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // Onboarding Wizard
+  function setOnboardingStep(step) {
+    [1, 2, 3].forEach((n) => {
+      document.getElementById(`obStep${n}`).style.display = n === step ? "flex" : "none";
+      const ind = document.getElementById(`stepInd${n}`);
+      ind.classList.toggle("active", n === step);
+      ind.classList.toggle("done", n < step);
+    });
   }
 
+  document.getElementById("btnLoadFounderPreset").addEventListener("click", async () => {
+    const data = await api("/api/presets/founder");
+    document.getElementById("obName").value = data.defaults.display_name;
+    document.getElementById("obDecision").value = data.defaults.decision_style;
+    document.getElementById("obFormat").value = data.defaults.formatting_rules;
+    document.getElementById("obPeeves").value = data.defaults.pet_peeves;
+    document.getElementById("obIncludePack").checked = true;
+    toast("Loaded Founder Voice defaults.");
+  });
+
+  document.getElementById("btnSynthesize").addEventListener("click", async () => {
+    const rawSamples = document.getElementById("obSamples").value.trim();
+    const sample_messages = rawSamples ? rawSamples.split(/\n?---\n?/).map((s) => s.trim()).filter(Boolean) : [];
+    const data = await api("/api/onboarding/synthesize", {
+      method: "POST",
+      body: JSON.stringify({
+        display_name: document.getElementById("obName").value,
+        decision_style: document.getElementById("obDecision").value,
+        formatting_rules: document.getElementById("obFormat").value,
+        pet_peeves: document.getElementById("obPeeves").value,
+        sample_messages,
+        include_founder_pack: document.getElementById("obIncludePack").checked,
+      }),
+    });
+    state.synth = data;
+    document.getElementById("obPairCount").textContent = `${data.pairs.length} calibration pairs`;
+    document.getElementById("obSynthSummary").textContent = data.summary;
+    document.getElementById("obTraits").innerHTML = data.voice_traits
+      .map((t) => `<span class="trait-chip">${escapeHtml(t)}</span>`)
+      .join("");
+    document.getElementById("obPairsPreview").innerHTML = data.pairs
+      .slice(0, 4)
+      .map(
+        (p) =>
+          `<div class="sample-quote"><div style="font-weight:600; color:var(--text-muted);">${escapeHtml(p.prompt)}</div><div class="quote-body">${escapeHtml(p.preferred_response)}</div></div>`
+      )
+      .join("");
+    setOnboardingStep(2);
+  });
+
+  document.getElementById("btnObBack").addEventListener("click", () => setOnboardingStep(1));
+  document.getElementById("btnObRestart").addEventListener("click", () => setOnboardingStep(1));
+  document.getElementById("btnObTestChat").addEventListener("click", () => {
+    switchView("chat");
+    document.getElementById("chatInput").value =
+      "Should we hire two generalists or wait 4 months for a niche specialist?";
+  });
+
+  document.getElementById("btnBakeSoul").addEventListener("click", async () => {
+    if (!state.synth) return;
+    const btn = document.getElementById("btnBakeSoul");
+    btn.disabled = true;
+    btn.textContent = "Baking 1 KB z_user…";
+    try {
+      const res = await api("/api/onboarding/imprint", {
+        method: "POST",
+        body: JSON.stringify({
+          display_name: state.synth.display_name,
+          summary: state.synth.summary,
+          voice_traits: state.synth.voice_traits,
+          sample_pairs: state.synth.pairs,
+          run_consolidation: true,
+          steps: Number(document.getElementById("obSteps").value),
+        }),
+      });
+      const cons = res.consolidation;
+      if (cons) {
+        const r = cons.run;
+        document.getElementById("obNllDelta").textContent = `${r.nll_before.toFixed(2)} → ${r.nll_after.toFixed(2)}`;
+        document.getElementById("obKlVal").textContent = r.kl_drift.toFixed(3);
+        const badge = document.getElementById("obGateBadge");
+        badge.textContent = r.promoted ? "Eval gate promoted" : "Rolled back";
+        badge.className = r.promoted ? "pill ok" : "pill warn";
+        renderLossSvg("obLossChart", cons.loss_curve);
+      }
+      setOnboardingStep(3);
+      toast("Weight imprint ready.");
+      await Promise.all([refreshStatus(), loadCorrections()]);
+    } catch (e) {
+      toast(`Error: ${e.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Bake into 1 KB z_user →";
+    }
+  });
+
+  // Chat
   function appendChatExchange(prompt, res) {
     const log = document.getElementById("chatLog");
     const u = document.createElement("div");
@@ -878,7 +1241,7 @@
           <span class="resp-meta">${c.data.prompt_tokens}p / ${c.data.completion_tokens}c tok · ${c.data.tok_per_sec} tok/s · ${c.data.wall_seconds}s</span>
         </div>
         <div class="resp-body">${escapeHtml(c.data.text)}</div>
-        <div style="display:flex; justify-content:flex-end;">
+        <div style="display:flex; justify-content:flex-end; margin-top:auto; padding-top:4px;">
           <button class="btn secondary sm btn-teach">Edit &amp; teach weights</button>
         </div>
         <div class="inline-teach">
@@ -1068,6 +1431,7 @@
           kl_weight: Number(document.getElementById("consKl").value),
         }),
       });
+      renderLossSvg("sleepLossChart", res.loss_curve);
       toast(
         res.run.promoted
           ? `Promoted! NLL ${res.run.nll_before} → ${res.run.nll_after} (KL ${res.run.kl_drift})`
@@ -1137,26 +1501,67 @@
       return;
     }
     meta.textContent = `${data.hardware || "Apple Silicon"} · Verified ${data.timestamp || ""}`;
+    const roleLabel = {
+      primary_source: "Source",
+      cross_family_port_target: "Ported (frozen z)",
+    };
+    const armLabel = {
+      base_minimal_prompt: "Base (5-word)",
+      markdown_prompt_control: ".md prompt control",
+      shared_expert_portal: "PorTAL (1 KB z)",
+      portal_plus_router_bias: "PorTAL + 4 KiB bias",
+    };
+    const shortModelName = (id) => {
+      const s = id.split("/").pop();
+      if (s.includes("Qwen3.6-35B")) return "Qwen3.6-35B-A3B";
+      if (s.includes("gemma-4-26B")) return "Gemma-4-26B-A4B";
+      return s;
+    };
     const rows = [];
     for (const r of data.runs) {
-      const short = r.model_id.split("/").pop();
+      const short = shortModelName(r.model_id);
       for (const [armName, arm] of Object.entries(r.arms || {})) {
         if (!arm) continue;
+        const hl = armName === "shared_expert_portal" ? ' class="row-highlight"' : "";
         rows.push(`
-          <tr>
-            <td><code>${escapeHtml(short)}</code></td>
-            <td>${escapeHtml(r.role)}</td>
-            <td><code>${escapeHtml(armName)}</code></td>
-            <td><strong>${arm.heldout_nll.toFixed(3)}</strong></td>
-            <td><strong>${arm.style_rubric.toFixed(2)}</strong></td>
-            <td>${arm.generic_qa_acc.toFixed(2)}</td>
-            <td>${Math.round(arm.mean_prompt_tokens)}</td>
-            <td>${arm.mean_decode_tok_s.toFixed(1)}</td>
-            <td>${r.peak_memory_gb.toFixed(1)} GB</td>
+          <tr${hl}>
+            <td class="nowrap"><code>${escapeHtml(short)}</code></td>
+            <td class="nowrap">${escapeHtml(roleLabel[r.role] || r.role)}</td>
+            <td class="nowrap">${escapeHtml(armLabel[armName] || armName)}</td>
+            <td class="num"><strong>${arm.heldout_nll.toFixed(3)}</strong></td>
+            <td class="num"><strong>${arm.style_rubric.toFixed(2)}</strong></td>
+            <td class="num">${arm.generic_qa_acc.toFixed(2)}</td>
+            <td class="num">${Math.round(arm.mean_prompt_tokens)}</td>
+            <td class="num">${arm.mean_decode_tok_s.toFixed(1)}</td>
+            <td class="num">${r.peak_memory_gb.toFixed(1)} GB</td>
           </tr>`);
       }
     }
     tbody.innerHTML = rows.join("");
+
+    // Render side-by-side real unseen outputs if present
+    const qRun = data.runs[0];
+    const gRun = data.runs[1];
+    const qBase = qRun?.arms?.base_minimal_prompt?.samples?.[0];
+    const qImp = qRun?.arms?.shared_expert_portal?.samples?.[0];
+    const gImp = gRun?.arms?.shared_expert_portal?.samples?.[0];
+    if (qBase && qImp) {
+      document.getElementById("benchSamplesCard").style.display = "flex";
+      document.getElementById("benchSamplePrompt").textContent = `Unseen held-out prompt: "${qBase.prompt}"`;
+      const cards = [
+        { title: "Base Qwen3.6-35B (PorTAL OFF)", cls: "", text: qBase.output, score: qBase.rubric },
+        { title: "Imprinted Qwen3.6-35B (1 KB z_user)", cls: "imprinted", text: qImp.output, score: qImp.rubric },
+      ];
+      if (gImp) {
+        cards.push({ title: "Cross-Family Gemma-4-26B (frozen z_user)", cls: "imprinted", text: gImp.output, score: gImp.rubric });
+      }
+      document.getElementById("benchSamplesGrid").innerHTML = cards
+        .map(
+          (c) =>
+            `<div class="sample-quote ${c.cls}"><div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);"><strong>${escapeHtml(c.title)}</strong><span style="font-family:var(--mono); white-space:nowrap;">rubric ${c.score.toFixed(2)}</span></div><div class="quote-body">${escapeHtml(c.text)}</div></div>`
+        )
+        .join("");
+    }
   }
 
   // Boot

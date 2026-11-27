@@ -10,47 +10,60 @@ Imprint runs open-weights Mixture-of-Experts (MoE) models locally on Apple Silic
 
 ## Verified Apple M4 Pro (48 GB, MLX 4-bit, $0) Benchmarks
 
-Trained on **8 voice corrections** with a **5-word system prompt** (`"You are a personal assistant."`), then ported **bitwise-frozen** (`z_user` max diff = `0.0`) from Qwen3.6 (35B MoE) onto Gemma-4 (26B MoE). Full numbers and sample outputs in [docs/moe-benchmarks.md](./docs/moe-benchmarks.md) and [docs/moe_benchmarks.json](./docs/moe_benchmarks.json).
+Trained on **36 voice examples** and evaluated on **8 unseen held-out scenarios** + 6 generic QA checks using a **5-word system prompt** (`"You are a personal assistant."`), then ported **bitwise-frozen** (`z_user` max diff = `0.0`) from `Qwen3.6-35B-A3B` onto `Gemma-4-26B-A4B`. Full report in [docs/moe-benchmarks.md](./docs/moe-benchmarks.md) and [docs/moe_benchmarks.json](./docs/moe_benchmarks.json).
 
-| Model | Role | Arm | Held-Out NLL ↓ | Style Rubric ↑ | Generic QA ↑ | Prompt Tokens ↓ | Decode tok/s | Peak RAM |
+| Model (4-bit MLX) | Role | Arm | Held-Out NLL ↓ | Style Rubric ↑ | Generic QA ↑ | Prompt Tokens ↓ | Decode tok/s | Peak RAM |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Qwen3.6-35B-A3B-4bit` | primary source | Base (5-word prompt) | 2.777 | 0.56 | 0.83 | 40 | 72.9 | 24.4 GB |
-| `Qwen3.6-35B-A3B-4bit` | primary source | `.md` prompt control | 2.414 | 0.94 | 1.00 | 147 | 61.9 | 24.4 GB |
-| `Qwen3.6-35B-A3B-4bit` | primary source | **Shared-Expert PorTAL (1 KB `z_user`)** | **2.328** | **0.69** | 0.83 | **40** | 38.7 | 24.4 GB |
-| `gemma-4-26B-A4B-it` | cross-family port | Base (5-word prompt) | 4.859 | 0.56 | 1.00 | 41 | 44.1 | 17.1 GB |
-| `gemma-4-26B-A4B-it` | cross-family port | `.md` prompt control | 4.289 | 1.00 | 1.00 | 147 | 57.6 | 17.1 GB |
-| `gemma-4-26B-A4B-it` | cross-family port | **Ported 1 KB `z_user` (frozen)** | **3.207** | 0.50 | **1.00** | **41** | 50.7 | 17.1 GB |
+| `Qwen3.6-35B-A3B` | Source | Base (5-word prompt) | 2.861 | 0.50 | 0.83 | 40 | 85.2 | 29.2 GB |
+| `Qwen3.6-35B-A3B` | Source | `.md` prompt control | 2.475 | 1.00 | 1.00 | 155 | 67.0 | 29.2 GB |
+| `Qwen3.6-35B-A3B` | Source | **PorTAL (1 KB `z_user`)** | **2.105** | **0.94** | **1.00** | **40** | **67.4** | 29.2 GB |
+| `Qwen3.6-35B-A3B` | Source | **PorTAL + 4 KiB Router Bias** | **2.103** | **0.94** | **1.00** | **40** | **68.5** | 29.2 GB |
+| `Gemma-4-26B-A4B` | Cross-family port | Base (5-word prompt) | 4.518 | 0.56 | 1.00 | 42 | 66.1 | 21.8 GB |
+| `Gemma-4-26B-A4B` | Cross-family port | `.md` prompt control | 3.875 | 1.00 | 1.00 | 155 | 51.7 | 21.8 GB |
+| `Gemma-4-26B-A4B` | Cross-family port | **Ported 1 KB `z_user` (frozen)** | **2.565** | **0.91** | **1.00** | **42** | **49.6** | 21.8 GB |
 
-**Verified safety properties:**
-- Adapter-OFF NLL drift after training: **`0.0`** on both Qwen3.6-35B and Gemma-4-26B (bit-exact base restoration).
-- Frozen `z_user` max diff on cross-family port (`Qwen3.6-35B` → `Gemma-4-26B`): **`0.0`**.
-- Example unseen prompt (`"Should we hire two generalists or wait 4 months for a niche specialist?"`) with the exact same 5-word prompt:
-  - **Base Qwen3.6-35B:** *"This is a classic business dilemma: Speed vs. Depth. There is no one-size-fits-all answer..."*
-  - **Imprinted Qwen3.6-35B (1 KB `z_user`):** *"Hire the two generalists. Wait 4 months for a niche specialist only if: ..."*
-  - **Cross-family ported Gemma-4-26B (same frozen 1 KB `z_user`):** *"Hire the two generalists now. Wait 4 months for a specialist only if..."*
+**Verified safety & speed properties:**
+- **Zero drift when toggled off:** Adapter-OFF NLL drift after training is **`0.0`** on both Qwen3.6-35B and Gemma-4-26B.
+- **Cross-family portability:** `z_user` max diff during the Qwen3.6-35B → Gemma-4-26B port is **`0.0`**, lifting Gemma-4 held-out style rubric from **0.56 → 0.91** and cutting NLL by **-1.953 nats** (`-1.310` better than the `.md` prompt control) with **100% generic QA retention**.
+- **Faster than the `.md` prompt:** Pre-scaling cached PorTAL slots to `bfloat16` runs Qwen3.6-35B at **67.4 tok/s** with **74% fewer prompt tokens** (`40` vs `155`).
+
+**Concrete unseen output** (`"Should we rewrite our Python ingestion script in Rust right now?"`, exact same 5-word prompt):
+- **Base Qwen3.6-35B (PorTAL OFF):** *"The short answer is: Probably not right now, unless you have a specific, measurable bottleneck. Rewriting a working Python script in Rust is a high-effort, high-risk decision..."*
+- **Imprinted Qwen3.6-35B (1 KB `z_user`, rubric 1.00):**
+  > No.
+  > - Rust adds 2-3x development time and 10x maintenance complexity for a 10-20% throughput gain.
+  > - Python's ecosystem handles 90% of ingestion edge cases in 1 hour vs. 3 weeks in Rust.
+  > - Benchmark your current script first; if it's under 500MB/hr, optimize Python caching before rewriting.
+  > Next step: Profile the script with cProfile and set a 10x throughput threshold before considering Rust.
 
 ## Quickstart & Live Demo
 
 ```bash
 cp .env.example .env
 uv sync --extra dev
-uv run python scripts/seed_demo.py   # seeds sample Fact Ledger + 6 voice corrections
+uv run python scripts/seed_demo.py   # seeds sample Fact Ledger + starter corrections
 uv run imprint                        # opens live MLX workbench on http://127.0.0.1:8765
 ```
 
-To demo the UI instantly without downloading the 20 GB MoE weights:
+To preview the UI immediately without downloading the 20 GB MoE weights:
 
 ```bash
 IMPRINT_ENGINE=mock uv run imprint
 ```
 
+To train your own private voice from local writing samples (stays in gitignored `data/imprint.db`):
+
+```bash
+uv run python scripts/import_messages.py ~/notes/my-replies.md
+```
+
 ### 3-Minute Demo Flow
 
-1. **Chat & A/B compare:** Click *Try demo prompt* → *Send*. Left card runs the untouched base MoE model (`PorTAL OFF`); right card runs your 1 KB `z_user` imprint (`PorTAL ON`) with the exact same 5-word prompt + BM25 ledger chips.
-2. **Edit & teach weights:** Click *Edit & teach weights* on any reply, rewrite it in your own voice, and queue it.
-3. **Sleep consolidation:** Open *Sleep consolidation* → click *Consolidate into weights* to run local SDFT with KL guard and eval gate.
-4. **Fact ledger:** Add or delete an exact fact in one click—proving mutable facts live outside weights.
-5. **Soul & portability:** Open *Soul & portability* to export your portable 1 KB soul bundle or port it across model families (`Qwen3.6-35B-A3B` ↔ `Gemma-4-26B-A4B`).
+1. **Onboarding wizard:** Walk through the 3-step Profile-to-PEFT wizard (answer 3 questions or load the 36-pair Founder Voice preset → review synthesis → bake into 1 KB `z_user` with live SVG loss curve).
+2. **Chat & A/B compare:** Click *Try demo prompt* → *Send*. Left card runs the untouched base MoE model (`PorTAL OFF`); right card runs your 1 KB `z_user` imprint (`PorTAL ON`) with the exact same 5-word prompt + BM25 ledger chips.
+3. **Edit & teach weights:** Click *Edit & teach weights* on any reply to queue a correction for **Sleep consolidation** (local SDFT with KL guard and eval-gate rollback).
+4. **Fact ledger:** Add or delete exact facts in one click—proving mutable facts live outside weights.
+5. **Soul & portability:** Export your portable 1 KB soul bundle or port it across model families (`Qwen3.6-35B-A3B` ↔ `Gemma-4-26B-A4B`).
 
 ## Commands
 
@@ -58,3 +71,4 @@ IMPRINT_ENGINE=mock uv run imprint
 - **Tests:** `uv run pytest`
 - **Lint:** `uv run ruff check .`
 - **MoE benchmark:** `uv run python scripts/bench_moe.py`
+- **Import local samples:** `uv run python scripts/import_messages.py <files...>`

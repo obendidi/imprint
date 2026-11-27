@@ -61,6 +61,36 @@ def test_full_api_workflow(tmp_path: Path) -> None:
     assert port.status_code == 200
     assert port.json()["z_user_frozen_bytes"] == 1024
 
+    # Onboarding wizard: synthesize -> imprint
+    synth = client.post(
+        "/api/onboarding/synthesize",
+        json={
+            "display_name": "Founder Voice",
+            "decision_style": "Conclusion on line 1",
+            "formatting_rules": "Short bullets; Next step line",
+            "pet_peeves": "No pleasantries",
+            "sample_messages": ["Cut scope to 3 flows.\n- Ships this week.\nNext step: freeze scope."],
+            "include_founder_pack": True,
+        },
+    )
+    assert synth.status_code == 200
+    s_data = synth.json()
+    assert len(s_data["pairs"]) >= 36
+
+    imp = client.post(
+        "/api/onboarding/imprint",
+        json={
+            "display_name": s_data["display_name"],
+            "summary": s_data["summary"],
+            "voice_traits": s_data["voice_traits"],
+            "sample_pairs": s_data["pairs"][:4],
+            "run_consolidation": True,
+            "steps": 6,
+        },
+    )
+    assert imp.status_code == 200
+    assert imp.json()["consolidation"]["run"]["promoted"] is True
+
     # Delete fact cleanly
     assert client.delete(f"/api/facts/{fact_id}").status_code == 200
     assert client.get("/api/export/soul").status_code == 200

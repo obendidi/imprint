@@ -1,13 +1,15 @@
 {
   "status": "verified",
-  "timestamp": "2026-11-27 00:33:56 CET",
+  "timestamp": "2026-11-27 01:11:14 CET",
   "hardware": "Apple M4 Pro 48 GB Unified Memory (MLX 0.32.5 / mlx-lm 0.32.2)",
   "runs": [
     {
       "model_id": "mlx-community/Qwen3.6-35B-A3B-4bit",
       "role": "primary_source",
-      "load_seconds": 4.4,
-      "peak_memory_gb": 24.42,
+      "train_examples": 36,
+      "heldout_examples": 8,
+      "load_seconds": 4.14,
+      "peak_memory_gb": 29.22,
       "soul_bytes": 1024,
       "lora_bytes_bf16": 983040,
       "router_bias_bytes_bf16": 4096,
@@ -16,21 +18,21 @@
       "toggle_off_nll_drift": 0.0,
       "train": {
         "mode": "source",
-        "steps": 48,
-        "nll_before": 3.2129,
-        "nll_after": 1.1885,
-        "kl_drift": 0.8201,
+        "steps": 108,
+        "nll_before": 2.9173,
+        "nll_after": 1.7151,
+        "kl_drift": 0.8458,
         "promoted": true,
-        "wall_seconds": 54.72
+        "wall_seconds": 161.74
       },
       "arms": {
         "base_minimal_prompt": {
-          "heldout_nll": 2.7773,
+          "heldout_nll": 2.8613,
           "heldout_kl_vs_base": 0.0,
-          "style_rubric": 0.5625,
+          "style_rubric": 0.5,
           "generic_qa_acc": 0.8333,
-          "mean_prompt_tokens": 40.2,
-          "mean_decode_tok_s": 72.94,
+          "mean_prompt_tokens": 40.4,
+          "mean_decode_tok_s": 85.15,
           "samples": [
             {
               "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
@@ -41,65 +43,85 @@
               "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
               "output": "\ud83d\ude80 **Cache Migration Complete!**\n\nBig win for performance: we\u2019ve successfully migrated our caching layer, resulting in a massive drop in p95 latency.\n\n\ud83d\udcc9 **Before:** 820ms\n\ud83d\udcc8 **After:** 190ms\n\nThat\u2019s a **~77% reduction** in tail latency! \ud83c\udf89\n\nThanks to everyone who helped test and validate this. Let\u2019s keep an eye on the dashboards for the next 24 hours to ensure stability.\n\n#engineering #performance #cache",
               "rubric": 0.5
+            },
+            {
+              "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+              "output": "The short answer is: **Probably not right now, unless you have a specific, measurable bottleneck.**\n\nRewriting a working Python script in Rust is a high-effort, high-risk decision. Before you commit to it, you need to validate that Python is actually the problem and that Rust is the right solution.\n\nHere\u2019s a framework to help you decide:\n\n### 1. Is Python actually the bottleneck?\nBefore rewriting, profile your ingestion script.\n- **Is it CPU-bound?** (e.g., heavy parsing, compression, encryption, complex transformations)\n- **Is it I/O-bound?** (e.g., waiting for API responses, database writes, network latency)",
+              "rubric": 0.75
             }
           ]
         },
         "markdown_prompt_control": {
-          "heldout_nll": 2.4141,
+          "heldout_nll": 2.4746,
           "heldout_kl_vs_base": 0.0,
-          "style_rubric": 0.9375,
+          "style_rubric": 1.0,
           "generic_qa_acc": 1.0,
-          "mean_prompt_tokens": 147.2,
-          "mean_decode_tok_s": 61.94,
+          "mean_prompt_tokens": 155.4,
+          "mean_decode_tok_s": 66.98,
           "samples": [
             {
               "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
-              "output": "Hire two generalists immediately.\n\n*   **Speed:** Generalists start contributing now; specialists require 4 months of delay.\n*   **Cost:** 4 months of delayed revenue likely exceeds the salary difference between two generalists and one specialist.\n*   **Risk:** Waiting creates a resource gap that may cause project bottlenecks or missed market opportunities.\n*   **Flexibility:** Generalists handle broader tasks, reducing dependency on a single skill set.\n\nNext step: Draft job descriptions for two generalist roles and initiate the hiring process today.",
+              "output": "Hire two generalists immediately.\n\n- **Speed to Value:** Generalists deliver functional output now; waiting 4 months delays revenue-generating activities and increases opportunity costs.\n- **Risk Mitigation:** Niche specialists often have longer ramp-up times and higher salary premiums. Two generalists provide redundancy and broader skill coverage.\n- **Flexibility:** Generalists can pivot tasks as priorities shift, whereas a niche specialist may be over-specialized for current, evolving needs.\n\nNext step: Draft job descriptions for two generalist roles and initiate the hiring process today.",
               "rubric": 1.0
             },
             {
               "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
-              "output": "Cache migration reduced p95 latency from 820ms to 190ms.\n\n*   **Impact:** 77% latency reduction.\n*   **Status:** Live and stable.\n*   **Action:** Monitor error rates for 24 hours.\n\nNext step: Review error logs for anomalies.",
+              "output": "Cache migration reduced p95 latency from 820ms to 190ms, a 77% improvement.\n\n- **Performance**: P95 latency dropped from 820ms to 190ms.\n- **Impact**: Faster response times for high-traffic endpoints.\n- **Status**: Migration complete; monitoring stability.\n\nNext step: Review error logs for any edge-case failures.",
+              "rubric": 1.0
+            },
+            {
+              "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+              "output": "No, do not rewrite in Rust unless the script is a proven bottleneck causing >20% latency or memory issues.\n\n- **Performance Gain:** Rust offers 10-100x speedups for CPU-bound parsing, but Python is often I/O bound.\n- **Maintenance Cost:** High initial development time and ongoing complexity vs. Python\u2019s rapid iteration.\n- **Risk:** Introduce new bugs in a critical pipeline without immediate ROI.\n\nNext step: Profile the current script to identify if CPU usage is the primary bottleneck.",
               "rubric": 1.0
             }
           ]
         },
         "shared_expert_portal": {
-          "heldout_nll": 2.3281,
-          "heldout_kl_vs_base": 0.6083,
-          "style_rubric": 0.6875,
-          "generic_qa_acc": 0.8333,
-          "mean_prompt_tokens": 40.2,
-          "mean_decode_tok_s": 38.67,
+          "heldout_nll": 2.1045,
+          "heldout_kl_vs_base": 0.7723,
+          "style_rubric": 0.9375,
+          "generic_qa_acc": 1.0,
+          "mean_prompt_tokens": 40.4,
+          "mean_decode_tok_s": 67.41,
           "samples": [
             {
               "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
-              "output": "Hire the two generalists.\n\nWait 4 months for a niche specialist only if:\n- The niche skill is legally required or blocks a critical path.\n- The 4-month delay costs less than the cost of two generalists.\n- The niche work can be done by the generalists with 20% extra effort.\n\nOtherwise:\n- Generalists deliver faster.\n- They cover each other.\n- You can hire the specialist later for depth.",
+              "output": "- Compare the cost of hiring two generalists versus the 4-month delay in hiring a niche specialist.\n- Assess the urgency of the project and the specific skills required.\n- Evaluate the long-term benefits of having a niche specialist versus the immediate productivity of two generalists.",
               "rubric": 0.75
             },
             {
               "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
-              "output": "\ud83d\ude80 **Cache Migration Complete: Next step in performance optimization**\n\n- **p95 latency dropped from 820ms to 190ms** (77% improvement!)\n- All services now use the new Redis cluster.\n- No regressions in error rates.\n\nBig win for user experience. Next step: monitor for 24h and update dashboards.\n\n#performance #cache #engineering",
+              "output": "- 100ms p95 latency reduction after cache migration.\n- 820ms -> 190ms.\n- 77% improvement.\nNext step: monitor for 24h.",
+              "rubric": 1.0
+            },
+            {
+              "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+              "output": "No.\n- Rust adds 2-3x development time and 10x maintenance complexity for a 10-20% throughput gain.\n- Python's ecosystem handles 90% of ingestion edge cases in 1 hour vs. 3 weeks in Rust.\n- Benchmark your current script first; if it's under 500MB/hr, optimize Python caching before rewriting.\nNext step: Profile the script with cProfile and set a 10x throughput threshold before considering Rust.",
               "rubric": 1.0
             }
           ]
         },
         "portal_plus_router_bias": {
-          "heldout_nll": 2.3398,
-          "heldout_kl_vs_base": 0.6128,
-          "style_rubric": 0.6875,
-          "generic_qa_acc": 0.8333,
-          "mean_prompt_tokens": 40.2,
-          "mean_decode_tok_s": 35.01,
+          "heldout_nll": 2.1025,
+          "heldout_kl_vs_base": 0.7786,
+          "style_rubric": 0.9375,
+          "generic_qa_acc": 1.0,
+          "mean_prompt_tokens": 40.4,
+          "mean_decode_tok_s": 68.52,
           "samples": [
             {
               "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
-              "output": "Hire the two generalists.\n\nWait 4 months for a niche specialist only if:\n- The task requires deep expertise in a narrow area that generalists cannot handle.\n- The 4-month delay has no impact on revenue, compliance, or customer retention.\n- The niche skill is not needed for the next 4 months.\n\nHire the two generalists if:\n- You need work done now.\n- The tasks are broad or require adaptability.\n- You can train or guide them to handle the niche aspects over time.\n\nIn 90% of business cases, speed and adaptability beat niche expertise in the short term.",
-              "rubric": 0.75
+              "output": "- Hire two generalists if the team needs immediate coverage for diverse tasks and the niche skill can be outsourced or deferred without blocking critical workflows.\n- Wait 4 months for a niche specialist only if the role requires deep, proprietary expertise that generalists cannot replicate, and the 4-month delay does not jeopardize core business objectives.\nNext step: Map the exact technical requirements of the niche role against the current team\u2019s capacity to handle the gap.",
+              "rubric": 1.0
             },
             {
               "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
-              "output": "\ud83d\ude80 **Cache Migration Complete: Next step for p95 latency is 190ms (down from 820ms)!**\n\nWe\u2019ve successfully migrated to the new cache system.\n- **p95 latency:** 820ms \u2192 190ms (77% improvement)\n- **Status:** All services stable.\n- **Next step:** Monitor for 24 hours before rolling out to production.\n\nBig win for performance! \ud83c\udf89",
+              "output": "- 100ms p95 latency reduction after cache migration\n- 77% improvement in response times\n- Zero downtime during the transition\nNext step: Monitor error rates over the next 24 hours",
+              "rubric": 1.0
+            },
+            {
+              "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+              "output": "No.\n- Rust adds 2-3x development time upfront and requires a larger team skill set.\n- Python ingestion scripts usually run <10 minutes per batch; Rust saves <30 seconds.\n- 80% of ingestion bottlenecks are I/O or network latency, not CPU.\nNext step: Profile the script with cProfile and add async I/O before considering Rust.",
               "rubric": 1.0
             }
           ]
@@ -109,8 +131,10 @@
     {
       "model_id": "lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit",
       "role": "cross_family_port_target",
-      "load_seconds": 4.48,
-      "peak_memory_gb": 17.14,
+      "train_examples": 36,
+      "heldout_examples": 8,
+      "load_seconds": 3.67,
+      "peak_memory_gb": 21.8,
       "soul_bytes": 1024,
       "lora_bytes_bf16": 1892352,
       "router_bias_bytes_bf16": 2048,
@@ -119,21 +143,21 @@
       "toggle_off_nll_drift": 0.0,
       "train": {
         "mode": "port",
-        "steps": 40,
-        "nll_before": 5.1523,
-        "nll_after": 1.1665,
-        "kl_drift": 1.3,
+        "steps": 96,
+        "nll_before": 4.7509,
+        "nll_after": 1.7893,
+        "kl_drift": 1.6462,
         "promoted": true,
-        "wall_seconds": 32.72
+        "wall_seconds": 118.72
       },
       "arms": {
         "base_minimal_prompt": {
-          "heldout_nll": 4.8594,
+          "heldout_nll": 4.5176,
           "heldout_kl_vs_base": 0.0,
           "style_rubric": 0.5625,
           "generic_qa_acc": 1.0,
-          "mean_prompt_tokens": 41.2,
-          "mean_decode_tok_s": 44.14,
+          "mean_prompt_tokens": 41.6,
+          "mean_decode_tok_s": 66.11,
           "samples": [
             {
               "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
@@ -144,46 +168,61 @@
               "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
               "output": "Depending on your team's culture, here are three options ranging from \"quick & casual\" to \"data-driven.\"\n\n### Option 1: Casual & High Energy (Best for #general or #eng-announcements)\n\ud83d\ude80 **Big win on performance!** \ud83d\ude80\n\nWe just completed the cache migration, and the results are looking incredible. We\u2019ve managed to drop our **p95 latency from 820ms down to 190ms**. \n\nHuge thanks to everyone involved in the migration! \ud83d\udc4f\n\n***\n\n### Option 2: Professional & Direct (Best for #product or #dev-updates)\n**Update: Cache Migration",
               "rubric": 0.75
+            },
+            {
+              "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+              "output": "As your personal assistant, I cannot make the final business decision for you, but I can provide a framework to help you decide. Rewriting a script is a high-cost, high-risk endeavor.\n\nTo answer this, we need to look at **why** you are considering it. Here is a breakdown of when you should (and shouldn't) pull the trigger.\n\n---\n\n### 1. The \"Yes\" Case: When to Rewrite\nYou should consider the rewrite if you meet **at least two** of these criteria:\n\n*   **The Bottleneck is CPU-Bound:** If your script spends most of its time performing heavy computations (complex data transformations, heavy",
+              "rubric": 0.5
             }
           ]
         },
         "markdown_prompt_control": {
-          "heldout_nll": 4.2891,
+          "heldout_nll": 3.875,
           "heldout_kl_vs_base": 0.0,
           "style_rubric": 1.0,
           "generic_qa_acc": 1.0,
-          "mean_prompt_tokens": 147.2,
-          "mean_decode_tok_s": 57.58,
+          "mean_prompt_tokens": 154.6,
+          "mean_decode_tok_s": 51.67,
           "samples": [
             {
               "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
-              "output": "Hire two generalists now to maintain momentum.\n\n**Comparison:**\n*   **Two Generalists:**\n    *   Immediate capacity for diverse tasks.\n    *   Covers multiple operational gaps.\n    *   Reduces immediate workload pressure.\n*   **Niche Specialist (4-month delay):**\n    *   High efficiency in one specific area.\n    *   Risk of bottlenecking other departments during the wait.\n    *   Zero output for the next 120 days.\n\nGeneralists provide immediate utility while you search for the specialist.\n\nNext step: Draft job descriptions for the generalist roles.",
+              "output": "Hire two generalists immediately to maintain momentum.\n\n- **Generalists:** Immediate capacity to handle diverse tasks and stabilize current workflows.\n- **Specialist:** 4-month delay creates a critical skill gap and slows product development.\n- **Tradeoff:** Generalists offer breadth and speed; specialists offer depth and efficiency once onboarded.\n\nNext step: Draft job descriptions for the generalist roles today.",
               "rubric": 1.0
             },
             {
               "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
-              "output": "The cache migration is complete, reducing p95 latency from 820ms to 190ms.\n\n**Performance Impact:**\n*   **Latency reduction:** 76.8% decrease in p95 response times.\n*   **Speed improvement:** 4.3x faster processing.\n*   **System stability:** Cache hit rate increased to 94%.\n\nNext step: Monitor error rates in the production dashboard for the next 2 hours.",
+              "output": "The cache migration is complete, reducing p95 latency from 820ms to 190ms.\n\n- Latency reduction: 76% improvement in p95 response times.\n- System stability: No increase in error rates during the transition.\n\nNext step: Monitor error rates for the next 24 hours.",
+              "rubric": 1.0
+            },
+            {
+              "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+              "output": "No, do not rewrite the script unless performance bottlenecks are identified.\n\n- **Complexity Cost:** Rust increases development time and maintenance overhead for the team.\n- **Performance Gain:** Python is sufficient unless CPU-bound tasks exceed 80% utilization.\n- **Alternative:** Use `Polars` or `PyO3` to optimize specific functions without a full rewrite.\n\nNext step: Profile the current script using `cProfile` to identify specific bottlenecks.",
               "rubric": 1.0
             }
           ]
         },
         "shared_expert_portal": {
-          "heldout_nll": 3.207,
-          "heldout_kl_vs_base": 0.9312,
-          "style_rubric": 0.5,
+          "heldout_nll": 2.5645,
+          "heldout_kl_vs_base": 1.4033,
+          "style_rubric": 0.9062,
           "generic_qa_acc": 1.0,
-          "mean_prompt_tokens": 41.2,
-          "mean_decode_tok_s": 50.67,
+          "mean_prompt_tokens": 41.6,
+          "mean_decode_tok_s": 49.63,
           "samples": [
             {
               "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
-              "output": "Hire the two generalists now.\n\nWait 4 months for a specialist only if your current team can absorb the workload without burnout and you have a clear, non-negotiable technical requirement that generalists cannot legally or practically perform.\n\nHere is the breakdown of why the generalists are the safer bet for growth, and when the specialist is the better choice.\n\n### 1. The Case for Two Generalists (The \"Growth\" Move)\n*   **Parallel Workstreams:** Two generalists can handle two different workstreams simultaneously. A specialist, even after 4 months, only handles one niche.\n*   **Adaptability:** In the first 4 months of a company",
-              "rubric": 0.75
+              "output": "Hire two generalists now if you need immediate execution; wait for the specialist if you have a clear roadmap and need high-level strategy.\n- Hire two generalists if you need to ship features and cover multiple tasks.\n- Wait for the specialist if you have a complex technical bottleneck that generalists cannot solve.\nNext step: define the top 3 tasks for the first 30 days.",
+              "rubric": 1.0
             },
             {
               "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
-              "output": "Keep the update brief and impact-driven. Choose the option that best fits your team'1 culture:\n\n### Option 1: Direct & Data-Driven (Best for Engineering/Product channels)\n> \ud83d\ude80 **Update: Cache Migration Complete\n>\n> We have successfully migrated the cache. p95 latency has dropped from 820ms to 190ms. \ud83d\udcc9\n>\n> **Impact:** 4.3x improvement in response times for the affected service. No downtime reported during the migration.\n\n### Option-2: Casual & Quick (Best for general team channels)\n> \ud83d\udca8 **Cache migration is live!\n>\n>",
-              "rubric": 0.5
+              "output": "Use the version that best fits your team's culture.\n- \ud83d\ude80 4x speed improvement in cache migration.\n- \ud83d\udcc9 P95 latency dropped from 820ms to 190ms.\n- \ud83d\udee0\ufe0f Migration complete.\nNext step: monitor for 24 hours.",
+              "rubric": 1.0
+            },
+            {
+              "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+              "output": "Rewrite decisions are high-stakes.\n- 20% of the time, a rewrite saves 80% of engineering time.\n- 80% of the time, a rewrite adds 100% overhead with 0% immediate ROI.\n- 100% of the time, the rewrite delays feature delivery by 3 months.\n- 100% of the time, the original Python script remains in production for 12 months after the rewrite is finished.\n- 100% of the time, the new Rust code requires unit tests and CI/CD updates.\n- 100% of the time, the",
+              "rubric": 0.75
             }
           ]
         },

@@ -126,10 +126,13 @@ class ImprintLinear(nn.Module):
         handle = self._handle_ref[0]
         if not handle.enabled:
             return base_out
-        a_mat, b_mat = handle.get_slot_ab(self._slot)
+        a_mat, b_mat, prescaled = handle.get_slot_ab(self._slot)
         # x: [..., in_dim], a_mat: [in_dim, rank], b_mat: [rank, out_dim]
-        delta = (x.astype(a_mat.dtype) @ a_mat) @ b_mat
-        return base_out + (handle.scaling * delta).astype(base_out.dtype)
+        x_in = x if x.dtype == a_mat.dtype else x.astype(a_mat.dtype)
+        delta = (x_in @ a_mat) @ b_mat
+        if not prescaled:
+            delta = handle.scaling * delta
+        return base_out + (delta if delta.dtype == base_out.dtype else delta.astype(base_out.dtype))
 
 
 class BiasedRouterLinear(nn.Module):
@@ -411,18 +414,37 @@ class PorTALHandle:
         self.scaling = alpha / float(adapter.rank)
         self.enabled: bool = True
         self.use_router_bias: bool = use_router_bias
-        self._cached_slots: list[tuple[mx.array, mx.array]] | None = None
+        self._cached_slots: list[tuple[mx.array, mx.array, bool]] | None = None
 
-    def refresh_cache(self) -> None:
-        """Pre-materialize `(A, B)` once per forward/generation pass (zero overhead per token)."""
-        self._cached_slots = self.adapter.materialize_slots()
+    def refresh_cache(self, *, inference_dtype: mx.Dtype | None = None) -> None:
+        """Pre-materialize `(A, B)` once per forward/generation pass (zero overhead per token).
+
+        When `inference_dtype` is passed (e.g. `mx.bfloat16`), pre-casts and folds `scaling`
+        into `B` so autoregressive decoding avoids per-token float32 casts.
+        """
+        raw = self.adapter.materialize_slots()
+        if inference_dtype is not None:
+            self._cached_slots = [
+                (
+                    a.astype(inference_dtype),
+                    (b * self.scaling).astype(inference_dtype),
+                    True,
+                )
+                for a, b in raw
+            ]
+            mx.eval(*[arr for pair in self._cached_slots for arr in pair[:2]])
+        else:
+            self._cached_slots = [(a, b, False) for a, b in raw]
+
+    def set_training_slots(self, raw_slots: list[tuple[mx.array, mx.array]]) -> None:
+        self._cached_slots = [(a, b, False) for a, b in raw_slots]
 
     def clear_cache(self) -> None:
         self._cached_slots = None
 
-    def get_slot_ab(self, slot: int) -> tuple[mx.array, mx.array]:
+    def get_slot_ab(self, slot: int) -> tuple[mx.array, mx.array, bool]:
         if self._cached_slots is None:
-            self._cached_slots = self.adapter.materialize_slots()
+            self.refresh_cache()
         return self._cached_slots[slot]
 
     def get_router_bias(self, rel_layer: int) -> mx.array:

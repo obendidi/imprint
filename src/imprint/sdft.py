@@ -231,7 +231,7 @@ def run_sdft_consolidation(
     def loss_fn(adapter_mod: Any, ids: mx.array, resp_start: int, base_logits: mx.array, teacher_logits: mx.array | None) -> mx.array:
         # Force fresh materialization inside autograd graph
         handle.gate(True)
-        handle._cached_slots = adapter_mod.materialize_slots()
+        handle.set_training_slots(adapter_mod.materialize_slots())
         ce, student_logits = _sequence_nll_and_logits(handle.model, ids, resp_start)
         kl_base = _kl_divergence(student_logits, base_logits)
         loss = ce + kl_weight * kl_base

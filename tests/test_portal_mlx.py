@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import zlib
 from pathlib import Path
 
 import mlx.core as mx
@@ -83,7 +84,7 @@ class _TinyMoELM(nn.Module):
 
 class _WordTokenizer:
     def encode(self, text: str) -> list[int]:
-        return [1 + (abs(hash(tok)) % 60) for tok in text.split()] or [1]
+        return [1 + (zlib.crc32(tok.encode("utf-8")) % 60) for tok in text.split()] or [1]
 
 
 def test_portal_zero_init_toggle_sdft_and_cross_family_port(tmp_path: Path) -> None:

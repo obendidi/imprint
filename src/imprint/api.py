@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from imprint.config import Settings
+from imprint.corpus import FOUNDER_VOICE_PROFILE, synthesize_onboarding_profile
 from imprint.engine import (
     BaseImprintEngine,
     MLXImprintEngine,
@@ -53,12 +54,22 @@ class ConsolidateRequest(BaseModel):
     kl_weight: float = Field(default=0.04, ge=0.0, le=2.0)
 
 
+class OnboardingSynthesizeRequest(BaseModel):
+    display_name: str = "My Imprint"
+    decision_style: str = ""
+    formatting_rules: str = ""
+    pet_peeves: str = ""
+    sample_messages: list[str] = Field(default_factory=list)
+    include_founder_pack: bool = False
+
+
 class OnboardingRequest(BaseModel):
     display_name: str = "My Imprint"
     summary: str = ""
     voice_traits: list[str] = Field(default_factory=list)
     sample_pairs: list[CorrectionCreate] = Field(default_factory=list)
     run_consolidation: bool = False
+    steps: int = Field(default=32, ge=2, le=120)
 
 
 class PortRequest(BaseModel):
@@ -223,28 +234,53 @@ def create_app(
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
+    @app.get("/api/presets/founder")
+    def founder_preset() -> dict[str, Any]:
+        return {
+            "profile": FOUNDER_VOICE_PROFILE,
+            "defaults": {
+                "display_name": FOUNDER_VOICE_PROFILE["display_name"],
+                "decision_style": "Lead with the concrete recommendation on line 1; skip pleasantries and fence-sitting.",
+                "formatting_rules": "Use 2-3 short `- ` bullets with concrete numbers; always end with `Next step: <action>`.",
+                "pet_peeves": "Certainly!, Great question!, vague adjectives (significantly, seamlessly, simply), emoji piles.",
+            },
+        }
+
+    @app.post("/api/onboarding/synthesize")
+    def onboarding_synthesize(req: OnboardingSynthesizeRequest) -> dict[str, Any]:
+        return synthesize_onboarding_profile(
+            display_name=req.display_name,
+            decision_style=req.decision_style,
+            formatting_rules=req.formatting_rules,
+            pet_peeves=req.pet_peeves,
+            sample_messages=req.sample_messages,
+            include_founder_pack=req.include_founder_pack,
+        )
+
     @app.post("/api/onboarding")
+    @app.post("/api/onboarding/imprint")
     def onboarding(req: OnboardingRequest) -> dict[str, Any]:
         profile = db.update_profile(
             display_name=req.display_name,
             summary=req.summary,
             voice_traits=req.voice_traits,
         )
+        existing = {c.preferred_response for c in db.list_corrections()}
         added = []
         for pair in req.sample_pairs:
-            added.append(
-                asdict(
-                    db.add_correction(
-                        prompt=pair.prompt,
-                        base_response=pair.base_response,
-                        preferred_response=pair.preferred_response,
-                        note=pair.note or req.summary,
-                    )
-                )
+            if pair.preferred_response.strip() in existing:
+                continue
+            item = db.add_correction(
+                prompt=pair.prompt,
+                base_response=pair.base_response,
+                preferred_response=pair.preferred_response,
+                note=pair.note or req.summary,
             )
+            existing.add(item.preferred_response)
+            added.append(asdict(item))
         consolidation_result = None
         if req.run_consolidation and db.list_corrections():
-            consolidation_result = eng.consolidate(mode="source", steps=14)
+            consolidation_result = eng.consolidate(mode="source", steps=req.steps)
         return {
             "profile": profile,
             "added_corrections": len(added),
