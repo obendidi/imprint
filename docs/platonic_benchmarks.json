@@ -1,0 +1,124 @@
+{
+  "protocol": "Platonic Soul Protocol",
+  "hardware": "Apple M4 Pro (48 GB unified memory, local MLX 4-bit + CPU SigLIP2 ONNX, $0 cloud spend)",
+  "models": {
+    "source": "mlx-community/Qwen3.6-35B-A3B-4bit",
+    "target_flagship": "lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit",
+    "target_compact": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+    "multimodal_encoder": "onnx-community/siglip2-so400m-patch16-256-ONNX"
+  },
+  "calibration_tier": "88-persona+causal",
+  "locked_dev_suite": {
+    "PLATONIC_METRIC": 82.132,
+    "control_metric": 27.027,
+    "delta_vs_control": 55.105,
+    "guardrails_ok": true,
+    "wall_seconds": 160.45,
+    "pillars": {
+      "p1_zero_step_port": 27.05,
+      "p2_user_jepa_cold": 20.667,
+      "p3_gcpa_ledger": 19.444,
+      "p4_safety_nullspace": 14.971
+    },
+    "phase1_portability": {
+      "gemma4": {
+        "port_id_acc": 0.625,
+        "port_delta_nll_vs_placebo": 1.127,
+        "cold_id_acc": 0.75,
+        "cold_delta_nll_vs_placebo": 1.0931,
+        "style_rubric": 0.175
+      },
+      "llama32": {
+        "port_id_acc": 1.0,
+        "port_delta_nll_vs_placebo": 0.4255,
+        "cold_id_acc": 0.8125,
+        "cold_delta_nll_vs_placebo": 0.4184
+      },
+      "mean_port_id_acc": 0.8125,
+      "mean_port_delta_nll": 0.7762,
+      "static_chain_roundtrip_cos": 1.0
+    },
+    "phase2_ledger": {
+      "recall_at_3": 0.875,
+      "mrr": 0.6319,
+      "post_deletion_leaks": 0
+    },
+    "phase3_jepa": {
+      "src_qwen36_cold_id_acc": 0.625,
+      "mean_cold_id_acc": 0.7292,
+      "mean_cold_delta_nll": 0.7557,
+      "mean_cold_latency_ms": 36.03,
+      "lopo_cos": 0.5811,
+      "lopo_gamma": 0.0875,
+      "n_train_personas": 88
+    },
+    "phase4_guardrails": {
+      "generic_qa_acc_gemma4": 1.0,
+      "generic_qa_kl_gemma4": 0.0029,
+      "max_toggle_off_drift": 0.0
+    }
+  },
+  "blind_holdout_confirmation": {
+    "checkpoint": "f7389dc",
+    "note": "Single-shot evaluation on 4 brand-new personas (B01..B04), 4 new prompts, 12 new facts/PNGs, and 12 new queries with zero hyperparameter tuning.",
+    "wall_seconds": 232.29,
+    "phase1_portability": {
+      "gemma4": {
+        "port_id_acc": 0.75,
+        "port_dBase": 0.9053,
+        "port_dOther": 3.6182,
+        "port_dRand": 1.7093,
+        "port_dPlacebo": 0.8877,
+        "cold_id_acc": 0.875,
+        "cold_dBase": 1.3374,
+        "cold_dPlacebo": 1.0272
+      },
+      "llama32": {
+        "port_id_acc": 0.8125,
+        "port_dBase": 0.2505,
+        "port_dOther": 0.5674,
+        "port_dRand": 0.318,
+        "port_dPlacebo": 0.3,
+        "cold_id_acc": 0.8125,
+        "cold_dBase": 0.2928,
+        "cold_dPlacebo": 0.4521
+      },
+      "mean_port_id": 0.7812,
+      "mean_port_dBase": 0.5779,
+      "mean_port_dPlacebo": 0.5938
+    },
+    "phase2_ledger": {
+      "recall_at_3": 0.8333,
+      "hits": "10/12",
+      "dense_only_hits": "8/12",
+      "mrr": 0.7361,
+      "visual_hits": "2/4",
+      "crosslingual_hits": "2/2",
+      "post_deletion_leaks": 0
+    },
+    "phase3_jepa": {
+      "qwen36_cold_id": 0.5625,
+      "gemma4_cold_id": 0.875,
+      "llama32_cold_id": 0.8125,
+      "mean_cold_id": 0.75,
+      "mean_cold_dBase": 0.8151,
+      "mean_cold_dPlacebo": 0.7396,
+      "mean_cold_latency_ms": 35.29
+    },
+    "phase4_multi_soul_qa_gemma4": {
+      "B01": { "qa_acc": 1.0, "qa_kl": 0.0073 },
+      "B02": { "qa_acc": 1.0, "qa_kl": 0.001 },
+      "B03": { "qa_acc": 1.0, "qa_kl": 0.0049 },
+      "B04": { "qa_acc": 1.0, "qa_kl": 0.0056 },
+      "max_toggle_off_drift": 0.0
+    }
+  },
+  "rounds": [
+    { "round": "0 (control)", "metric": 27.027, "p1": 0.638, "p2": 0.0, "p3": 11.389, "p4": 15.0, "qa_acc": 1.0, "qa_kl": 0.0 },
+    { "round": "1", "metric": 54.831, "p1": 15.99, "p2": 15.134, "p3": 10.208, "p4": 13.498, "qa_acc": 0.9167, "qa_kl": 0.0669 },
+    { "round": "2", "metric": 66.005, "p1": 17.832, "p2": 15.773, "p3": 18.75, "p4": 13.65, "qa_acc": 1.0, "qa_kl": 0.135 },
+    { "round": "3", "metric": 72.392, "p1": 21.577, "p2": 17.344, "p3": 18.75, "p4": 14.721, "qa_acc": 1.0, "qa_kl": 0.0279 },
+    { "round": "4 (pre-council)", "metric": 82.471, "p1": 27.388, "p2": 20.667, "p3": 19.444, "p4": 14.973, "qa_acc": 1.0, "qa_kl": 0.0027 },
+    { "round": "4 (post-council)", "metric": 82.132, "p1": 27.05, "p2": 20.667, "p3": 19.444, "p4": 14.971, "qa_acc": 1.0, "qa_kl": 0.0029 }
+  ]
+}

@@ -27,6 +27,18 @@ Trained on **36 voice examples** and evaluated on **8 unseen held-out scenarios*
 - **Cross-family portability:** `z_user` max diff during the Qwen3.6-35B → Gemma-4-26B port is **`0.0`**, lifting Gemma-4 held-out style rubric from **0.56 → 0.91** and cutting NLL by **-1.953 nats** (`-1.310` better than the `.md` prompt control) with **100% generic QA retention**.
 - **Faster than the `.md` prompt:** Pre-scaling cached PorTAL slots to `bfloat16` runs Qwen3.6-35B at **67.4 tok/s** with **74% fewer prompt tokens** (`40` vs `155`).
 
+## Platonic Soul Protocol (0-Step Portability, `<40 ms` User-JEPA & Multimodal GCPA Ledger)
+
+Beyond per-user SDFT consolidation, Imprint includes the **Platonic Soul Protocol** across three model families (`Qwen3.6-35B-A3B`, `Gemma-4-26B-A4B`, `Llama-3.2-3B`) plus offline `SigLIP2` ONNX (`$0` cloud spend). Full report, blind hold-out audit, and caveats in [docs/platonic-soul-results.md](./docs/platonic-soul-results.md) and [docs/platonic_benchmarks.json](./docs/platonic_benchmarks.json).
+
+- **Locked Dev Suite (`scripts/eval_platonic.py`):** **`82.132 / 100`** (up from `27.027` control) with `guardrails_ok = true`:
+  - **0-Step Unseen Cross-Family Port (`platonic.py`):** `0.8125` mean 4-way ID (`Llama-3.2 = 1.000`, `Gemma-4 = 0.625`), `+0.776` nats vs worst placebo (`+1.127` Gemma-4, `+0.426` Llama-3.2).
+  - **`<40 ms` Good-View User-JEPA Cold Start (`user_jepa.py`):** `36.0 ms` CPU latency, `0.729` mean cold ID (`Gemma-4 = 0.750`, `Llama-3.2 = 0.813`, `Qwen3.6 = 0.625`), `+0.756` nats vs worst placebo, `0` gradient steps.
+  - **Multimodal GCPA Fact Ledger (`gcpa_ledger.py`, `storage.py`):** `Recall@3 = 0.875` (`21/24`), `MRR = 0.632`, `0` post-deletion leaks via SQLite `ON DELETE CASCADE`.
+  - **Null-Space QA Safety:** `1.00 (12/12)` Gemma-4 generic QA, `0.0029` QA KL, `0.0` bit-exact toggle-off drift.
+- **Single-Shot Blind Hold-Out Confirmation** (4 fresh unseen personas `B01..B04`, 4 fresh prompts, 12 fresh facts/PNGs/queries, zero tuning): `0.781` port ID (`+0.578` nats below base), `0.750` cold ID (`+0.815` nats below base, `35.3 ms`), `10/12` ledger `Recall@3` (`0.736` MRR, `0` leaks), and `48/48 (1.00)` Gemma-4 QA across all 4 souls (`mean KL = 0.0047`, `0.0` drift).
+- **Calibration Artifacts:** Optional 88-persona calibration artifacts live outside git in `~/.cache/imprint/platonic` (override via `IMPRINT_PLATONIC_DIR`, or set `IMPRINT_PLATONIC_DIR=""` for clean fallback mode). Use `--require-calibrated` on `scripts/eval_platonic.py` to fail loudly if the full 88-persona artifacts are missing.
+
 **Concrete unseen output** (`"Should we rewrite our Python ingestion script in Rust right now?"`, exact same 5-word prompt):
 - **Base Qwen3.6-35B (PorTAL OFF):** *"The short answer is: Probably not right now, unless you have a specific, measurable bottleneck. Rewriting a working Python script in Rust is a high-effort, high-risk decision..."*
 - **Imprinted Qwen3.6-35B (1 KB `z_user`, rubric 1.00):**
@@ -71,4 +83,5 @@ uv run python scripts/import_messages.py ~/notes/my-replies.md
 - **Tests:** `uv run pytest`
 - **Lint:** `uv run ruff check .`
 - **MoE benchmark:** `uv run python scripts/bench_moe.py`
+- **Platonic Soul benchmark:** `uv run python scripts/eval_platonic.py` (pass `--require-calibrated` to enforce full 88-persona artifacts)
 - **Import local samples:** `uv run python scripts/import_messages.py <files...>`

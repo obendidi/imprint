@@ -94,3 +94,25 @@ def test_full_api_workflow(tmp_path: Path) -> None:
     # Delete fact cleanly
     assert client.delete(f"/api/facts/{fact_id}").status_code == 200
     assert client.get("/api/export/soul").status_code == 200
+
+    # 0-step port + <40 ms cold-start fingerprint + platonic benchmark endpoint
+    port0 = client.post(
+        "/api/port",
+        json={"target_model_id": "mlx-community/Llama-3.2-3B-Instruct-4bit", "steps": 0},
+    )
+    assert port0.status_code == 200
+    assert port0.json()["z_user_frozen_bytes"] == 1024
+
+    cs = client.post(
+        "/api/cold-start",
+        json={"messages": ["Thesis: keep PRs small.\nEvidence: faster reviews."]},
+    )
+    assert cs.status_code == 200
+    cs_data = cs.json()
+    assert cs_data["soul_dim"] == 256
+    assert cs_data["soul_bytes"] == 1024
+    assert cs_data["gradient_steps"] == 0
+    assert cs_data["latency_ms"] < 50.0
+
+    pb = client.get("/api/platonic/benchmarks")
+    assert pb.status_code == 200

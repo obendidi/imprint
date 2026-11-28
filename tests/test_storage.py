@@ -62,3 +62,55 @@ def test_corrections_and_consolidation_lifecycle(tmp_path: Path) -> None:
     store.mark_corrections_consumed([c.id])
     assert len(store.list_corrections(only_pending=True)) == 0
     assert len(store.list_consolidations()) == 1
+
+
+def test_fact_embeddings_cascade_pragma_and_schema_upgrade(tmp_path: Path) -> None:
+    import sqlite3
+
+    db_path = tmp_path / "legacy.db"
+    # Simulate a legacy database before fact_embeddings existed
+    conn = sqlite3.connect(str(db_path))
+    conn.executescript(
+        """
+        CREATE TABLE facts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            category TEXT NOT NULL DEFAULT 'project',
+            title TEXT NOT NULL,
+            content TEXT NOT NULL,
+            created_at REAL NOT NULL,
+            updated_at REAL NOT NULL
+        );
+        INSERT INTO facts (category, title, content, created_at, updated_at)
+        VALUES ('note', 'Legacy Fact', 'Stored before upgrade.', 1.0, 1.0);
+        """
+    )
+    conn.commit()
+    conn.close()
+
+    store = ImprintStore(db_path)
+    with store._session() as c:
+        assert c.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+
+    f_emb = store.add_fact(
+        category="project",
+        title="Café Zoé",
+        content="Weekly running workout in Lyon.",
+        embedding=b"\x00\x00\x80\x3f" * 4,
+        external_id="F1",
+        modality="text",
+    )
+    assert len(store.list_fact_embeddings()) == 1
+    recs = store.list_fact_embedding_records()
+    assert recs[0][0] == f_emb.id and recs[0][1] == "F1" and recs[0][2] == "text"
+
+    # Unicode accent folding + 5-char prefix stem + edge top_k
+    assert store.retrieve_facts("cafe Zoe", top_k=1)[0].id == f_emb.id
+    assert store.retrieve_facts("runs weekly", top_k=1)[0].id == f_emb.id
+    assert store.retrieve_facts("cafe Zoe", top_k=0) == []
+    assert len(store.retrieve_facts("cafe Zoe", top_k=None)) >= 1
+    assert store.retrieve_facts("日本語テスト", top_k=2) == []
+
+    # Deleting fact cascades to fact_embeddings cleanly (zero orphans)
+    assert store.delete_fact(f_emb.id) is True
+    assert store.list_fact_embeddings() == []
+    assert store.list_fact_embedding_records() == []

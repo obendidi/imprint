@@ -2,16 +2,30 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import re
 import sqlite3
 import time
+import unicodedata
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-TOKEN_RE = re.compile(r"[a-z0-9_]{2,}")
+TOKEN_RE = re.compile(r"\w{2,}")
+
+
+def _tokens(text: str) -> list[str]:
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    folded = "".join(char for char in decomposed if not unicodedata.combining(char))
+    words = TOKEN_RE.findall(folded)
+    out = list(words)
+    for word in words:
+        if len(word) >= 6 and word.isalpha():
+            out.append("~" + word[:5])
+    return out
 
 
 @dataclass
@@ -62,11 +76,21 @@ class ImprintStore:
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("PRAGMA journal_mode=WAL;")
         return conn
 
+    @contextlib.contextmanager
+    def _session(self) -> Iterator[sqlite3.Connection]:
+        conn = self._connect()
+        try:
+            with conn:
+                yield conn
+        finally:
+            conn.close()
+
     def _init_schema(self) -> None:
-        with self._connect() as conn:
+        with self._session() as conn:
             conn.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS profile (
@@ -89,6 +113,13 @@ class ImprintStore:
                     content TEXT NOT NULL,
                     created_at REAL NOT NULL,
                     updated_at REAL NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS fact_embeddings (
+                    fact_id INTEGER PRIMARY KEY REFERENCES facts(id) ON DELETE CASCADE,
+                    vec BLOB NOT NULL,
+                    external_id TEXT NOT NULL DEFAULT '',
+                    modality TEXT NOT NULL DEFAULT 'text'
                 );
 
                 CREATE TABLE IF NOT EXISTS messages (
@@ -128,6 +159,18 @@ class ImprintStore:
                 );
                 """
             )
+            cols = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(fact_embeddings)").fetchall()
+            }
+            if "external_id" not in cols:
+                conn.execute(
+                    "ALTER TABLE fact_embeddings ADD COLUMN external_id TEXT NOT NULL DEFAULT ''"
+                )
+            if "modality" not in cols:
+                conn.execute(
+                    "ALTER TABLE fact_embeddings ADD COLUMN modality TEXT NOT NULL DEFAULT 'text'"
+                )
 
     # --- Profile ---
     def get_profile(self) -> dict[str, Any]:
@@ -188,14 +231,28 @@ class ImprintStore:
             rows = conn.execute("SELECT * FROM facts ORDER BY updated_at DESC, id DESC").fetchall()
         return [FactItem(**dict(r)) for r in rows]
 
-    def add_fact(self, *, category: str, title: str, content: str) -> FactItem:
+    def add_fact(
+        self,
+        *,
+        category: str,
+        title: str,
+        content: str,
+        embedding: bytes | None = None,
+        external_id: str = "",
+        modality: str = "text",
+    ) -> FactItem:
         now = time.time()
-        with self._connect() as conn:
+        with self._session() as conn:
             cur = conn.execute(
                 "INSERT INTO facts (category, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
                 (category.strip() or "project", title.strip(), content.strip(), now, now),
             )
             fact_id = int(cur.lastrowid)
+            if embedding is not None:
+                conn.execute(
+                    "INSERT INTO fact_embeddings (fact_id, vec, external_id, modality) VALUES (?, ?, ?, ?)",
+                    (fact_id, embedding, external_id or str(fact_id), modality or "text"),
+                )
         return FactItem(
             id=fact_id,
             category=category.strip() or "project",
@@ -205,21 +262,45 @@ class ImprintStore:
             updated_at=now,
         )
 
+    def list_fact_embeddings(self) -> list[tuple[int, bytes]]:
+        with self._session() as conn:
+            rows = conn.execute("SELECT fact_id, vec FROM fact_embeddings ORDER BY fact_id").fetchall()
+            return [(row["fact_id"], row["vec"]) for row in rows]
+
+    def list_fact_embedding_records(self) -> list[tuple[int, str, str, bytes]]:
+        with self._session() as conn:
+            rows = conn.execute(
+                "SELECT fact_id, external_id, modality, vec FROM fact_embeddings ORDER BY fact_id"
+            ).fetchall()
+            return [
+                (
+                    row["fact_id"],
+                    row["external_id"] or str(row["fact_id"]),
+                    row["modality"] or "text",
+                    row["vec"],
+                )
+                for row in rows
+            ]
+
     def delete_fact(self, fact_id: int) -> bool:
-        with self._connect() as conn:
+        with self._session() as conn:
             cur = conn.execute("DELETE FROM facts WHERE id = ?", (fact_id,))
         return cur.rowcount > 0
 
-    def retrieve_facts(self, query: str, top_k: int = 3) -> list[FactItem]:
+    def retrieve_facts(self, query: str, top_k: int | None = 3) -> list[FactItem]:
         """Lightweight BM25 retrieval over the Fact Ledger so exact facts stay outside weights."""
-        facts = self.list_facts()
-        if not facts or not query.strip():
-            return []
-        q_tokens = TOKEN_RE.findall(query.lower())
+        return [fact for _, fact in self.score_facts(query)[:top_k]]
+
+    def score_facts(self, query: str) -> list[tuple[float, FactItem]]:
+        """Return positive BM25 scores in descending order."""
+        q_tokens = sorted(set(_tokens(query)))
         if not q_tokens:
             return []
+        facts = self.list_facts()
+        if not facts:
+            return []
 
-        docs_tokens = [TOKEN_RE.findall(f"{f.category} {f.title} {f.content}".lower()) for f in facts]
+        docs_tokens = [_tokens(f"{f.category} {f.title} {f.content}") for f in facts]
         n_docs = len(docs_tokens)
         avgdl = sum(len(d) for d in docs_tokens) / max(n_docs, 1)
         df: dict[str, int] = {}
@@ -237,7 +318,7 @@ class ImprintStore:
                 tf[tok] = tf.get(tok, 0) + 1
             score = 0.0
             dl = len(d_toks)
-            for qt in set(q_tokens):
+            for qt in q_tokens:
                 freq = tf.get(qt, 0)
                 if freq == 0:
                     continue
@@ -247,7 +328,7 @@ class ImprintStore:
             if score > 0.0:
                 scored.append((score, fact))
         scored.sort(key=lambda pair: pair[0], reverse=True)
-        return [fact for _, fact in scored[:top_k]]
+        return scored
 
     # --- Messages ---
     def add_message(

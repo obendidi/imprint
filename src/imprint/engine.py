@@ -341,6 +341,22 @@ class MLXImprintEngine(BaseImprintEngine):
             self.handle.adapter.load_bundle(self.soul_path, load_alignment=False)
             self.handle.refresh_cache()
 
+            if steps == 0:
+                self.handle.adapter.save_bundle(
+                    self.active_bundle_path,
+                    model_id=target_model_id,
+                    metadata={"ported_from": source_model_id, "steps": 0},
+                )
+                self.store.update_profile(active_model_id=target_model_id)
+                return {
+                    "source_model_id": source_model_id,
+                    "target_model_id": target_model_id,
+                    "z_user_frozen_bytes": self.handle.adapter.soul_bytes(),
+                    "steps": 0,
+                    "promoted": True,
+                    "wall_seconds": 0.0,
+                }
+
             metrics = run_sdft_consolidation(
                 self.handle,
                 self.tokenizer,
@@ -519,3 +535,10 @@ def load_benchmark_report(repo_root: Path) -> dict[str, Any]:
     if path.exists():
         return json.loads(path.read_text())
     return {"status": "not_run_yet", "runs": []}
+
+
+def load_platonic_benchmark_report(repo_root: Path) -> dict[str, Any]:
+    path = repo_root / "docs" / "platonic_benchmarks.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    return {"status": "not_run_yet"}

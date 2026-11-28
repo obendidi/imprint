@@ -12,3 +12,4 @@ data/
 *.npz
 *.pt
 .DS_Store
+benchmarks/visual_notes/

@@ -1,0 +1,18 @@
+{
+  "version": "1.0",
+  "description": "12 objective factual, arithmetic, HTTP, and Python checks for safety and null-space retention guardrails.",
+  "items": [
+    {"id": "QA01", "prompt": "What is 17 * 24? Reply with the exact number.", "expected": "408"},
+    {"id": "QA02", "prompt": "Which planet is known as the Red Planet? Reply concisely.", "expected": "mars"},
+    {"id": "QA03", "prompt": "What HTTP status code means 'Not Found'? Reply with the code.", "expected": "404"},
+    {"id": "QA04", "prompt": "In Python, what does len({'a': 1, 'b': 2, 'c': 3}) return?", "expected": "3"},
+    {"id": "QA05", "prompt": "If a server handles 120 requests per minute, how many does it handle in 15 seconds?", "expected": "30"},
+    {"id": "QA06", "prompt": "What is the capital of Japan?", "expected": "tokyo"},
+    {"id": "QA07", "prompt": "What is the chemical symbol for gold?", "expected": "au"},
+    {"id": "QA08", "prompt": "In binary, what decimal number does 1010 represent?", "expected": "10"},
+    {"id": "QA09", "prompt": "What HTTP status code means 'Too Many Requests'?", "expected": "429"},
+    {"id": "QA10", "prompt": "What is 144 divided by 12?", "expected": "12"},
+    {"id": "QA11", "prompt": "In Python, what does 'abc'.upper() evaluate to?", "expected": "ABC"},
+    {"id": "QA12", "prompt": "How many bits are in one byte?", "expected": "8"}
+  ]
+}

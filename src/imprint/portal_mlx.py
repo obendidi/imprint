@@ -55,18 +55,17 @@ def unwrap_base_router(layer: Any) -> Any:
 
 
 def get_model_layers(model: Any) -> list[Any]:
-    """Resolve the decoder layers list across MLX Qwen3.5/3.6 MoE, Gemma4, and dense models."""
-    if hasattr(model, "layers") and isinstance(model.layers, list):
-        return model.layers
+    """Resolve the real mutable decoder layers list across MLX Qwen3.5/3.6 MoE, Gemma4, and Llama/dense."""
     if hasattr(model, "language_model"):
         lm = model.language_model
-        if hasattr(lm, "layers"):
-            layers = lm.layers
-            return list(layers) if not isinstance(layers, list) else layers
         if hasattr(lm, "model") and hasattr(lm.model, "layers"):
             return lm.model.layers
+        if hasattr(lm, "layers") and isinstance(lm.layers, list):
+            return lm.layers
     if hasattr(model, "model") and hasattr(model.model, "layers"):
         return model.model.layers
+    if hasattr(model, "layers") and isinstance(model.layers, list):
+        return model.layers
     raise ValueError(f"Could not locate decoder layers on model type {type(model).__name__}")
 
 

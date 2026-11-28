@@ -18,6 +18,7 @@ from imprint.engine import (
     MLXImprintEngine,
     MockImprintEngine,
     load_benchmark_report,
+    load_platonic_benchmark_report,
 )
 from imprint.storage import ImprintStore
 
@@ -74,7 +75,11 @@ class OnboardingRequest(BaseModel):
 
 class PortRequest(BaseModel):
     target_model_id: str = Field(..., min_length=3)
-    steps: int = Field(default=12, ge=2, le=80)
+    steps: int = Field(default=0, ge=0, le=80)
+
+
+class ColdStartRequest(BaseModel):
+    messages: list[str] = Field(..., min_length=1, max_length=8)
 
 
 class RouterBiasRequest(BaseModel):
@@ -304,9 +309,40 @@ def create_app(
         payload["status"] = eng.status()
         return JSONResponse(payload)
 
+    @app.post("/api/cold-start")
+    def cold_start(req: ColdStartRequest) -> dict[str, Any]:
+        """Extract a 1 KB (256-float) stylometric + JEPA soul fingerprint with 0 gradient steps."""
+        import time
+
+        import numpy as np
+
+        from imprint.user_jepa import _extract_hashed_subwords, _extract_stylometric
+
+        t0 = time.perf_counter()
+        msgs = [m.strip() for m in req.messages[:4] if m.strip()]
+        if not msgs:
+            raise HTTPException(status_code=400, detail="Provide at least one non-empty message.")
+        style = _extract_stylometric(msgs)
+        hashed = _extract_hashed_subwords(msgs, dim=192)
+        z = np.concatenate([style, hashed]).astype(np.float32)[:256]
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        return {
+            "soul_dim": int(z.shape[0]),
+            "soul_bytes": int(z.nbytes),
+            "soul_norm": round(float(np.linalg.norm(z)), 4),
+            "messages_used": len(msgs),
+            "gradient_steps": 0,
+            "latency_ms": latency_ms,
+            "preview_coords": [round(float(x), 4) for x in z[:8]],
+        }
+
     @app.get("/api/benchmarks")
     def benchmarks() -> dict[str, Any]:
         return load_benchmark_report(REPO_ROOT)
+
+    @app.get("/api/platonic/benchmarks")
+    def platonic_benchmarks() -> dict[str, Any]:
+        return load_platonic_benchmark_report(REPO_ROOT)
 
     return app
 

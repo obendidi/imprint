@@ -907,8 +907,8 @@
           </div>
           <div class="form-row">
             <div class="form-col" style="max-width:120px;">
-              <label class="field-label">Align steps</label>
-              <input type="number" id="portSteps" value="24" min="2" max="96" />
+              <label class="field-label">Align steps (0 = hub)</label>
+              <input type="number" id="portSteps" value="0" min="0" max="80" />
             </div>
             <div style="display:flex; align-items:flex-end;">
               <button class="btn" id="btnPort">Port frozen z_user</button>
@@ -948,6 +948,27 @@
         <h3>Measured unseen outputs (same 5-word system prompt)</h3>
         <p class="muted" id="benchSamplePrompt"></p>
         <div class="grid-3" id="benchSamplesGrid"></div>
+      </div>
+
+      <div class="card" id="platonicBenchCard" style="display:none;">
+        <h3>Platonic Soul Protocol (0-step cross-family portability, &lt;40 ms User-JEPA &amp; GCPA ledger)</h3>
+        <p class="muted" id="platonicBenchMeta"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Suite</th>
+                <th class="num">Metric / Score</th>
+                <th class="num">0-Step Port ID</th>
+                <th class="num">Cold-Start ID / ms</th>
+                <th class="num">Ledger R@3 / MRR</th>
+                <th class="num">Gemma QA / KL</th>
+                <th class="num">Drift / Leaks</th>
+              </tr>
+            </thead>
+            <tbody id="platonicBenchTable"></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="card">
@@ -1561,6 +1582,40 @@
             `<div class="sample-quote ${c.cls}"><div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--text-muted);"><strong>${escapeHtml(c.title)}</strong><span style="font-family:var(--mono); white-space:nowrap;">rubric ${c.score.toFixed(2)}</span></div><div class="quote-body">${escapeHtml(c.text)}</div></div>`
         )
         .join("");
+    }
+
+    // Platonic Soul Protocol summary
+    const pData = await api("/api/platonic/benchmarks");
+    if (pData && pData.locked_dev_suite) {
+      document.getElementById("platonicBenchCard").style.display = "flex";
+      document.getElementById("platonicBenchMeta").textContent = `${pData.hardware || ""} · Tier: ${pData.calibration_tier || "88-persona+causal"}`;
+      const dev = pData.locked_dev_suite;
+      const blind = pData.blind_holdout_confirmation;
+      const pRows = [
+        `<tr class="row-highlight">
+          <td>Locked Dev Suite (U01..U04, 24 queries)</td>
+          <td class="num"><strong>${dev.PLATONIC_METRIC.toFixed(3)} / 100</strong> (+${dev.delta_vs_control.toFixed(1)})</td>
+          <td class="num">${dev.phase1_portability.mean_port_id_acc.toFixed(4)}</td>
+          <td class="num">${dev.phase3_jepa.mean_cold_id_acc.toFixed(4)} · ${dev.phase3_jepa.mean_cold_latency_ms.toFixed(1)} ms</td>
+          <td class="num">${dev.phase2_ledger.recall_at_3.toFixed(3)} / ${dev.phase2_ledger.mrr.toFixed(3)}</td>
+          <td class="num">${dev.phase4_guardrails.generic_qa_acc_gemma4.toFixed(2)} / ${dev.phase4_guardrails.generic_qa_kl_gemma4.toFixed(4)}</td>
+          <td class="num">${dev.phase4_guardrails.max_toggle_off_drift.toFixed(1)} / ${dev.phase2_ledger.post_deletion_leaks}</td>
+        </tr>`,
+      ];
+      if (blind) {
+        const bQa = Object.values(blind.phase4_multi_soul_qa_gemma4).filter((x) => x && typeof x === "object");
+        const meanKl = bQa.reduce((a, x) => a + x.qa_kl, 0) / Math.max(bQa.length, 1);
+        pRows.push(`<tr>
+          <td>Single-Shot Blind Hold-Out (B01..B04, 12 queries)</td>
+          <td class="num">dBase <strong>+${blind.phase1_portability.mean_port_dBase.toFixed(3)}</strong> / <strong>+${blind.phase3_jepa.mean_cold_dBase.toFixed(3)}</strong></td>
+          <td class="num">${blind.phase1_portability.mean_port_id.toFixed(4)}</td>
+          <td class="num">${blind.phase3_jepa.mean_cold_id.toFixed(4)} · ${blind.phase3_jepa.mean_cold_latency_ms.toFixed(1)} ms</td>
+          <td class="num">${blind.phase2_ledger.recall_at_3.toFixed(3)} / ${blind.phase2_ledger.mrr.toFixed(3)}</td>
+          <td class="num">1.00 (48/48) / ${meanKl.toFixed(4)}</td>
+          <td class="num">${blind.phase4_multi_soul_qa_gemma4.max_toggle_off_drift.toFixed(1)} / ${blind.phase2_ledger.post_deletion_leaks}</td>
+        </tr>`);
+      }
+      document.getElementById("platonicBenchTable").innerHTML = pRows.join("");
     }
   }
 
