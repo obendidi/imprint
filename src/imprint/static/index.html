@@ -629,8 +629,8 @@
               <button class="btn secondary sm" id="btnJumpOnboarding">Run onboarding wizard →</button>
             </div>
             <p class="muted">
-              Left card runs the untouched base MoE model (PorTAL gate OFF); right card runs your 1 KB
-              <code>z_user</code> shared-expert imprint (PorTAL gate ON) with the exact same minimal prompt.
+              Left card runs the untouched base model (imprint OFF); right card runs your active imprint
+              (trained adapter or 1 KB hub soul) with the exact same system line.
               Edit any reply to queue a correction for Sleep Consolidation.
             </p>
           </div>
@@ -875,15 +875,18 @@
     <section class="view" id="view-soul">
       <div class="grid-2">
         <div class="card">
-          <h3>Portable soul bundle (1 KB z_user)</h3>
+          <h3>Your soul (1 KB)</h3>
           <p class="muted">
-            Your behavioral identity lives in a 256-float vector (<code>1,024 bytes</code>) mapped through a shared PorTAL trunk
-            into the MoE's shared expert. All 128–256 routed knowledge experts stay untouched.
+            256 numbers (<code>1,024 bytes</code>) that place your voice in the shared hub space. It can be read on
+            Qwen3.6, Gemma-4 or Llama-3.2, and steers Gemma-4 and Llama-3.2 with zero training. Each consolidation
+            refreshes it from your example replies; a cold start predicts it from up to 4 messages.
           </p>
+          <div class="kv"><span class="k">Active imprint</span><span class="v" id="soulKind">—</span></div>
+          <div class="kv"><span class="k">Soul</span><span class="v" style="max-width:300px;" id="soulOrigin">none yet</span></div>
           <div class="kv"><span class="k">Active model</span><span class="v" style="max-width:300px;" id="soulModel">—</span></div>
-          <div class="kv"><span class="k">z_user size</span><span class="v" id="soulBytes">1,024 bytes</span></div>
-          <div class="kv"><span class="k">Shared-expert rank-8 LoRA</span><span class="v" id="soulLora">0.94 MiB</span></div>
+          <div class="kv"><span class="k">Trained adapter (shared-expert LoRA)</span><span class="v" id="soulLora">0.94 MiB</span></div>
           <div class="kv"><span class="k">Per-user router bias</span><span class="v" id="soulRouter">4 KiB</span></div>
+          <p class="muted" id="hubError" style="display:none; color:var(--warn, #b45309);"></p>
 
           <label class="toggle" style="margin-top:6px;">
             <input type="checkbox" id="chkRouterBias" />
@@ -891,30 +894,57 @@
           </label>
 
           <div style="display:flex; gap:10px; margin-top:6px;">
-            <button class="btn secondary" id="btnExportSoul">Download portable JSON</button>
+            <button class="btn secondary" id="btnExportSoul">Download soul + data (JSON)</button>
           </div>
         </div>
 
         <div class="card">
-          <h3>Cross-family model port (upgrade without re-learning)</h3>
+          <h3>Switch model (upgrade without re-learning)</h3>
           <p class="muted">
-            Freezes your 1 KB <code>z_user</code> and PorTAL core bitwise, swaps to a different open-weights MoE family,
-            and refits only the thin alignment projection.
+            With <strong>0 align steps</strong>, your 1 KB soul steers the new model through the hub with no training
+            (Gemma-4 or Llama-3.2). Above 0, the trained adapter is kept and only its thin alignment layer is retrained
+            on your example replies.
           </p>
           <div class="form-col">
             <label class="field-label">Target base model</label>
             <select id="portTarget"></select>
           </div>
           <div class="form-row">
-            <div class="form-col" style="max-width:120px;">
-              <label class="field-label">Align steps (0 = hub)</label>
+            <div class="form-col" style="max-width:160px;">
+              <label class="field-label">Align steps (0 = hub, no training)</label>
               <input type="number" id="portSteps" value="0" min="0" max="80" />
             </div>
             <div style="display:flex; align-items:flex-end;">
-              <button class="btn" id="btnPort">Port frozen z_user</button>
+              <button class="btn" id="btnPort">Switch model</button>
             </div>
           </div>
           <pre id="portOutput" style="display:none; background:var(--bg-elev); padding:10px; border-radius:6px; border:1px solid var(--border); font-family:var(--mono); font-size:12px; overflow:auto; margin:0;"></pre>
+        </div>
+
+        <div class="card">
+          <h3>Cold start from 4 messages</h3>
+          <p class="muted">
+            Paste up to 4 messages written in the voice you want, separated by a line containing only <code>---</code>.
+            Imprint predicts a 1 KB soul with no training and applies it to the loaded model if the hub can steer it
+            (Gemma-4, Llama-3.2). The first run also trains the predictor, which takes about 11 seconds.
+          </p>
+          <textarea id="coldMessages" style="min-height:120px; resize:vertical;" placeholder="No. Two blockers left.&#10;---&#10;Short answer: wait for the load test."></textarea>
+          <div style="display:flex; gap:10px;">
+            <button class="btn" id="btnColdStart">Build soul from messages</button>
+          </div>
+          <pre id="coldOutput" style="display:none; background:var(--bg-elev); padding:10px; border-radius:6px; border:1px solid var(--border); font-family:var(--mono); font-size:12px; overflow:auto; margin:0;"></pre>
+        </div>
+
+        <div class="card">
+          <h3>System line</h3>
+          <p class="muted">
+            The first line of every prompt in this data folder. Keep it short: the voice comes from the soul. A character
+            can introduce itself here.
+          </p>
+          <input type="text" id="sysPrompt" maxlength="2000" />
+          <div style="display:flex; gap:10px;">
+            <button class="btn secondary" id="btnSaveSys">Save system line</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1014,6 +1044,10 @@
     el._t = setTimeout(() => el.classList.remove("show"), 3400);
   }
 
+  function kindLabel(kind) {
+    return kind === "hub" ? "hub soul" : "trained adapter";
+  }
+
   async function api(path, opts = {}) {
     const res = await fetch(path, {
       headers: { "Content-Type": "application/json" },
@@ -1111,7 +1145,16 @@
     }
 
     document.getElementById("soulModel").textContent = st.model_id;
-    document.getElementById("soulBytes").textContent = `${st.soul_bytes.toLocaleString()} bytes (${st.latent_dim} floats)`;
+    document.getElementById("soulKind").textContent = kindLabel(st.imprint_kind);
+    const soul = st.soul;
+    document.getElementById("soulOrigin").textContent = soul
+      ? `${soul.bytes.toLocaleString()} bytes · ${soul.origin === "cold_start" ? "cold start" : "from " + soul.source_model_id.split("/").pop()} · ${soul.calibration_tier}`
+      : "none yet";
+    const hubErr = document.getElementById("hubError");
+    hubErr.textContent = st.hub_error || "";
+    hubErr.style.display = st.hub_error ? "block" : "none";
+    const sysInput = document.getElementById("sysPrompt");
+    if (!sysInput.dataset.dirty) sysInput.value = st.profile.system_prompt;
     document.getElementById("soulLora").textContent = `${(st.lora_bytes_bf16 / 1048576).toFixed(2)} MiB (rank ${st.lora_rank}, last ${st.adapted_layers} layers)`;
     document.getElementById("soulRouter").textContent = `${(st.router_bias_bytes_bf16 / 1024).toFixed(1)} KiB`;
     document.getElementById("chkRouterBias").checked = !!st.router_bias_enabled;
@@ -1250,8 +1293,8 @@
     grid.className = res.compare_ab ? "ab-grid" : "ab-grid single";
 
     const cards = [];
-    if (res.base) cards.push({ label: "Base model (PorTAL gate OFF)", cls: "", data: res.base });
-    if (res.imprinted) cards.push({ label: "My Imprint (1 KB z_user ON)", cls: "imprinted", data: res.imprinted });
+    if (res.base) cards.push({ label: "Base model (imprint OFF)", cls: "", data: res.base });
+    if (res.imprinted) cards.push({ label: `My Imprint (${kindLabel(state.status && state.status.imprint_kind)} ON)`, cls: "imprinted", data: res.imprinted });
 
     for (const c of cards) {
       const card = document.createElement("div");
@@ -1482,7 +1525,7 @@
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "imprint-soul-export.json";
+    a.download = "imprint-soul.json";
     a.click();
   });
 
@@ -1490,7 +1533,7 @@
     const btn = document.getElementById("btnPort");
     const pre = document.getElementById("portOutput");
     btn.disabled = true;
-    btn.textContent = "Porting frozen z_user…";
+    btn.textContent = "Switching model…";
     try {
       const res = await api("/api/port", {
         method: "POST",
@@ -1501,13 +1544,62 @@
       });
       pre.style.display = "block";
       pre.textContent = JSON.stringify(res, null, 2);
-      toast(`Ported 1 KB z_user to ${res.target_model_id.split("/").pop()}.`);
+      const short = res.target_model_id.split("/").pop();
+      toast(res.method === "hub"
+        ? `Switched to ${short}; 1 KB soul applied with 0 training steps.`
+        : `Switched to ${short}; alignment retrained (${res.steps} steps, kept: ${res.promoted}).`);
       await refreshStatus();
     } catch (e) {
-      toast(`Port error: ${e.message}`);
+      toast(`Switch error: ${e.message}`);
     } finally {
       btn.disabled = false;
-      btn.textContent = "Port frozen z_user";
+      btn.textContent = "Switch model";
+    }
+  });
+
+  document.getElementById("btnColdStart").addEventListener("click", async () => {
+    const btn = document.getElementById("btnColdStart");
+    const pre = document.getElementById("coldOutput");
+    const messages = document.getElementById("coldMessages").value
+      .split(/\n\s*-{3,}\s*\n/)
+      .map((m) => m.trim())
+      .filter(Boolean)
+      .slice(0, 4);
+    if (!messages.length) {
+      toast("Paste at least one message.");
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Building soul…";
+    try {
+      const res = await api("/api/cold-start", { method: "POST", body: JSON.stringify({ messages }) });
+      pre.style.display = "block";
+      pre.textContent = JSON.stringify(res, null, 2);
+      toast(res.applied_to_model
+        ? `Soul built from ${res.messages_used} message(s) in ${res.latency_ms} ms and applied.`
+        : `Soul saved but not applied: ${res.note}`);
+      await refreshStatus();
+    } catch (e) {
+      toast(`Cold start error: ${e.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Build soul from messages";
+    }
+  });
+
+  document.getElementById("sysPrompt").addEventListener("input", (e) => {
+    e.target.dataset.dirty = "1";
+  });
+
+  document.getElementById("btnSaveSys").addEventListener("click", async () => {
+    const input = document.getElementById("sysPrompt");
+    try {
+      await api("/api/profile", { method: "PATCH", body: JSON.stringify({ system_prompt: input.value }) });
+      delete input.dataset.dirty;
+      toast("System line saved.");
+      await refreshStatus();
+    } catch (e) {
+      toast(`System line error: ${e.message}`);
     }
   });
 

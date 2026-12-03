@@ -81,6 +81,7 @@ def test_runtime_builds_hub_and_caches_qa_null_space(
     runtime = HubRuntime()
     hub = runtime.hub()
     assert runtime.calibration_tier().endswith("closed-form")
+    assert runtime.steerable_families() == []  # no learned gates without the causal file
     z = np.random.default_rng(3).standard_normal(256)
     with pytest.raises(RuntimeError, match="attach_null_space"):
         decode_steering(hub, "gemma4", z)
