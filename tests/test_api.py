@@ -60,6 +60,7 @@ def test_full_api_workflow(tmp_path: Path) -> None:
     )
     assert port.status_code == 200
     assert port.json()["z_user_frozen_bytes"] == 1024
+    assert port.json()["method"] == "alignment"
 
     # Onboarding wizard: synthesize -> imprint
     synth = client.post(
@@ -95,24 +96,39 @@ def test_full_api_workflow(tmp_path: Path) -> None:
     assert client.delete(f"/api/facts/{fact_id}").status_code == 200
     assert client.get("/api/export/soul").status_code == 200
 
-    # 0-step port + <40 ms cold-start fingerprint + platonic benchmark endpoint
+    # 0-step port goes through the hub, and only to calibrated models
     port0 = client.post(
         "/api/port",
         json={"target_model_id": "mlx-community/Llama-3.2-3B-Instruct-4bit", "steps": 0},
     )
     assert port0.status_code == 200
-    assert port0.json()["z_user_frozen_bytes"] == 1024
+    assert port0.json()["method"] == "hub"
+    assert client.get("/api/status").json()["imprint_kind"] == "hub"
+    refused = client.post(
+        "/api/port", json={"target_model_id": "mlx-community/Qwen3-1.7B-4bit", "steps": 0}
+    )
+    assert refused.status_code == 409
+    assert "not calibrated" in refused.json()["detail"]
 
+    # Cold start saves a 1 KB soul, applies it, and the export carries it
     cs = client.post(
         "/api/cold-start",
         json={"messages": ["Thesis: keep PRs small.\nEvidence: faster reviews."]},
     )
     assert cs.status_code == 200
     cs_data = cs.json()
-    assert cs_data["soul_dim"] == 256
-    assert cs_data["soul_bytes"] == 1024
+    assert cs_data["soul"]["bytes"] == 1024 and cs_data["soul"]["dim"] == 256
     assert cs_data["gradient_steps"] == 0
-    assert cs_data["latency_ms"] < 50.0
+    assert cs_data["applied_to_model"] == "mlx-community/Llama-3.2-3B-Instruct-4bit"
+    assert client.post("/api/cold-start", json={"messages": ["a"] * 5}).status_code == 422
+    exported = client.get("/api/export/soul").json()["soul"]
+    assert exported["bytes"] == 1024 and exported["origin"] == "cold_start"
+    assert client.get("/api/status").json()["soul"]["origin"] == "cold_start"
+
+    # A consolidation makes the trained adapter the active imprint again
+    client.post("/api/corrections", json={"prompt": "p", "preferred_response": "Short reply."})
+    assert client.post("/api/consolidate", json={"mode": "z_only", "steps": 4}).status_code == 200
+    assert client.get("/api/status").json()["imprint_kind"] == "trained"
 
     pb = client.get("/api/platonic/benchmarks")
     assert pb.status_code == 200

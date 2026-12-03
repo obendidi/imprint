@@ -20,6 +20,7 @@ from imprint.engine import (
     load_benchmark_report,
     load_platonic_benchmark_report,
 )
+from imprint.soul_hub import HubUnavailable
 from imprint.storage import ImprintStore
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -79,7 +80,7 @@ class PortRequest(BaseModel):
 
 
 class ColdStartRequest(BaseModel):
-    messages: list[str] = Field(..., min_length=1, max_length=8)
+    messages: list[str] = Field(..., min_length=1, max_length=4)
 
 
 class RouterBiasRequest(BaseModel):
@@ -193,6 +194,8 @@ def create_app(
                 key: asdict(res),
                 "retrieved_facts": [asdict(f) for f in facts],
             }
+        except HubUnavailable as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
@@ -304,6 +307,8 @@ def create_app(
     def port_model(req: PortRequest) -> dict[str, Any]:
         try:
             return eng.port_to_model(req.target_model_id, steps=req.steps)
+        except HubUnavailable as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
@@ -314,35 +319,19 @@ def create_app(
     @app.get("/api/export/soul")
     def export_soul() -> JSONResponse:
         payload = db.export_portable_json()
+        payload["soul"] = eng.soul_json()
         payload["status"] = eng.status()
         return JSONResponse(payload)
 
     @app.post("/api/cold-start")
     def cold_start(req: ColdStartRequest) -> dict[str, Any]:
-        """Extract a 1 KB (256-float) stylometric + JEPA soul fingerprint with 0 gradient steps."""
-        import time
-
-        import numpy as np
-
-        from imprint.user_jepa import _extract_hashed_subwords, _extract_stylometric
-
-        t0 = time.perf_counter()
-        msgs = [m.strip() for m in req.messages[:4] if m.strip()]
-        if not msgs:
-            raise HTTPException(status_code=400, detail="Provide at least one non-empty message.")
-        style = _extract_stylometric(msgs)
-        hashed = _extract_hashed_subwords(msgs, dim=192)
-        z = np.concatenate([style, hashed]).astype(np.float32)[:256]
-        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-        return {
-            "soul_dim": int(z.shape[0]),
-            "soul_bytes": int(z.nbytes),
-            "soul_norm": round(float(np.linalg.norm(z)), 4),
-            "messages_used": len(msgs),
-            "gradient_steps": 0,
-            "latency_ms": latency_ms,
-            "preview_coords": [round(float(x), 4) for x in z[:8]],
-        }
+        """Predict a 1 KB hub soul from up to 4 messages and apply it to the loaded model."""
+        try:
+            return eng.cold_start(req.messages)
+        except HubUnavailable as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/benchmarks")
     def benchmarks() -> dict[str, Any]:

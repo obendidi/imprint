@@ -77,6 +77,10 @@ class Soul:
             "created_at": self.created_at,
         }
 
+    def summary(self) -> dict[str, Any]:
+        """The soul file's metadata without the numbers."""
+        return {k: v for k, v in self.to_json().items() if k != "data_b64"}
+
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Soul:
         if data.get("format") != SOUL_FORMAT:
@@ -140,6 +144,15 @@ class HubRuntime:
 
     def calibration_tier(self) -> str:
         return str(self.hub().payload["calibration_tier"])
+
+    def steerable_families(self) -> list[str]:
+        """Families with learned residual-state gates; only these are steered.
+
+        Souls can be read on every hub family, but steering a family without a learned gate
+        lowered held-out persona likelihood in local tests (Qwen3.6: 8 of 8 souls at or below
+        +0.05 nats), so those families are read-only sources.
+        """
+        return sorted(self.hub().payload["causal"])
 
     def ensure_null_space(self, model: Any, tokenizer: Any, model_key: str) -> None:
         """Attach `model_key`'s QA null space, from the disk cache or by running 16 QA prompts."""
