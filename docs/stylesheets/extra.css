@@ -1,0 +1,39 @@
+/* Status labels used in the use-case tables. */
+.md-typeset .status {
+  display: inline-block;
+  padding: 0 0.45em;
+  border-radius: 4px;
+  font-size: 0.75em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.md-typeset .status--measured {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.md-typeset .status--built {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.md-typeset .status--idea {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .status--measured {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .status--built {
+  background: #0c4a6e;
+  color: #bae6fd;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .status--idea {
+  background: #4c1d95;
+  color: #e9d5ff;
+}

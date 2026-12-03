@@ -2,6 +2,8 @@
 
 > A local-first personal AI assistant whose voice, formatting, and judgment live inside the model's weights—not in bloated `.md` system prompts.
 
+**Documentation:** <https://obendidi.github.io/imprint/> covers the vision, use cases (including roleplay), setup and current limits. Sources are in [`docs/`](./docs).
+
 Imprint runs open-weights Mixture-of-Experts (MoE) models locally on Apple Silicon via MLX (`Qwen3.6-35B-A3B` and `Gemma-4-26B-A4B`) and separates personalization into three layers backed by 2024–2026 research ([docs/research-synthesis.md](./docs/research-synthesis.md)):
 
 1. **Weight Imprint ("Soul"):** A **1 KB** user vector (`z_user`, 256 floats) decoded by a PorTAL hypernetwork into a **0.94 MiB** rank-8 LoRA on the MoE's shared expert (last 8 layers), leaving all 128–256 routed knowledge experts frozen.
@@ -82,6 +84,7 @@ uv run python scripts/import_messages.py ~/notes/my-replies.md
 - **Dev server:** `uv run imprint`
 - **Tests:** `uv run pytest`
 - **Lint:** `uv run ruff check .`
+- **Docs preview:** `uv run --only-group docs mkdocs serve`
 - **MoE benchmark:** `uv run python scripts/bench_moe.py`
 - **Platonic Soul benchmark:** `uv run python scripts/eval_platonic.py` (pass `--require-calibrated` to enforce full 88-persona artifacts)
 - **Import local samples:** `uv run python scripts/import_messages.py <files...>`

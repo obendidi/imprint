@@ -1,0 +1,93 @@
+site_name: Imprint
+site_description: >-
+  A local, open-weights AI whose voice and habits live in a 1 KB "soul" you own,
+  with exact facts kept in a deletable ledger.
+site_url: https://obendidi.github.io/imprint/
+repo_url: https://github.com/obendidi/imprint
+repo_name: obendidi/imprint
+edit_uri: edit/main/docs/
+docs_dir: docs
+exclude_docs: |
+  *.json
+  *.tsv
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: info
+  links:
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep purple
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep purple
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+
+extra_css:
+  - stylesheets/extra.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+plugins:
+  - search
+
+nav:
+  - Home: index.md
+  - Vision: vision.md
+  - How it works: how-it-works.md
+  - What it unlocks:
+      - Overview: use-cases/index.md
+      - Roleplay and characters: use-cases/roleplay.md
+  - Use it:
+      - Getting started: getting-started.md
+      - Teach it your voice: guides/teach-your-voice.md
+      - Facts and memory: guides/facts.md
+      - Switch models: guides/switch-models.md
+      - Run the benchmarks: guides/benchmarks.md
+      - API and settings: reference/api.md
+  - Results:
+      - MoE benchmarks: moe-benchmarks.md
+      - Platonic Soul results: platonic-soul-results.md
+      - Research background: research-synthesis.md
+  - Limits and status: status.md
