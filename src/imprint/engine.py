@@ -100,8 +100,8 @@ class MLXImprintEngine(BaseImprintEngine):
     """Real Apple Silicon MLX engine.
 
     The active imprint is either the trained PorTAL adapter (sleep consolidation, tied to one
-    model) or a 1 KB hub soul (zero-training steering on any calibrated model). The profile's
-    `imprint_kind` records which one the last successful action produced.
+    model) or a 1 KB hub soul (zero-training steering on hub families with learned gates). The
+    profile's `imprint_kind` records which one the last successful action produced.
     """
 
     mode = "mlx"

@@ -122,7 +122,10 @@ def create_app(
 
     @app.patch("/api/profile")
     def update_profile(req: ProfileUpdate) -> dict[str, Any]:
-        return {"profile": db.update_profile(system_prompt=req.system_prompt.strip())}
+        system_prompt = req.system_prompt.strip()
+        if not system_prompt:
+            raise HTTPException(status_code=422, detail="system_prompt must not be blank")
+        return {"profile": db.update_profile(system_prompt=system_prompt)}
 
     @app.get("/api/messages")
     def list_messages() -> dict[str, Any]:
