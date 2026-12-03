@@ -554,6 +554,9 @@ class MockImprintEngine(BaseImprintEngine):
     """Deterministic zero-download preview engine for inspecting the UI without 20 GB weights."""
 
     mode = "mock"
+    # Families with learned gates in the v0.2.0 calibration bundle; the real engine reads
+    # them from the hub.
+    preview_steerable = ("gemma4", "llama32")
 
     def __init__(self, settings: Settings, store: ImprintStore) -> None:
         self.settings = settings
@@ -685,9 +688,9 @@ class MockImprintEngine(BaseImprintEngine):
 
     def port_to_model(self, target_model_id: str, *, steps: int = 12) -> dict[str, Any]:
         src = self.model_id
-        if steps == 0 and hub_family(target_model_id) is None:
+        if steps == 0 and hub_family(target_model_id) not in self.preview_steerable:
             raise HubUnavailable(
-                f"{target_model_id} is not calibrated for the hub. "
+                f"{target_model_id} cannot be steered by the hub. "
                 "Use align steps above 0 to retrain its alignment layer instead."
             )
         self.model_id = target_model_id
@@ -734,16 +737,22 @@ class MockImprintEngine(BaseImprintEngine):
             created_at=time.time(),
         )
         save_soul(self.soul_file, soul)
-        self.store.update_profile(imprint_kind="hub")
+        applied = hub_family(self.model_id) in self.preview_steerable
+        if applied:
+            self.store.update_profile(imprint_kind="hub")
         return {
             "soul": soul.summary(),
             "messages_used": len(msgs),
             "gradient_steps": 0,
             "latency_ms": round(latency_ms, 2),
             "wall_seconds": round(time.perf_counter() - t0, 2),
-            "applied_to_model": self.model_id,
-            "in_gamut_ratio": 1.0,
-            "note": "Preview mode: a style fingerprint, not the trained predictor.",
+            "applied_to_model": self.model_id if applied else None,
+            "in_gamut_ratio": 1.0 if applied else None,
+            "note": (
+                "Preview mode: a style fingerprint, not the trained predictor."
+                if applied
+                else f"Preview mode: soul saved; the hub cannot steer {self.model_id}."
+            ),
             "preview_mode": True,
         }
 
