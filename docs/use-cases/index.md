@@ -91,7 +91,7 @@ Lawyers, doctors and therapists write a lot, in a consistent style, about inform
 
 People who find writing slow or tiring (because of dyslexia, a second language or fatigue) often get drafts from AI that don't sound like them. The cold-start reader builds a starting soul from 4 messages, so drafts could start in the person's own voice.
 
-- **Missing:** the cold start is in the research pipeline only, and no test with real users has been run.
+- **Missing:** a test with real users. The cold start itself is in the app (on Gemma-4 and Llama-3.2).
 
 ## Research on model internals
 
