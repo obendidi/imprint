@@ -151,6 +151,7 @@ def test_system_prompt_is_editable_and_used_in_prompts(tmp_path: Path) -> None:
     assert res.status_code == 200
     assert res.json()["profile"]["system_prompt"] == "You are Mara."
     assert client.patch("/api/profile", json={"system_prompt": ""}).status_code == 422
+    assert client.patch("/api/profile", json={"system_prompt": "   "}).status_code == 422
 
     sys_prompt, _ = build_prompt_with_ledger("hi", [], system_prompt="You are Mara.")
     assert sys_prompt == "You are Mara."
