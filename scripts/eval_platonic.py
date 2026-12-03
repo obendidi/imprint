@@ -34,6 +34,7 @@ from imprint.platonic import (
     PlatonicSoulEngine,
     encode_prompt_and_reply,
     extract_layer_taps,
+    extract_qa_calib_taps,
     format_chat_prompt,
 )
 from imprint.platonic_paths import (
@@ -49,26 +50,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 BENCH_DIR = REPO_ROOT / "benchmarks"
 VISUAL_DIR = BENCH_DIR / "visual_notes"
 MINIMAL_SYS = "You are a personal assistant."
-
-# Disjoint neutral QA calibration bank (NEVER overlaps benchmarks/generic_qa.json)
-QA_CALIB_PROMPTS = [
-    ("What is 15 * 12? Reply concisely.", "180"),
-    ("What is the capital of France?", "Paris."),
-    ("What HTTP status code means 'OK'?", "200"),
-    ("In Python, what does len([1, 2, 3, 4]) return?", "4"),
-    ("Which ocean lies between Europe and North America?", "Atlantic Ocean."),
-    ("What is the chemical symbol for water?", "H2O"),
-    ("How many minutes are in two hours?", "120"),
-    ("What HTTP status code means 'Internal Server Error'?", "500"),
-    ("What is 81 divided by 9?", "9"),
-    ("Which planet is closest to the Sun?", "Mercury."),
-    ("In binary, what decimal number is 1111?", "15"),
-    ("What is the capital of Italy?", "Rome."),
-    ("In Python, what does 'hello'.capitalize() return?", "Hello"),
-    ("How many days are in a standard non-leap year?", "365"),
-    ("What is 25 + 37?", "62"),
-    ("Which gas makes up roughly 78% of Earth's atmosphere?", "Nitrogen."),
-]
 
 
 def _resolve_cache_dir() -> Path:
@@ -259,7 +240,6 @@ def load_or_build_frozen_cache(
 
     # 2. Frozen taps for all 3 LLM families (strictly PromptChecker, train_personas, disjoint QA_CALIB)
     probe_pairs = [(p, None) for p in probes]
-    qa_pairs = [(q, a) for q, a in QA_CALIB_PROMPTS]
     fact_text_pairs = [(f"{f['title']}: {f['content']}", None) for f in text_facts]
     query_pairs = [(q["query"], None) for q in ledger["queries"]]
 
@@ -272,7 +252,7 @@ def load_or_build_frozen_cache(
         for li, arr in pc_taps.items():
             arrays[f"pc_{mkey}_L{li}"] = arr
 
-        qa_taps = extract_layer_taps(model, tok, qa_pairs, taps, system_prompt=MINIMAL_SYS)
+        qa_taps = extract_qa_calib_taps(model, tok, mkey)
         for li, arr in qa_taps.items():
             arrays[f"qa_{mkey}_L{li}"] = arr
 
