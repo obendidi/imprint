@@ -86,6 +86,10 @@ class RouterBiasRequest(BaseModel):
     enabled: bool
 
 
+class ProfileUpdate(BaseModel):
+    system_prompt: str = Field(..., min_length=1, max_length=2000)
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -114,6 +118,10 @@ def create_app(
     @app.get("/api/status")
     def get_status() -> dict[str, Any]:
         return eng.status()
+
+    @app.patch("/api/profile")
+    def update_profile(req: ProfileUpdate) -> dict[str, Any]:
+        return {"profile": db.update_profile(system_prompt=req.system_prompt.strip())}
 
     @app.get("/api/messages")
     def list_messages() -> dict[str, Any]:

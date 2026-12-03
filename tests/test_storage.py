@@ -114,3 +114,39 @@ def test_fact_embeddings_cascade_pragma_and_schema_upgrade(tmp_path: Path) -> No
     assert store.delete_fact(f_emb.id) is True
     assert store.list_fact_embeddings() == []
     assert store.list_fact_embedding_records() == []
+
+
+def test_profile_system_prompt_and_imprint_kind_migrate_onto_old_database(tmp_path: Path) -> None:
+    import sqlite3
+
+    import pytest
+
+    db_path = tmp_path / "imprint.db"
+    with sqlite3.connect(db_path) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE profile (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                display_name TEXT NOT NULL DEFAULT 'Personal Assistant',
+                summary TEXT NOT NULL DEFAULT '',
+                voice_traits_json TEXT NOT NULL DEFAULT '[]',
+                active_imprint_version INTEGER NOT NULL DEFAULT 0,
+                active_model_id TEXT NOT NULL DEFAULT '',
+                updated_at REAL NOT NULL DEFAULT 0
+            );
+            INSERT INTO profile (id, display_name) VALUES (1, 'Old profile');
+            """
+        )
+
+    store = ImprintStore(db_path)
+    profile = store.get_profile()
+    assert profile["display_name"] == "Old profile"
+    assert profile["system_prompt"] == "You are a personal assistant."
+    assert profile["imprint_kind"] == "trained"
+
+    updated = store.update_profile(system_prompt="You are Mara, a retired cargo pilot.")
+    assert updated["system_prompt"] == "You are Mara, a retired cargo pilot."
+    assert updated["display_name"] == "Old profile"
+    assert store.update_profile(imprint_kind="hub")["imprint_kind"] == "hub"
+    with pytest.raises(sqlite3.IntegrityError):
+        store.update_profile(imprint_kind="other")

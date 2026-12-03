@@ -16,8 +16,6 @@ from typing import Any
 from imprint.config import MODEL_PRESETS, Settings
 from imprint.storage import ConsolidationRun, FactItem, ImprintStore
 
-MINIMAL_SYSTEM_PROMPT = "You are a personal assistant."
-
 
 @dataclass
 class GenerationResult:
@@ -32,6 +30,7 @@ def build_prompt_with_ledger(
     user_message: str,
     facts: list[FactItem],
     *,
+    system_prompt: str,
     profile_summary: str = "",
     include_profile_in_prompt: bool = False,
 ) -> tuple[str, str]:
@@ -40,7 +39,7 @@ def build_prompt_with_ledger(
     By default `include_profile_in_prompt=False`: voice and formatting live inside the
     model's PorTAL weights, while ONLY relevant exact facts from the Ledger enter text.
     """
-    sys_parts = [MINIMAL_SYSTEM_PROMPT]
+    sys_parts = [system_prompt]
     if include_profile_in_prompt and profile_summary.strip():
         sys_parts.append(f"User profile summary:\n{profile_summary.strip()}")
     if facts:
@@ -178,6 +177,7 @@ class MLXImprintEngine(BaseImprintEngine):
         sys_prompt, u_msg = build_prompt_with_ledger(
             user_message,
             facts,
+            system_prompt=profile["system_prompt"],
             profile_summary=profile.get("summary", ""),
             include_profile_in_prompt=include_profile_in_prompt,
         )
@@ -256,7 +256,7 @@ class MLXImprintEngine(BaseImprintEngine):
                 self.handle,
                 self.tokenizer,
                 examples,
-                minimal_system_prompt=MINIMAL_SYSTEM_PROMPT,
+                minimal_system_prompt=profile["system_prompt"],
                 mode=mode,
                 steps=steps,
                 lr=lr,
@@ -361,7 +361,7 @@ class MLXImprintEngine(BaseImprintEngine):
                 self.handle,
                 self.tokenizer,
                 examples,
-                minimal_system_prompt=MINIMAL_SYSTEM_PROMPT,
+                minimal_system_prompt=self.store.get_profile()["system_prompt"],
                 mode="port",
                 steps=steps,
                 lr=1.5e-3,

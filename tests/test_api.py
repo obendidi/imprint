@@ -116,3 +116,19 @@ def test_full_api_workflow(tmp_path: Path) -> None:
 
     pb = client.get("/api/platonic/benchmarks")
     assert pb.status_code == 200
+
+
+def test_system_prompt_is_editable_and_used_in_prompts(tmp_path: Path) -> None:
+    from imprint.engine import build_prompt_with_ledger
+
+    client = TestClient(create_app(Settings(data_dir=tmp_path / "data", engine_mode="mock")))
+    assert client.get("/api/status").json()["profile"]["system_prompt"] == (
+        "You are a personal assistant."
+    )
+    res = client.patch("/api/profile", json={"system_prompt": "  You are Mara.  "})
+    assert res.status_code == 200
+    assert res.json()["profile"]["system_prompt"] == "You are Mara."
+    assert client.patch("/api/profile", json={"system_prompt": ""}).status_code == 422
+
+    sys_prompt, _ = build_prompt_with_ledger("hi", [], system_prompt="You are Mara.")
+    assert sys_prompt == "You are Mara."
