@@ -100,7 +100,10 @@ class ImprintStore:
                     voice_traits_json TEXT NOT NULL DEFAULT '[]',
                     active_imprint_version INTEGER NOT NULL DEFAULT 0,
                     active_model_id TEXT NOT NULL DEFAULT '',
-                    updated_at REAL NOT NULL DEFAULT 0
+                    updated_at REAL NOT NULL DEFAULT 0,
+                    system_prompt TEXT NOT NULL DEFAULT 'You are a personal assistant.',
+                    imprint_kind TEXT NOT NULL DEFAULT 'trained'
+                        CHECK (imprint_kind IN ('trained', 'hub'))
                 );
 
                 INSERT OR IGNORE INTO profile (id, display_name, summary, voice_traits_json, updated_at)
@@ -171,6 +174,19 @@ class ImprintStore:
                 conn.execute(
                     "ALTER TABLE fact_embeddings ADD COLUMN modality TEXT NOT NULL DEFAULT 'text'"
                 )
+            profile_cols = {
+                row["name"] for row in conn.execute("PRAGMA table_info(profile)").fetchall()
+            }
+            if "system_prompt" not in profile_cols:
+                conn.execute(
+                    "ALTER TABLE profile ADD COLUMN system_prompt TEXT NOT NULL "
+                    "DEFAULT 'You are a personal assistant.'"
+                )
+            if "imprint_kind" not in profile_cols:
+                conn.execute(
+                    "ALTER TABLE profile ADD COLUMN imprint_kind TEXT NOT NULL DEFAULT 'trained' "
+                    "CHECK (imprint_kind IN ('trained', 'hub'))"
+                )
 
     # --- Profile ---
     def get_profile(self) -> dict[str, Any]:
@@ -183,6 +199,8 @@ class ImprintStore:
             "active_imprint_version": row["active_imprint_version"],
             "active_model_id": row["active_model_id"],
             "updated_at": row["updated_at"],
+            "system_prompt": row["system_prompt"],
+            "imprint_kind": row["imprint_kind"],
         }
 
     def update_profile(
@@ -193,6 +211,8 @@ class ImprintStore:
         voice_traits: list[str] | None = None,
         active_imprint_version: int | None = None,
         active_model_id: str | None = None,
+        system_prompt: str | None = None,
+        imprint_kind: str | None = None,
     ) -> dict[str, Any]:
         current = self.get_profile()
         now = time.time()
@@ -201,7 +221,8 @@ class ImprintStore:
                 """
                 UPDATE profile
                 SET display_name = ?, summary = ?, voice_traits_json = ?,
-                    active_imprint_version = ?, active_model_id = ?, updated_at = ?
+                    active_imprint_version = ?, active_model_id = ?, updated_at = ?,
+                    system_prompt = ?, imprint_kind = ?
                 WHERE id = 1
                 """,
                 (
@@ -221,6 +242,8 @@ class ImprintStore:
                         else current["active_model_id"]
                     ),
                     now,
+                    system_prompt if system_prompt is not None else current["system_prompt"],
+                    imprint_kind if imprint_kind is not None else current["imprint_kind"],
                 ),
             )
         return self.get_profile()
