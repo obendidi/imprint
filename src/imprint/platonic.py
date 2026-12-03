@@ -172,6 +172,38 @@ CAUSAL_FILE = "subspace_causal_88.npz"
 MINIMAL_SYS = "You are a personal assistant."
 TRAIN_TAPS = (("train88_taps.npz", "rep88"), ("train40_icv_taps.npz", "rep40"))
 
+# Neutral QA bank whose activations define each model's null space (disjoint from
+# benchmarks/generic_qa.json).
+QA_CALIB_PROMPTS: list[tuple[str, str]] = [
+    ("What is 15 * 12? Reply concisely.", "180"),
+    ("What is the capital of France?", "Paris."),
+    ("What HTTP status code means 'OK'?", "200"),
+    ("In Python, what does len([1, 2, 3, 4]) return?", "4"),
+    ("Which ocean lies between Europe and North America?", "Atlantic Ocean."),
+    ("What is the chemical symbol for water?", "H2O"),
+    ("How many minutes are in two hours?", "120"),
+    ("What HTTP status code means 'Internal Server Error'?", "500"),
+    ("What is 81 divided by 9?", "9"),
+    ("Which planet is closest to the Sun?", "Mercury."),
+    ("In binary, what decimal number is 1111?", "15"),
+    ("What is the capital of Italy?", "Rome."),
+    ("In Python, what does 'hello'.capitalize() return?", "Hello"),
+    ("How many days are in a standard non-leap year?", "365"),
+    ("What is 25 + 37?", "62"),
+    ("Which gas makes up roughly 78% of Earth's atmosphere?", "Nitrogen."),
+]
+
+
+def extract_qa_calib_taps(model: Any, tokenizer: Any, model_key: str) -> dict[int, np.ndarray]:
+    """Neutral-QA taps at `model_key`'s hub layers; run with all adapters and steering off."""
+    return extract_layer_taps(
+        model,
+        tokenizer,
+        list(QA_CALIB_PROMPTS),
+        MODEL_REGISTRY[model_key]["tap_layers"],
+        system_prompt=MINIMAL_SYS,
+    )
+
 
 def _train_taps_path() -> tuple[Path, str] | None:
     """Largest available matched training-persona tap file and its row-key prefix."""
@@ -254,11 +286,14 @@ def cross_family_reliability(coords: list[np.ndarray]) -> np.ndarray:
 
 def fit_hub_slots(
     rep_rows: dict[str, dict[int, np.ndarray]],
-    qa_calib_taps: dict[str, dict[int, np.ndarray]],
     tap_layers: dict[str, list[int]],
     k: int = REP_DIM,
 ) -> list[dict[str, dict[str, Any]]]:
-    """One PureGPA part per depth slot on matched persona rows, plus the neutral-QA null space."""
+    """One PureGPA part per depth slot on matched persona rows.
+
+    The shared frame depends only on persona rows. Each model's neutral-QA null space and
+    steering basis are added later by `attach_null_space`.
+    """
     slots: list[dict[str, dict[str, Any]]] = []
     for j in range(N_SLOTS):
         layer = {m: tap_layers[m][j] for m in rep_rows}
@@ -268,13 +303,54 @@ def fit_hub_slots(
             [((rows[m] - s["mu"]) / s["scale"]) @ s["W"] for m, s in specs.items()]
         )
         for m, spec in specs.items():
-            qa = np.asarray(qa_calib_taps[m][layer[m]], np.float64)
             spec["layer"] = layer[m]
             spec["rel"] = rel
-            spec["U_null"] = np.linalg.svd(qa, full_matrices=False)[2][:NULL_RANK].T
-            spec["D"] = steer_basis(spec, STEER_GAIN.get(m, 1.0))
         slots.append(specs)
     return slots
+
+
+def has_null_space(hub: HubState, model_key: str) -> bool:
+    return all("D" in slot[model_key] for slot in hub.payload["slots"])
+
+
+def attach_null_space(
+    hub: HubState, model_key: str, qa_calib_taps: dict[int, np.ndarray]
+) -> None:
+    """Fit `model_key`'s neutral-QA null space, then its steering basis and gate output rows.
+
+    Steering directions and dynamic output matrices `V_j` are projected off the top
+    `NULL_RANK` directions of the model's neutral-QA activations at each slot layer.
+    Calling it again for the same model is a no-op.
+    """
+    if model_key not in hub.model_keys:
+        raise KeyError(f"{model_key!r} is not a hub family: {hub.model_keys}")
+    if has_null_space(hub, model_key):
+        return
+    missing = [
+        slot[model_key]["layer"]
+        for slot in hub.payload["slots"]
+        if slot[model_key]["layer"] not in qa_calib_taps
+    ]
+    if missing:
+        raise KeyError(f"QA calibration taps for {model_key!r} miss layers {missing}")
+    gates = hub.payload["causal"].get(model_key)
+    gain = gates["gain"] if gates else STEER_GAIN.get(model_key, 1.0)
+    for j, slot in enumerate(hub.payload["slots"]):
+        spec = slot[model_key]
+        qa = np.asarray(qa_calib_taps[spec["layer"]], np.float64)
+        spec["U_null"] = np.linalg.svd(qa, full_matrices=False)[2][:NULL_RANK].T
+        spec["D"] = steer_basis(spec, gain)
+        if gates and "V" in gates:
+            u_null = spec["U_null"].astype(np.float64)
+            v64 = gates["V"][j].astype(np.float64)
+            gates["V"][j] = (v64 - (v64 @ u_null) @ u_null.T).astype(np.float32)
+
+
+def _require_null_space(hub: HubState, model_key: str) -> None:
+    if not has_null_space(hub, model_key):
+        raise RuntimeError(
+            f"Hub has no neutral-QA calibration for {model_key!r}; call attach_null_space first"
+        )
 
 
 def steer_basis(spec: dict[str, Any], gain: float) -> np.ndarray:
@@ -313,6 +389,7 @@ def decode_steering(
     hub: HubState, model_key: str, z_user: np.ndarray, *, clamp: bool = True
 ) -> tuple[dict[int, np.ndarray], float]:
     """Map a hub soul to per-layer residual steering vectors (raw units) for `model_key`."""
+    _require_null_space(hub, model_key)
     z, ratio = clamp_to_gamut(hub, z_user) if clamp else (np.asarray(z_user, np.float64), 1.0)
     out: dict[int, np.ndarray] = {}
     for j, code in enumerate(slot_codes(hub, z)):
@@ -323,6 +400,7 @@ def decode_steering(
 
 def encode_steering(hub: HubState, model_key: str, vecs: dict[int, np.ndarray]) -> np.ndarray:
     """Re-encode per-layer residual vectors of `model_key` into hub coordinates (inverse of decode)."""
+    _require_null_space(hub, model_key)
     k = _rep_dim(hub)
     z = np.zeros((hub.latent_dim,), dtype=np.float64)
     for j in range(N_SLOTS):
@@ -390,6 +468,7 @@ class TargetSoulHandle:
     """Residual-stream steering handle; `gate(False)` returns the untouched base layer outputs."""
 
     def __init__(self, model: Any, model_key: str, hub: HubState) -> None:
+        _require_null_space(hub, model_key)
         self.model = model
         self.model_key = model_key
         self.hub = hub
@@ -461,8 +540,8 @@ def load_gates(
     state-dependent term (U_j, G_j, V_j) for each model whose hub signature matches.
 
     When `require_dynamic=True` (default), models without a jointly trained rank-r dynamic term
-    are skipped so they stay on closed-form PureGPA. Dynamic output matrices `V_j` are projected
-    off each layer's neutral-QA activation subspace `U_null`.
+    are skipped so they stay on closed-form PureGPA. Dynamic output matrices `V_j` are returned
+    as stored; `attach_null_space` projects them off the model's neutral-QA subspace.
     """
     out: dict[str, dict[str, Any]] = {}
     if not path.is_file():
@@ -502,15 +581,6 @@ def load_gates(
                 if got != shapes:
                     for name in ("U", "G", "V"):
                         gates.pop(name)
-                else:
-                    # Enforce exact QA null-space orthogonality on dynamic output rows too
-                    projected_v: list[np.ndarray] = []
-                    for j, v_mat in enumerate(gates["V"]):
-                        u_null = slots[j][m]["U_null"].astype(np.float64)
-                        v64 = v_mat.astype(np.float64)
-                        v64 = v64 - (v64 @ u_null) @ u_null.T
-                        projected_v.append(v64.astype(np.float32))
-                    gates["V"] = projected_v
             if not require_dynamic or "U" in gates:
                 out[m] = gates
     return out
@@ -552,11 +622,15 @@ def load_train_rows(
 
 def build_hub(
     rep_rows: dict[str, dict[int, np.ndarray]],
-    qa_calib_taps: dict[str, dict[int, np.ndarray]],
+    qa_calib_taps: dict[str, dict[int, np.ndarray]] | None = None,
     latent_dim: int = N_SLOTS * SLOT_DIM,
     gate_file: Path | None = None,
 ) -> tuple[HubState, np.ndarray]:
-    """Fit a hub on matched persona rows; returns it with the reference family's hub coordinates."""
+    """Fit a hub on matched persona rows; returns it with the reference family's hub coordinates.
+
+    Families listed in `qa_calib_taps` get their null space attached now; others can be
+    attached later with `attach_null_space` before steering them.
+    """
     if not rep_rows:
         raise ValueError("build_hub requires at least one model family")
     ref_key = "qwen36" if "qwen36" in rep_rows else next(iter(rep_rows))
@@ -567,11 +641,8 @@ def build_hub(
     tap_layers = {m: sorted(rep_rows[m]) for m in model_keys}
     hub = HubState(latent_dim=latent_dim, model_keys=model_keys, tap_layers=tap_layers)
     k = min(REP_DIM, n - 1)
-    slots = fit_hub_slots(rep_rows, qa_calib_taps, hub.tap_layers, k)
+    slots = fit_hub_slots(rep_rows, hub.tap_layers, k)
     gates = load_gates(gate_file, slots, k) if gate_file is not None else {}
-    for m, g in gates.items():
-        for spec in slots:
-            spec[m]["D"] = steer_basis(spec[m], g["gain"])
     hub.payload = {
         "mode": f"puregpa{n}_gated_steer",
         "calibration_tier": f"{n}-persona+causal" if gates else f"{n}-persona-closed-form",
@@ -588,6 +659,8 @@ def build_hub(
         ]
     )
     hub.payload["gamut_sigma"] = coords.std(axis=0) + 1e-8
+    for m, qa in (qa_calib_taps or {}).items():
+        attach_null_space(hub, m, qa)
     return hub, coords
 
 

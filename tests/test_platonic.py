@@ -14,6 +14,7 @@ from imprint.platonic import (
     N_SLOTS,
     SLOT_DIM,
     PlatonicSoulEngine,
+    attach_null_space,
     build_hub,
     decode_steering,
     hub_signature,
@@ -83,6 +84,27 @@ def test_build_hub_edge_cases_and_three_models() -> None:
     rep_bad, qa_bad = _synthetic_taps(n_personas=1)
     with pytest.raises(ValueError, match="at least 2"):
         build_hub(rep_bad, qa_bad)
+
+
+def test_null_space_attached_per_model_matches_attaching_all_at_build() -> None:
+    rep, qa = _synthetic_taps(n_personas=8)
+    full, _ = build_hub(rep, qa)
+    lazy, _ = build_hub(rep)
+    z = np.random.default_rng(3).standard_normal(256)
+
+    with pytest.raises(RuntimeError, match="attach_null_space"):
+        decode_steering(lazy, "gemma4", z)
+    with pytest.raises(RuntimeError, match="attach_null_space"):
+        PlatonicSoulEngine(latent_dim=256).attach_target_adapter(_TinyModel(4, 20), "gemma4", lazy)
+    with pytest.raises(KeyError, match="miss layers"):
+        attach_null_space(lazy, "gemma4", {0: qa["gemma4"][0]})
+
+    for m in qa:
+        attach_null_space(lazy, m, qa[m])
+        attach_null_space(lazy, m, qa[m])  # second call is a no-op
+        a, _ = decode_steering(full, m, z)
+        b, _ = decode_steering(lazy, m, z)
+        assert all(np.array_equal(a[li], b[li]) for li in a)
 
 
 def test_target_handle_zero_origin_toggle_off_detach_and_double_attach() -> None:
@@ -159,9 +181,12 @@ def test_load_gates_matrix_and_qa_nullspace_projection(tmp_path: Path) -> None:
 
     loaded = load_gates(valid_path, slots, k, require_dynamic=True)
     assert "gemma4" in loaded and "V" in loaded["gemma4"]
+    # load_gates returns V as stored; attaching the model's null space projects it
+    assert np.array_equal(loaded["gemma4"]["V"][0], data["gemma4_V0"])
+    gated_hub, _ = build_hub(rep, qa, gate_file=valid_path)
     for j in range(N_SLOTS):
-        v_mat = loaded["gemma4"]["V"][j].astype(np.float64)
-        u_null = slots[j]["gemma4"]["U_null"]
+        v_mat = gated_hub.payload["causal"]["gemma4"]["V"][j].astype(np.float64)
+        u_null = gated_hub.payload["slots"][j]["gemma4"]["U_null"]
         assert float(np.max(np.abs(v_mat @ u_null))) < 1e-5
 
     # 3. Signature mismatch is skipped cleanly
