@@ -108,7 +108,7 @@ def test_full_api_workflow(tmp_path: Path) -> None:
         "/api/port", json={"target_model_id": "mlx-community/Qwen3-1.7B-4bit", "steps": 0}
     )
     assert refused.status_code == 409
-    assert "not calibrated" in refused.json()["detail"]
+    assert "cannot be steered" in refused.json()["detail"]
 
     # Cold start saves a 1 KB soul, applies it, and the export carries it
     cs = client.post(
@@ -124,6 +124,12 @@ def test_full_api_workflow(tmp_path: Path) -> None:
     exported = client.get("/api/export/soul").json()["soul"]
     assert exported["bytes"] == 1024 and exported["origin"] == "cold_start"
     assert client.get("/api/status").json()["soul"]["origin"] == "cold_start"
+
+    # A model the hub can't steer keeps the soul but does not apply it
+    client.post("/api/port", json={"target_model_id": "mlx-community/Qwen3.6-35B-A3B-4bit", "steps": 4})
+    on_qwen = client.post("/api/cold-start", json={"messages": ["Short. Direct."]}).json()
+    assert on_qwen["applied_to_model"] is None and "cannot steer" in on_qwen["note"]
+    assert client.get("/api/status").json()["imprint_kind"] == "trained"
 
     # A consolidation makes the trained adapter the active imprint again
     client.post("/api/corrections", json={"prompt": "p", "preferred_response": "Short reply."})

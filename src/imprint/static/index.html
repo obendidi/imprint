@@ -428,7 +428,7 @@
     .btn.sm { padding: 5px 10px; font-size: 12px; }
 
     /* Cards & Tables */
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .card {
       background: var(--bg-card);
@@ -600,7 +600,7 @@
         <span class="pill" id="enginePill">Loading…</span>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
-        <span class="pill accent">System prompt: 5 words (no .md dump)</span>
+        <span class="pill accent" id="sysPill">System line: 5 words (no .md dump)</span>
       </div>
     </header>
 
@@ -924,7 +924,7 @@
         <div class="card">
           <h3>Cold start from 4 messages</h3>
           <p class="muted">
-            Paste up to 4 messages written in the voice you want, separated by a line containing only <code>---</code>.
+            Paste up to 4 messages written in the voice you want, separated by a line containing only <code style="white-space:nowrap;">---</code>.
             Imprint predicts a 1 KB soul with no training and applies it to the loaded model if the hub can steer it
             (Gemma-4, Llama-3.2). The first run also trains the predictor, which takes about 11 seconds.
           </p>
@@ -1155,6 +1155,8 @@
     hubErr.style.display = st.hub_error ? "block" : "none";
     const sysInput = document.getElementById("sysPrompt");
     if (!sysInput.dataset.dirty) sysInput.value = st.profile.system_prompt;
+    const sysWords = st.profile.system_prompt.trim().split(/\s+/).length;
+    document.getElementById("sysPill").textContent = `System line: ${sysWords} words (no .md dump)`;
     document.getElementById("soulLora").textContent = `${(st.lora_bytes_bf16 / 1048576).toFixed(2)} MiB (rank ${st.lora_rank}, last ${st.adapted_layers} layers)`;
     document.getElementById("soulRouter").textContent = `${(st.router_bias_bytes_bf16 / 1024).toFixed(1)} KiB`;
     document.getElementById("chkRouterBias").checked = !!st.router_bias_enabled;
