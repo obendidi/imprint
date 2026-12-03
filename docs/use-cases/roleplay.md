@@ -24,7 +24,7 @@ That works, with known costs:
 | :--- | :--- | :--- |
 | Personality and way of speaking | **Soul**: 1 KB, loaded as weights, not prompt text | <span class="status status--built">Built</span> |
 | Lorebook, backstory, memories | **Fact ledger**: searched each turn, top 3 entries go in the prompt | <span class="status status--built">Built</span> |
-| Example dialogue | Training replies for consolidation, or 4 lines for a cold start | <span class="status status--built">Built</span> / research |
+| Example dialogue | Training replies for consolidation, or 4 lines for a cold start | <span class="status status--built">Built</span> |
 | "She wouldn't say that" | Edit the reply; sleep consolidation folds it into the soul | <span class="status status--built">Built</span> |
 | Switching model or backend | Move the soul to the new model | <span class="status status--measured">Measured</span> on writing personas |
 | Out-of-character questions | Null-space projection and the gate keep factual answers intact | <span class="status status--measured">Measured</span> on general QA |
@@ -41,9 +41,9 @@ This means a character could outlive the model it was written for and move to a 
 
 ### A character from four lines of dialogue
 
-<span class="status status--measured">Measured</span> in the research pipeline.
+<span class="status status--measured">Measured</span>, and in the app on Gemma-4 and Llama-3.2.
 
-The cold-start reader turns 1 to 4 sample messages into a starting soul in about 36 ms on a CPU, with no training. On unseen personas it identified the right one 75% of the time. For a character, those 4 messages could be 4 lines they said in a book draft, a script or a previous session.
+The cold-start reader turns 1 to 4 sample messages into a starting soul in about 35 ms on a CPU, with no training. On unseen personas it identified the right one 75% of the time, and in the app it made held-out replies more likely on Gemma-4 for all 4 test personas. For a character, those 4 messages could be 4 lines they said in a book draft, a script or a previous session.
 
 ### A whole cast for a few kilobytes
 
@@ -51,7 +51,7 @@ The cold-start reader turns 1 to 4 sample messages into a starting soul in about
 
 At 1 KB per character, a cast of 50 is 50 KB. Because each character's voice lives in its own soul instead of sharing one prompt, a narrator could swap souls per line: the innkeeper's soul for the innkeeper, the villain's for the villain. Swapping 256 numbers is far cheaper than rebuilding a prompt.
 
-This needs per-turn soul switching, which the app does not have yet. The research pipeline applies one soul per model handle.
+This needs per-turn soul switching, which the app does not have yet: it holds one active imprint per data folder.
 
 ### Characters that learn from the author or player
 
@@ -89,7 +89,7 @@ Because a soul is a list of numbers, two souls could be blended (a character hal
 
 ## Try it today with the app
 
-The app is built as a personal assistant, so a character works with a few adjustments. This example uses an original character, Mara, a retired cargo pilot who runs a noodle bar: short sentences, dry humor, calls everyone "kid", no exclamation marks.
+The app is built as a personal assistant, so a character takes a few extra steps. This example uses an original character, Mara, a retired cargo pilot who runs a noodle bar: short sentences, dry humor, calls everyone "kid", no exclamation marks.
 
 1. **Start the app with a data folder for this character** (see [Getting started](../getting-started.md) for setup):
 
@@ -121,10 +121,12 @@ The app is built as a personal assistant, so a character works with a few adjust
 5. **Run sleep consolidation** from the *Sleep consolidation* tab of the workbench (or `POST /api/consolidate`). This trains the soul on your examples.
 6. **Chat with A/B compare on.** The left card is the base model, the right one is Mara's soul. Edit any reply that sounds wrong and consolidate again.
 
-Two caveats for this setup:
+Two more things help a character:
 
-- The app's system prompt is fixed to `You are a personal assistant.` The soul has to pull against that framing. A configurable system line would suit characters better and is not built.
-- The app holds one soul at a time. Give each character its own data folder so its soul, facts and corrections stay apart, for example `IMPRINT_DATA_DIR=./data/mara uv run imprint`.
+- **Set the system line** in *Soul & portability* (or `PATCH /api/profile`), for example `You are Mara, a retired cargo pilot who runs a noodle bar.` The default line is `You are a personal assistant.`, which the soul would otherwise have to pull against.
+- **To start without training**, paste 4 of Mara's lines into the cold-start card while Gemma-4 is loaded. The soul applies at once; you can still consolidate later.
+
+The app holds one imprint at a time, so give each character its own data folder: its soul, facts, corrections and system line stay apart.
 
 ## What has not been tested
 
@@ -134,7 +136,7 @@ Be careful with claims beyond the measured results. These are open:
 - **Long sessions.** No test has run 100+ turns to measure voice drift with a soul versus a card.
 - **Group scenes.** Several characters in one conversation have not been tried.
 - **Generated text after a 0-step move.** The 78% identification is measured on how likely the model finds each persona's real replies. On Gemma's generated text after a 0-step move, a per-persona format checklist scored 0.175 out of 1 (8 replies), so the voice shows up only partly in what the model writes.
-- **Greedy decoding loops.** On Gemma-4 at temperature 0, 2 of 8 training personas could get stuck repeating a control token. Use a non-zero temperature or a repetition penalty.
+- **Greedy decoding loops.** With a hub soul on Gemma-4 at temperature 0 (the chat default), some souls make the model repeat a token or a list. This happened for 2 of 8 training personas in the research runs and for 1 of 8 souls in the app check. Whether sampling avoids it is untested.
 - **Safety behavior.** The safety checks measure factual QA. Whether a strong character soul changes the base model's refusals has not been measured.
 
 ## Consent

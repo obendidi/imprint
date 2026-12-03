@@ -52,18 +52,26 @@ The workbench has six tabs:
 2. **Chat & A/B compare.** Click *Try demo prompt*, then *Send*. The left card is the untouched model, the right card is the same model with your soul. Both get the same 5-word system prompt. Chips under the reply show which ledger facts were used.
 3. **Fact ledger.** Add or delete facts. Deleted facts stop appearing in replies on the next message.
 4. **Sleep consolidation.** On any chat reply, click *Edit & teach weights* and write the reply you wanted. The correction joins a queue; *Consolidate into weights* trains it into the soul, with automatic rollback if the result is worse.
-5. **Soul & portability.** Download your profile, facts and corrections as JSON, or move your soul to another model family. Read [Switch models](guides/switch-models.md) first: set *Align steps* above 0.
+5. **Soul & portability.** See your 1 KB soul, switch model families (0 align steps means no training), build a soul from up to 4 messages, edit the system line, and download everything as JSON. See [Switch models](guides/switch-models.md).
 6. **MoE benchmarks.** The measured results from this repo.
 
-## Optional: research pipeline data
+## Calibration data for the hub
 
-The zero-training model switch, the 4-message cold start and the multimodal ledger use calibration data (24.6 MB) that is not stored in git. It is attached to the `v0.2.0-platonic` GitHub release:
+The 0-step model switch, cold start and the research scripts use calibration data (24.6 MB) that is not stored in git. It is attached to the `v0.2.0-platonic` GitHub release:
 
 ```bash
 mkdir -p ~/.cache/imprint/platonic && gh release download v0.2.0-platonic -R obendidi/imprint -p 'platonic-calibration-v0.2.0.tar.gz' -O - | tar -xz -C ~/.cache/imprint/platonic
 ```
 
-To keep it elsewhere, extract it to another folder and set `IMPRINT_PLATONIC_DIR` to that path. Without it, the research code falls back to a smaller 8-persona calibration. See [Run the benchmarks](guides/benchmarks.md).
+To keep it elsewhere, extract it to another folder and set `IMPRINT_PLATONIC_DIR` to that path. Without it, those features return an error that says what is missing; everything else works.
+
+Cold start also needs the SigLIP2 text encoder (1.1 GB):
+
+```bash
+uv run hf download onnx-community/siglip2-so400m-patch16-256-ONNX onnx/text_model_int8.onnx onnx/vision_model_int8.onnx tokenizer.json
+```
+
+The first time a model is steered, Imprint runs 16 short calibration prompts through it and caches the result in the same folder.
 
 ## Where your data lives
 
@@ -72,7 +80,8 @@ Everything stays in the `data/` folder (set by `IMPRINT_DATA_DIR`), which git ig
 | Path | Contents |
 | :--- | :--- |
 | `data/imprint.db` | SQLite: profile, facts, corrections, chat history, consolidation runs |
-| `data/imprints/active_imprint.npz` | The soul and adapter currently loaded on the active model |
-| `data/imprints/soul_portable.npz` | The portable part: the soul plus the generator core, used for model switches |
+| `data/imprints/soul.json` | Your 1 KB hub soul: 256 numbers plus where they came from |
+| `data/imprints/active_imprint.npz` | The trained adapter for the active model |
+| `data/imprints/portal_transfer.npz` | The trained adapter's soul and generator core, used for switches with align steps above 0 |
 
 To start fresh, stop the app and move the `data/` folder away.

@@ -73,6 +73,8 @@ Each run reports four numbers:
 
 The new soul is kept only if `nll_after` is no worse than `nll_before` and `kl_drift` stays under the ceiling. Otherwise the previous soul is restored automatically. Corrections used in a kept run are marked as consumed.
 
+A kept run also refreshes your 1 KB hub soul from the same example replies, if the calibration data is installed. The response's `soul` field shows it, and `soul_error` says why it was skipped. That hub soul is what a [0-step model switch](switch-models.md) carries.
+
 ## Tips
 
 - **Write the replies, not rules about them.** The soul learns only from example replies; descriptions in the wizard are turned into example pairs first.

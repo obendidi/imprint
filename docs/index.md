@@ -28,11 +28,11 @@ All numbers below were measured on an Apple M4 Pro (48 GB) with 4-bit MLX models
 
 - **Your voice without a long prompt.** On `Qwen3.6-35B-A3B`, a soul trained on 36 example replies raised the style score on 8 unseen questions from 0.50 to 0.94, using a 5-word system prompt. A hand-written 155-token profile scored 1.00. General knowledge checks stayed at 6/6.
 - **Survives a model change.** The same soul, kept frozen, raised the style score of `Gemma-4-26B-A4B` (a different model family) from 0.56 to 0.91. Only a thin per-model layer was retrained for this.
-- **No training at all on the new model (research pipeline).** The Platonic Soul Protocol moves souls between 3 model families with 0 training steps on your data. On 4 personas it had never seen, the steered model picked the right persona's real replies 78% of the time (chance is 25%).
-- **A starting soul from 4 messages.** The same pipeline estimates a new person's soul from 4 sample messages in 36 ms on CPU.
+- **No training at all on the new model.** The Platonic hub moves souls between model families with 0 training steps on your data. On 4 personas it had never seen, the steered model picked the right persona's real replies 78% of the time (chance is 25%).
+- **A starting soul from 4 messages.** Cold start estimates a new person's soul from 4 sample messages in about 35 ms on CPU.
 - **Off means off.** With the soul turned off, the model's outputs match the original model exactly (measured drift 0.0).
 
-These results have real limits, covered in [Limits and status](status.md). Two to know up front: the zero-training model switch and the 4-message start run in the research scripts, not yet in the app, and the style score is a simple checklist, not human judgment.
+These results have real limits, covered in [Limits and status](status.md). Two to know up front: the zero-training switch steers Gemma-4 and Llama-3.2 but not Qwen3.6, and the style score is a simple checklist, not human judgment.
 
 ## Where to go next
 

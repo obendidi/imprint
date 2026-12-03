@@ -25,7 +25,7 @@ Metrics:
 
 ## Platonic Soul benchmark
 
-First download the calibration data (see [Getting started](../getting-started.md#optional-research-pipeline-data)), then:
+First download the calibration data (see [Getting started](../getting-started.md#calibration-data-for-the-hub)), then:
 
 ```bash
 uv run python scripts/eval_platonic.py --require-calibrated

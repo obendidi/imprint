@@ -8,7 +8,7 @@
 
 | Method and path | What it does |
 | :--- | :--- |
-| `POST /api/chat` | Answer a message. Body: `message` (required), `compare_ab` (default `true`: returns both base and soul replies), `use_imprint` (default `true`), `use_ledger` (default `true`), `max_tokens` (16–1024, default 220), `temperature` (0–1.5, default 0). |
+| `POST /api/chat` | Answer a message. Body: `message` (required), `compare_ab` (default `true`: returns both base and imprinted replies), `use_imprint` (default `true`), `use_ledger` (default `true`), `max_tokens` (16–1024, default 220), `temperature` (0–1.5, default 0). Returns 409 if the active imprint is a hub soul the loaded model can't use. |
 | `GET /api/messages` | The last 60 messages. |
 | `DELETE /api/messages` | Clear the chat history. |
 
@@ -48,11 +48,12 @@ curl -X POST http://127.0.0.1:8765/api/chat \
 
 | Method and path | What it does |
 | :--- | :--- |
-| `POST /api/port` | Move the soul to another model. Body: `target_model_id`, `steps` (0–80, default 0). Use `steps` above 0; see [Switch models](../guides/switch-models.md). |
+| `POST /api/port` | Switch to another model. Body: `target_model_id`, `steps` (0–80, default 0). `steps: 0` steers the target with the hub soul and no training; above 0 retrains the trained adapter's alignment layer. Returns 409, before unloading anything, if the hub can't serve the switch. See [Switch models](../guides/switch-models.md). |
 | `POST /api/router-bias` | Turn the 4 KiB router bias on or off. Body: `enabled`. |
-| `GET /api/export/soul` | Profile, facts and corrections as JSON, plus engine status. |
-| `POST /api/cold-start` | Compute a 256-number style fingerprint from 1–4 `messages`, with timing. Preview only: it does not steer a model (see [Limits](../status.md)). |
-| `GET /api/status` | Engine mode, loaded model, soul and adapter sizes. |
+| `GET /api/export/soul` | Profile, facts, corrections and the 1 KB hub soul (`soul`, or `null`) as JSON, plus engine status. |
+| `POST /api/cold-start` | Predict a 1 KB hub soul from 1–4 `messages` with no training, save it, and apply it if the loaded model can be steered. The response's `applied_to_model` is `null` otherwise, with the reason in `note`. Returns 409 if the calibration data is missing. |
+| `GET /api/status` | Engine mode, loaded model, active imprint (`imprint_kind`: `trained` or `hub`), hub soul metadata, hub errors, adapter sizes and profile. |
+| `PATCH /api/profile` | Set the system line. Body: `system_prompt` (1–2000 characters). |
 
 ### Benchmarks
 
@@ -77,5 +78,5 @@ Set these in `.env` or the environment.
 | `IMPRINT_LORA_RANK` | `8` | Adapter rank (size of the thin matrices). |
 | `IMPRINT_LATENT_DIM` | `256` | Soul length in numbers. |
 | `IMPRINT_ROUTER_BIAS` | `0` | `1` to enable the router bias at start. |
-| `IMPRINT_PLATONIC_DIR` | unset | Folder with the research calibration data. Unset: `~/.cache/imprint/platonic`. Empty string: use the small built-in fallback. |
+| `IMPRINT_PLATONIC_DIR` | unset | Folder with the hub calibration data. Unset: `~/.cache/imprint/platonic`. Empty string: turn hub features off. |
 | `HF_TOKEN` | unset | Only for gated models; the defaults are ungated. |

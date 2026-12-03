@@ -49,7 +49,7 @@ When you edit a reply, the pair (question, your preferred reply) goes into a cor
 
 A guard limits how far the model may drift from its original behavior (a **KL penalty**, which measures how much the model's word probabilities changed). After training, an **eval gate** checks two things: the model must find your preferred replies at least as likely as before, and the drift must stay under a ceiling. If either check fails, the previous soul is restored.
 
-### Platonic hub (research pipeline)
+### Platonic hub
 
 PorTAL alone still needs a short training run to fit the thin alignment layer on each new model. The Platonic hub removes that step.
 
@@ -64,23 +64,26 @@ Two safety steps protect the model's knowledge:
 
 Measured result: general QA on Gemma-4 stayed at 12/12 with souls applied, and the shift in its answer probabilities was 0.0029 (KL; 0 means no change).
 
-### Cold start from 4 messages (research pipeline)
+The learned gate exists for Gemma-4 and Llama-3.2. Qwen3.6 has none, and steering it lowered persona likelihood in local tests, so souls are read on Qwen3.6 but only steer Gemma-4 and Llama-3.2.
+
+### Cold start from 4 messages
 
 A new person has no training data. The **User-JEPA** predictor reads 1 to 4 messages they wrote and predicts their soul directly, in about 36 ms on CPU with no training. It looks at style features: sentence length, punctuation, bullet use, language, common word pieces, and one pass through the `SigLIP2` text encoder.
 
-## The app path and the research path
+## Two kinds of imprint in the app
 
-The two paths share the same storage and ideas but run different code today.
+The app keeps both kinds of soul and uses whichever your last action produced:
 
-| | App (`uv run imprint`) | Research pipeline (`scripts/eval_platonic.py`) |
+| | Trained adapter | Hub soul |
 | :--- | :--- | :--- |
-| How a soul is made | Trained from your replies with sleep consolidation | Extracted from example replies through the hub, or predicted from 4 messages |
-| Moving to another model | Soul frozen, alignment layer retrained on your stored replies | 0 training steps after one-time calibration |
-| Models | `Qwen3.6-35B-A3B`, `Gemma-4-26B-A4B` (plus listed alternatives) | `Qwen3.6-35B-A3B`, `Gemma-4-26B-A4B`, `Llama-3.2-3B` |
-| Fact ledger | Text facts, keyword search | Text and image facts, keyword plus embedding search |
-| Interface | Web workbench and HTTP API | Python modules and a benchmark script |
+| Made by | Sleep consolidation on your replies | Reading your example replies through the hub, or a cold start from 4 messages |
+| Size | 1 KB soul plus a per-user generator core (about 3.2 MB) | 1 KB |
+| Works on | The model it was trained on; moves to others by retraining the alignment layer | Gemma-4 and Llama-3.2 with no training; can be read on Qwen3.6 too |
+| Measured strength | Style score 0.94 on Qwen3.6 | Persona identified 78% of the time after a 0-step switch (chance 25%), weaker in generated text |
 
-Bringing the hub, the 4-message cold start and the multimodal ledger into the app is the main open piece of work. See [Limits and status](status.md).
+A kept consolidation makes the trained adapter active and also refreshes the hub soul from the same replies. A 0-step switch or a cold start makes the hub soul active.
+
+The image-capable fact ledger still runs only in the research pipeline (`scripts/eval_platonic.py`). See [Limits and status](status.md).
 
 ## Glossary
 
