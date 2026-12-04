@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
-from imprint.sdft import TrainingExample
+
+@dataclass
+class TrainingExample:
+    prompt: str
+    preferred_response: str
+    style_hint: str = ""
+
 
 FOUNDER_VOICE_PROFILE = {
     "display_name": "Founder Executive Voice",
