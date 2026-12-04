@@ -4,16 +4,17 @@
 
 ## Open
 
-1. Make hub-steered generation reliable at temperature 0, or default hub chats to sampling.
-2. Switch souls per message, so one conversation can hold several voices or characters.
-3. Bring the multimodal fact ledger (image facts, embedding search) from the research pipeline into the app.
-4. Add human-rated and long-session (100+ turns) evaluations.
-5. Run souls outside MLX. Done for trained souls in llama.cpp ([guide](guides/llama-cpp.md)). Still open: a vLLM run on a GPU, and hub souls through a PyTorch runtime or llama.cpp control vectors.
-6. Support Qwen4-35B-A3B once an `mlx-lm` release can load it. Its layout matches Qwen3.6 (40 layers, a 512-wide shared expert), so souls attach without code changes; then benchmark it and feature it with Gemma-4.
-7. Research souls for Inkling-2-Mini. It has no shared expert and loops its 24 layers, so the adapter needs a different target, and its MLX support is still an open `mlx-lm` pull request.
+1. Stop trained souls from looping. In the [roleplay benchmark](roleplay-benchmark.md), 30% of replies from character souls looped, and looped replies lost most comparisons. The current training recipe learns from fixed example text and checks drift only on the training lines. Next: train on the model's own replies (on-policy), and let a soul through only if a loop check passes on held-out messages. The roleplay benchmark measures the result.
+2. Make hub-steered generation reliable at temperature 0, or default hub chats to sampling.
+3. Switch souls per message, so one conversation can hold several voices or characters.
+4. Bring the multimodal fact ledger (image facts, embedding search) from the research pipeline into the app.
+5. Add long-session (100+ turns) and human-rated evaluations. The roleplay benchmark checks its judge with two frontier models on a blind sample; no person has rated replies yet.
+6. Run souls outside MLX. Done for trained souls in llama.cpp ([guide](guides/llama-cpp.md)). Still open: a vLLM run on a GPU, and hub souls through a PyTorch runtime or llama.cpp control vectors.
+7. Support Qwen4-35B-A3B once an `mlx-lm` release can load it. Its layout matches Qwen3.6 (40 layers, a 512-wide shared expert), so souls attach without code changes; then benchmark it and feature it with Gemma-4.
+8. Research souls for Inkling-2-Mini. It has no shared expert and loops its 24 layers, so the adapter needs a different target, and its MLX support is still an open `mlx-lm` pull request.
 
 ## Proposed
 
-8. Add an OpenAI-compatible chat endpoint to Imprint itself. For trained souls, llama.cpp's server already offers one.
-9. List Llama-3.2-3B in the model picker; today it is reachable only through the API.
-10. Record the calibration bundle version in the soul file, and add a soul import.
+9. Add an OpenAI-compatible chat endpoint to Imprint itself. For trained souls, llama.cpp's server already offers one.
+10. List Llama-3.2-3B in the model picker; today it is reachable only through the API.
+11. Record the calibration bundle version in the soul file, and add a soul import.

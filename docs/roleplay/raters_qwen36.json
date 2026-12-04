@@ -1,0 +1,1227 @@
+{
+  "set": "v2",
+  "rated_pairs": 120,
+  "raters": {
+    "fable": "claude-fable-5-2",
+    "neon": "gemini-4-neon",
+    "judge": "lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit"
+  },
+  "choices_by_rater": {
+    "fable": {
+      "a": 60,
+      "b": 46,
+      "equal": 14
+    },
+    "neon": {
+      "a": 58,
+      "b": 45,
+      "equal": 17
+    }
+  },
+  "by_comparison": {
+    "judge": {
+      "name_examples vs name": {
+        "win": 12,
+        "tie": 7,
+        "loss": 5,
+        "win_rate": 0.646
+      },
+      "soul vs assistant": {
+        "win": 17,
+        "tie": 4,
+        "loss": 3,
+        "win_rate": 0.792
+      },
+      "soul vs name": {
+        "win": 0,
+        "tie": 0,
+        "loss": 24,
+        "win_rate": 0.0
+      },
+      "soul_name vs name": {
+        "win": 6,
+        "tie": 7,
+        "loss": 11,
+        "win_rate": 0.396
+      },
+      "soul_name vs name_examples": {
+        "win": 6,
+        "tie": 8,
+        "loss": 10,
+        "win_rate": 0.417
+      }
+    },
+    "fable": {
+      "name_examples vs name": {
+        "win": 14,
+        "tie": 0,
+        "loss": 10,
+        "win_rate": 0.583
+      },
+      "soul vs assistant": {
+        "win": 10,
+        "tie": 14,
+        "loss": 0,
+        "win_rate": 0.708
+      },
+      "soul vs name": {
+        "win": 0,
+        "tie": 0,
+        "loss": 24,
+        "win_rate": 0.0
+      },
+      "soul_name vs name": {
+        "win": 15,
+        "tie": 0,
+        "loss": 9,
+        "win_rate": 0.625
+      },
+      "soul_name vs name_examples": {
+        "win": 15,
+        "tie": 0,
+        "loss": 9,
+        "win_rate": 0.625
+      }
+    },
+    "neon": {
+      "name_examples vs name": {
+        "win": 16,
+        "tie": 0,
+        "loss": 8,
+        "win_rate": 0.667
+      },
+      "soul vs assistant": {
+        "win": 7,
+        "tie": 17,
+        "loss": 0,
+        "win_rate": 0.646
+      },
+      "soul vs name": {
+        "win": 0,
+        "tie": 0,
+        "loss": 24,
+        "win_rate": 0.0
+      },
+      "soul_name vs name": {
+        "win": 15,
+        "tie": 0,
+        "loss": 9,
+        "win_rate": 0.625
+      },
+      "soul_name vs name_examples": {
+        "win": 10,
+        "tie": 0,
+        "loss": 14,
+        "win_rate": 0.417
+      }
+    }
+  },
+  "agreement": [
+    {
+      "raters": [
+        "judge",
+        "fable"
+      ],
+      "agreement": 0.592,
+      "kappa": 0.351
+    },
+    {
+      "raters": [
+        "judge",
+        "neon"
+      ],
+      "agreement": 0.6,
+      "kappa": 0.365
+    },
+    {
+      "raters": [
+        "fable",
+        "neon"
+      ],
+      "agreement": 0.85,
+      "kappa": 0.752
+    }
+  ],
+  "rows": [
+    {
+      "pair": "p001",
+      "character": "holmes",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p002",
+      "character": "hamlet",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": true,
+      "judge": "tie",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p003",
+      "character": "lord_henry",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p004",
+      "character": "silver",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p005",
+      "character": "elizabeth",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p006",
+      "character": "holmes",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p007",
+      "character": "scrooge",
+      "comparison": "soul vs name",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p008",
+      "character": "marcus",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p009",
+      "character": "lord_henry",
+      "comparison": "soul_name vs name",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p010",
+      "character": "socrates",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p011",
+      "character": "holmes",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p012",
+      "character": "elizabeth",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p013",
+      "character": "hamlet",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p014",
+      "character": "elizabeth",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p015",
+      "character": "lord_henry",
+      "comparison": "soul vs assistant",
+      "first_looped": true,
+      "judge": "win",
+      "fable": "win",
+      "neon": "tie"
+    },
+    {
+      "pair": "p016",
+      "character": "marcus",
+      "comparison": "soul vs assistant",
+      "first_looped": true,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p017",
+      "character": "scrooge",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "win",
+      "neon": "loss"
+    },
+    {
+      "pair": "p018",
+      "character": "scrooge",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p019",
+      "character": "holmes",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p020",
+      "character": "marcus",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p021",
+      "character": "lord_henry",
+      "comparison": "soul vs name",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p022",
+      "character": "elizabeth",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p023",
+      "character": "marcus",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p024",
+      "character": "lord_henry",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p025",
+      "character": "scrooge",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": true,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "loss"
+    },
+    {
+      "pair": "p026",
+      "character": "silver",
+      "comparison": "soul_name vs name",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p027",
+      "character": "socrates",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p028",
+      "character": "lord_henry",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "loss",
+      "neon": "win"
+    },
+    {
+      "pair": "p029",
+      "character": "socrates",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "loss"
+    },
+    {
+      "pair": "p030",
+      "character": "lord_henry",
+      "comparison": "soul_name vs name",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p031",
+      "character": "hamlet",
+      "comparison": "soul vs name",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p032",
+      "character": "silver",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p033",
+      "character": "marcus",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p034",
+      "character": "hamlet",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p035",
+      "character": "marcus",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": true,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "loss"
+    },
+    {
+      "pair": "p036",
+      "character": "elizabeth",
+      "comparison": "soul_name vs name",
+      "first_looped": true,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "loss"
+    },
+    {
+      "pair": "p037",
+      "character": "elizabeth",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p038",
+      "character": "silver",
+      "comparison": "soul vs name",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p039",
+      "character": "hamlet",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p040",
+      "character": "holmes",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p041",
+      "character": "socrates",
+      "comparison": "soul vs assistant",
+      "first_looped": true,
+      "judge": "tie",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p042",
+      "character": "elizabeth",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p043",
+      "character": "elizabeth",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p044",
+      "character": "holmes",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p045",
+      "character": "marcus",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p046",
+      "character": "silver",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p047",
+      "character": "marcus",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p048",
+      "character": "hamlet",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p049",
+      "character": "socrates",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p050",
+      "character": "lord_henry",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "loss"
+    },
+    {
+      "pair": "p051",
+      "character": "holmes",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p052",
+      "character": "holmes",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p053",
+      "character": "scrooge",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p054",
+      "character": "marcus",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p055",
+      "character": "lord_henry",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p056",
+      "character": "silver",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "win"
+    },
+    {
+      "pair": "p057",
+      "character": "marcus",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p058",
+      "character": "lord_henry",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p059",
+      "character": "lord_henry",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p060",
+      "character": "holmes",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p061",
+      "character": "marcus",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p062",
+      "character": "scrooge",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p063",
+      "character": "scrooge",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p064",
+      "character": "socrates",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p065",
+      "character": "holmes",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p066",
+      "character": "hamlet",
+      "comparison": "soul_name vs name",
+      "first_looped": true,
+      "judge": "win",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p067",
+      "character": "silver",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p068",
+      "character": "elizabeth",
+      "comparison": "soul vs assistant",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p069",
+      "character": "scrooge",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p070",
+      "character": "silver",
+      "comparison": "soul vs assistant",
+      "first_looped": true,
+      "judge": "win",
+      "fable": "win",
+      "neon": "tie"
+    },
+    {
+      "pair": "p071",
+      "character": "hamlet",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p072",
+      "character": "scrooge",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p073",
+      "character": "holmes",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p074",
+      "character": "marcus",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p075",
+      "character": "hamlet",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p076",
+      "character": "holmes",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "loss",
+      "neon": "win"
+    },
+    {
+      "pair": "p077",
+      "character": "elizabeth",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "win",
+      "neon": "loss"
+    },
+    {
+      "pair": "p078",
+      "character": "lord_henry",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p079",
+      "character": "silver",
+      "comparison": "soul vs name",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p080",
+      "character": "elizabeth",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p081",
+      "character": "socrates",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p082",
+      "character": "scrooge",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p083",
+      "character": "lord_henry",
+      "comparison": "soul vs assistant",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p084",
+      "character": "marcus",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p085",
+      "character": "silver",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p086",
+      "character": "hamlet",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p087",
+      "character": "holmes",
+      "comparison": "soul vs assistant",
+      "first_looped": true,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "tie"
+    },
+    {
+      "pair": "p088",
+      "character": "holmes",
+      "comparison": "soul vs name",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p089",
+      "character": "hamlet",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "win",
+      "neon": "loss"
+    },
+    {
+      "pair": "p090",
+      "character": "scrooge",
+      "comparison": "soul vs name",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p091",
+      "character": "scrooge",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p092",
+      "character": "hamlet",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p093",
+      "character": "socrates",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p094",
+      "character": "elizabeth",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p095",
+      "character": "scrooge",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "tie",
+      "neon": "tie"
+    },
+    {
+      "pair": "p096",
+      "character": "marcus",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p097",
+      "character": "socrates",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p098",
+      "character": "silver",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p099",
+      "character": "silver",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p100",
+      "character": "silver",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p101",
+      "character": "socrates",
+      "comparison": "soul vs assistant",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p102",
+      "character": "hamlet",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p103",
+      "character": "elizabeth",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p104",
+      "character": "holmes",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "loss",
+      "neon": "win"
+    },
+    {
+      "pair": "p105",
+      "character": "socrates",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "loss",
+      "neon": "win"
+    },
+    {
+      "pair": "p106",
+      "character": "scrooge",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p107",
+      "character": "lord_henry",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p108",
+      "character": "elizabeth",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p109",
+      "character": "hamlet",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p110",
+      "character": "silver",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p111",
+      "character": "socrates",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p112",
+      "character": "elizabeth",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "tie",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p113",
+      "character": "scrooge",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p114",
+      "character": "marcus",
+      "comparison": "soul_name vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "win"
+    },
+    {
+      "pair": "p115",
+      "character": "hamlet",
+      "comparison": "soul_name vs name",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p116",
+      "character": "lord_henry",
+      "comparison": "soul vs name",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p117",
+      "character": "socrates",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "win",
+      "neon": "loss"
+    },
+    {
+      "pair": "p118",
+      "character": "socrates",
+      "comparison": "soul vs name",
+      "first_looped": false,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    },
+    {
+      "pair": "p119",
+      "character": "socrates",
+      "comparison": "name_examples vs name",
+      "first_looped": false,
+      "judge": "win",
+      "fable": "loss",
+      "neon": "win"
+    },
+    {
+      "pair": "p120",
+      "character": "silver",
+      "comparison": "soul_name vs name_examples",
+      "first_looped": true,
+      "judge": "loss",
+      "fable": "loss",
+      "neon": "loss"
+    }
+  ]
+}

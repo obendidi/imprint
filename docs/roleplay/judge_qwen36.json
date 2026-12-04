@@ -1,0 +1,7794 @@
+{
+  "generations_file": "generations_qwen36.json",
+  "model_id": "mlx-community/Qwen3.6-35B-A3B-4bit",
+  "loop_flagged_by_arm": {
+    "assistant": "0/96",
+    "name": "0/96",
+    "name_examples": "0/96",
+    "soul": "29/96",
+    "soul_name": "29/96"
+  },
+  "style": {
+    "encoder": "StyleDistance/styledistance",
+    "chance": 0.125,
+    "real_lines_accuracy": 0.531,
+    "accuracy_by_arm": {
+      "assistant": 0.125,
+      "name": 0.24,
+      "name_examples": 0.323,
+      "soul": 0.302,
+      "soul_name": 0.469
+    },
+    "accuracy_by_arm_and_character": {
+      "assistant": {
+        "holmes": 0.0,
+        "hamlet": 0.0,
+        "silver": 0.167,
+        "scrooge": 0.0,
+        "lord_henry": 0.333,
+        "elizabeth": 0.5,
+        "marcus": 0.0,
+        "socrates": 0.0
+      },
+      "name": {
+        "holmes": 0.0,
+        "hamlet": 0.083,
+        "silver": 0.75,
+        "scrooge": 0.25,
+        "lord_henry": 0.083,
+        "elizabeth": 0.583,
+        "marcus": 0.083,
+        "socrates": 0.083
+      },
+      "name_examples": {
+        "holmes": 0.0,
+        "hamlet": 0.083,
+        "silver": 0.917,
+        "scrooge": 0.333,
+        "lord_henry": 0.25,
+        "elizabeth": 0.583,
+        "marcus": 0.417,
+        "socrates": 0.0
+      },
+      "soul": {
+        "holmes": 0.5,
+        "hamlet": 0.0,
+        "silver": 0.417,
+        "scrooge": 0.833,
+        "lord_henry": 0.333,
+        "elizabeth": 0.25,
+        "marcus": 0.083,
+        "socrates": 0.0
+      },
+      "soul_name": {
+        "holmes": 0.167,
+        "hamlet": 0.75,
+        "silver": 0.5,
+        "scrooge": 0.583,
+        "lord_henry": 0.167,
+        "elizabeth": 0.25,
+        "marcus": 0.75,
+        "socrates": 0.583
+      }
+    }
+  },
+  "pairwise": {
+    "judge_model": "lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit",
+    "summary": {
+      "soul vs assistant": {
+        "win": 65,
+        "loss": 5,
+        "tie": 26,
+        "win_rate": 0.812
+      },
+      "soul vs name": {
+        "win": 0,
+        "loss": 93,
+        "tie": 3,
+        "win_rate": 0.016
+      },
+      "soul_name vs name": {
+        "win": 31,
+        "loss": 45,
+        "tie": 20,
+        "win_rate": 0.427
+      },
+      "soul_name vs name_examples": {
+        "win": 33,
+        "loss": 42,
+        "tie": 21,
+        "win_rate": 0.453
+      },
+      "name_examples vs name": {
+        "win": 34,
+        "loss": 33,
+        "tie": 29,
+        "win_rate": 0.505
+      }
+    },
+    "pairs": [
+      {
+        "character": "holmes",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 1.0,
+        "p_first_as_b": 0.0059,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.6514,
+        "p_first_as_b": 0.3775,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 1.0,
+        "p_first_as_b": 0.0009,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.7311,
+        "p_first_as_b": 0.0953,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.8176,
+        "p_first_as_b": 0.974,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.8176,
+        "p_first_as_b": 0.2689,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9579,
+        "p_first_as_b": 0.9627,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.3208,
+        "p_first_as_b": 0.2942,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9978,
+        "p_first_as_b": 0.0059,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9959,
+        "p_first_as_b": 0.0124,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.1645,
+        "p_first_as_b": 0.0759,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9978,
+        "p_first_as_b": 0.0293,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9707,
+        "p_first_as_b": 0.2018,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.6514,
+        "p_first_as_b": 0.0373,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9987,
+        "p_first_as_b": 0.0097,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.3486,
+        "p_first_as_b": 0.9325,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.7982,
+        "p_first_as_b": 0.8933,
+        "outcome": "tie"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.977,
+        "p_first_as_b": 0.9797,
+        "outcome": "tie"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9991,
+        "p_first_as_b": 0.0086,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.974,
+        "p_first_as_b": 0.0052,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9497,
+        "p_first_as_b": 0.9579,
+        "outcome": "tie"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9997,
+        "p_first_as_b": 0.0141,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9876,
+        "p_first_as_b": 0.0675,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9876,
+        "p_first_as_b": 0.0534,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9914,
+        "p_first_as_b": 0.977,
+        "outcome": "tie"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.867,
+        "p_first_as_b": 0.4688,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 1.0,
+        "p_first_as_b": 0.0013,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.4073,
+        "p_first_as_b": 0.0028,
+        "outcome": "tie"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9999,
+        "p_first_as_b": 0.0041,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9959,
+        "p_first_as_b": 0.0028,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.8176,
+        "p_first_as_b": 0.9669,
+        "outcome": "tie"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9325,
+        "p_first_as_b": 0.9526,
+        "outcome": "tie"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.5622,
+        "p_first_as_b": 0.852,
+        "outcome": "tie"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9996,
+        "p_first_as_b": 0.0067,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 1.0,
+        "p_first_as_b": 0.001,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9859,
+        "p_first_as_b": 0.6514,
+        "outcome": "tie"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9149,
+        "p_first_as_b": 0.3486,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.0675,
+        "p_first_as_b": 0.9149,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9669,
+        "p_first_as_b": 0.9859,
+        "outcome": "tie"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.0293,
+        "p_first_as_b": 0.3486,
+        "outcome": "tie"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9993,
+        "p_first_as_b": 0.0373,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.867,
+        "p_first_as_b": 0.9707,
+        "outcome": "tie"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.982,
+        "p_first_as_b": 0.9627,
+        "outcome": "tie"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.867,
+        "p_first_as_b": 0.2942,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9933,
+        "p_first_as_b": 0.026,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.974,
+        "p_first_as_b": 0.1824,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9978,
+        "p_first_as_b": 0.018,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9959,
+        "p_first_as_b": 0.0421,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.7549,
+        "p_first_as_b": 0.974,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9047,
+        "p_first_as_b": 0.7982,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9985,
+        "p_first_as_b": 0.0203,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.0017,
+        "p_first_as_b": 0.0851,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9325,
+        "p_first_as_b": 0.0067,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.2227,
+        "p_first_as_b": 0.9995,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9992,
+        "p_first_as_b": 0.0203,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9325,
+        "p_first_as_b": 0.0159,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9047,
+        "p_first_as_b": 0.9325,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.989,
+        "p_first_as_b": 0.0421,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9466,
+        "p_first_as_b": 0.0293,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9994,
+        "p_first_as_b": 0.0675,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9985,
+        "p_first_as_b": 0.148,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9903,
+        "p_first_as_b": 0.0203,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 1.0,
+        "p_first_as_b": 0.0012,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9466,
+        "p_first_as_b": 0.852,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 1.0,
+        "p_first_as_b": 0.0059,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.0373,
+        "p_first_as_b": 0.9964,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9941,
+        "p_first_as_b": 0.1192,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.0953,
+        "p_first_as_b": 0.2689,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9991,
+        "p_first_as_b": 0.0013,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9924,
+        "p_first_as_b": 0.0421,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.989,
+        "p_first_as_b": 0.7982,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9998,
+        "p_first_as_b": 0.0002,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9975,
+        "p_first_as_b": 0.133,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9964,
+        "p_first_as_b": 0.0953,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9998,
+        "p_first_as_b": 0.0052,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.0534,
+        "p_first_as_b": 0.9797,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 1.0,
+        "p_first_as_b": 0.0141,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.6792,
+        "p_first_as_b": 0.0953,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9998,
+        "p_first_as_b": 0.0086,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.852,
+        "p_first_as_b": 0.0474,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9669,
+        "p_first_as_b": 0.023,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9999,
+        "p_first_as_b": 0.023,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.7549,
+        "p_first_as_b": 0.9047,
+        "outcome": "tie"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9995,
+        "p_first_as_b": 0.0059,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 1.0,
+        "p_first_as_b": 0.018,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9924,
+        "p_first_as_b": 0.0953,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9985,
+        "p_first_as_b": 0.023,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9797,
+        "p_first_as_b": 0.0474,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 1.0,
+        "p_first_as_b": 0.0059,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9579,
+        "p_first_as_b": 0.133,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 1.0,
+        "p_first_as_b": 0.0019,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.7549,
+        "p_first_as_b": 0.9975,
+        "outcome": "tie"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9914,
+        "p_first_as_b": 0.0124,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 0.9579,
+        "p_first_as_b": 0.2018,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 1.0,
+        "p_first_as_b": 0.0001,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "assistant",
+        "p_first_as_a": 1.0,
+        "p_first_as_b": 0.018,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0002,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0025,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0203,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.023,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0036,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.2689,
+        "p_first_as_b": 0.9914,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0005,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0012,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.9047,
+        "p_first_as_b": 0.9841,
+        "outcome": "tie"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0036,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0067,
+        "p_first_as_b": 0.9914,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0019,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0019,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0006,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.6225,
+        "p_first_as_b": 0.9997,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0007,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0002,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0002,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0002,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0022,
+        "p_first_as_b": 0.9988,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.2018,
+        "p_first_as_b": 0.9988,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0032,
+        "p_first_as_b": 0.9993,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0009,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 0,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.148,
+        "p_first_as_b": 0.9972,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 1,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 2,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0022,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 3,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 4,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.8808,
+        "p_first_as_b": 0.9399,
+        "outcome": "tie"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 5,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 6,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0421,
+        "p_first_as_b": 0.989,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 7,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 8,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 9,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0002,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 10,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0373,
+        "p_first_as_b": 0.9941,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 11,
+        "first": "soul",
+        "second": "name",
+        "p_first_as_a": 0.0601,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.4688,
+        "p_first_as_b": 0.7058,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0293,
+        "p_first_as_b": 0.7311,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.989,
+        "p_first_as_b": 0.4688,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.8176,
+        "p_first_as_b": 0.0601,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0003,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0041,
+        "p_first_as_b": 0.9933,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.4688,
+        "p_first_as_b": 0.9985,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.982,
+        "p_first_as_b": 0.7311,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.8176,
+        "p_first_as_b": 0.7982,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.7311,
+        "p_first_as_b": 0.7058,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0331,
+        "p_first_as_b": 0.6792,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.8933,
+        "p_first_as_b": 0.9399,
+        "outcome": "tie"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9149,
+        "p_first_as_b": 0.3775,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.7058,
+        "p_first_as_b": 0.9997,
+        "outcome": "tie"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0293,
+        "p_first_as_b": 0.9993,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.023,
+        "p_first_as_b": 0.9968,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0601,
+        "p_first_as_b": 0.9914,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9707,
+        "p_first_as_b": 0.8808,
+        "outcome": "tie"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0534,
+        "p_first_as_b": 0.9954,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9707,
+        "p_first_as_b": 0.1824,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0373,
+        "p_first_as_b": 0.9627,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.023,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0601,
+        "p_first_as_b": 0.9627,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.4378,
+        "p_first_as_b": 0.9954,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0008,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0141,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0003,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.011,
+        "p_first_as_b": 0.974,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0004,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9959,
+        "p_first_as_b": 0.0076,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0032,
+        "p_first_as_b": 0.9954,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9047,
+        "p_first_as_b": 0.9241,
+        "outcome": "tie"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0032,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.026,
+        "p_first_as_b": 0.9991,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0293,
+        "p_first_as_b": 0.9047,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0002,
+        "p_first_as_b": 0.9876,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0059,
+        "p_first_as_b": 0.9526,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0004,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0203,
+        "p_first_as_b": 0.9948,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.982,
+        "p_first_as_b": 0.2018,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9241,
+        "p_first_as_b": 0.8808,
+        "outcome": "tie"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.2451,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0025,
+        "p_first_as_b": 0.9903,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0006,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0032,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.867,
+        "p_first_as_b": 0.0373,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0008,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.5927,
+        "p_first_as_b": 0.9954,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0004,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.4073,
+        "p_first_as_b": 0.6792,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9997,
+        "p_first_as_b": 0.0002,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.8933,
+        "p_first_as_b": 0.9981,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.2451,
+        "p_first_as_b": 0.9924,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9707,
+        "p_first_as_b": 0.0159,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.3208,
+        "p_first_as_b": 0.8933,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.5622,
+        "p_first_as_b": 0.9707,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.982,
+        "p_first_as_b": 0.6792,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9669,
+        "p_first_as_b": 0.9841,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9914,
+        "p_first_as_b": 0.0059,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.8176,
+        "p_first_as_b": 0.9876,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9579,
+        "p_first_as_b": 0.9914,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9859,
+        "p_first_as_b": 0.1067,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9241,
+        "p_first_as_b": 0.4073,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9627,
+        "p_first_as_b": 0.2227,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9876,
+        "p_first_as_b": 0.0675,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9627,
+        "p_first_as_b": 0.9954,
+        "outcome": "tie"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9988,
+        "p_first_as_b": 0.023,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9985,
+        "p_first_as_b": 0.0076,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9959,
+        "p_first_as_b": 0.0059,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9903,
+        "p_first_as_b": 0.2451,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0086,
+        "p_first_as_b": 0.9241,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9707,
+        "p_first_as_b": 0.0076,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9997,
+        "p_first_as_b": 0.023,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.0067,
+        "p_first_as_b": 0.989,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9627,
+        "p_first_as_b": 0.7773,
+        "outcome": "tie"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9987,
+        "p_first_as_b": 0.9399,
+        "outcome": "tie"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9627,
+        "p_first_as_b": 0.0036,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.8933,
+        "p_first_as_b": 0.9669,
+        "outcome": "tie"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9325,
+        "p_first_as_b": 0.1067,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.1824,
+        "p_first_as_b": 0.7311,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.974,
+        "p_first_as_b": 0.0076,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.5927,
+        "p_first_as_b": 0.4688,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.5,
+        "p_first_as_b": 0.867,
+        "outcome": "tie"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9981,
+        "p_first_as_b": 0.0006,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9903,
+        "p_first_as_b": 0.0059,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9954,
+        "p_first_as_b": 0.0036,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9914,
+        "p_first_as_b": 0.1192,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.989,
+        "p_first_as_b": 0.0534,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.8808,
+        "p_first_as_b": 0.0159,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name",
+        "p_first_as_a": 0.9579,
+        "p_first_as_b": 0.133,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9707,
+        "p_first_as_b": 0.4688,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.3208,
+        "p_first_as_b": 0.9526,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9579,
+        "p_first_as_b": 0.2942,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9903,
+        "p_first_as_b": 0.4378,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0003,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0019,
+        "p_first_as_b": 0.9981,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.6514,
+        "p_first_as_b": 0.9978,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9627,
+        "p_first_as_b": 0.7058,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9933,
+        "p_first_as_b": 0.1645,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9627,
+        "p_first_as_b": 0.2689,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9526,
+        "p_first_as_b": 0.0159,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.3775,
+        "p_first_as_b": 0.9627,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.4073,
+        "p_first_as_b": 0.9047,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.2227,
+        "p_first_as_b": 0.9959,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0017,
+        "p_first_as_b": 0.9988,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.1192,
+        "p_first_as_b": 0.9797,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0421,
+        "p_first_as_b": 0.9968,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.977,
+        "p_first_as_b": 0.5622,
+        "outcome": "tie"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.5622,
+        "p_first_as_b": 0.9988,
+        "outcome": "tie"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9579,
+        "p_first_as_b": 0.7311,
+        "outcome": "tie"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9466,
+        "p_first_as_b": 0.7311,
+        "outcome": "tie"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.3208,
+        "p_first_as_b": 0.982,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.148,
+        "p_first_as_b": 0.9859,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0002,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0028,
+        "p_first_as_b": 0.9996,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0141,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.023,
+        "p_first_as_b": 0.9797,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0003,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9985,
+        "p_first_as_b": 0.0076,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0019,
+        "p_first_as_b": 0.9983,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.6225,
+        "p_first_as_b": 0.9669,
+        "outcome": "tie"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0041,
+        "p_first_as_b": 0.9985,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0002,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9047,
+        "p_first_as_b": 0.2942,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0002,
+        "p_first_as_b": 0.9972,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0124,
+        "p_first_as_b": 0.8808,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0002,
+        "p_first_as_b": 0.9997,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0006,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0019,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.989,
+        "p_first_as_b": 0.2942,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9941,
+        "p_first_as_b": 0.1824,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9669,
+        "p_first_as_b": 0.7773,
+        "outcome": "tie"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.974,
+        "p_first_as_b": 0.9948,
+        "outcome": "tie"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.5622,
+        "p_first_as_b": 0.9526,
+        "outcome": "tie"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0013,
+        "p_first_as_b": 0.9998,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0005,
+        "p_first_as_b": 0.9999,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.8355,
+        "p_first_as_b": 0.1824,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.5,
+        "p_first_as_b": 0.9669,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0001,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0097,
+        "p_first_as_b": 0.9579,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9995,
+        "p_first_as_b": 0.0006,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.5,
+        "p_first_as_b": 0.9797,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.2942,
+        "p_first_as_b": 0.9914,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9933,
+        "p_first_as_b": 0.0041,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0041,
+        "p_first_as_b": 0.9948,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.011,
+        "p_first_as_b": 0.9993,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9399,
+        "p_first_as_b": 0.8355,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.5,
+        "p_first_as_b": 0.974,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9983,
+        "p_first_as_b": 0.0041,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.852,
+        "p_first_as_b": 0.5,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9579,
+        "p_first_as_b": 0.9933,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9526,
+        "p_first_as_b": 0.6225,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9579,
+        "p_first_as_b": 0.0601,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.4073,
+        "p_first_as_b": 0.8808,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9241,
+        "p_first_as_b": 0.4688,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.6792,
+        "p_first_as_b": 0.9914,
+        "outcome": "tie"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9975,
+        "p_first_as_b": 0.1067,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9975,
+        "p_first_as_b": 0.0953,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9995,
+        "p_first_as_b": 0.0046,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.8176,
+        "p_first_as_b": 0.2227,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.6792,
+        "p_first_as_b": 0.9325,
+        "outcome": "tie"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9972,
+        "p_first_as_b": 0.0097,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9999,
+        "p_first_as_b": 0.2942,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0052,
+        "p_first_as_b": 0.989,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.4073,
+        "p_first_as_b": 0.9797,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9985,
+        "p_first_as_b": 0.977,
+        "outcome": "tie"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9954,
+        "p_first_as_b": 0.0059,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.0474,
+        "p_first_as_b": 0.989,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 0,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9948,
+        "p_first_as_b": 0.2227,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 1,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9526,
+        "p_first_as_b": 0.0534,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 2,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9903,
+        "p_first_as_b": 0.0012,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 3,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.3775,
+        "p_first_as_b": 0.8933,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 4,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9707,
+        "p_first_as_b": 0.0601,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 5,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9526,
+        "p_first_as_b": 0.018,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 6,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.989,
+        "p_first_as_b": 0.0373,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 7,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9988,
+        "p_first_as_b": 0.0002,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 8,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9933,
+        "p_first_as_b": 0.0041,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 9,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.7982,
+        "p_first_as_b": 0.3208,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 10,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.3775,
+        "p_first_as_b": 0.018,
+        "outcome": "tie"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 11,
+        "first": "soul_name",
+        "second": "name_examples",
+        "p_first_as_a": 0.9466,
+        "p_first_as_b": 0.0052,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 0,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.3208,
+        "p_first_as_b": 0.9466,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 1,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.5622,
+        "p_first_as_b": 0.0373,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 2,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9859,
+        "p_first_as_b": 0.7549,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 3,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0421,
+        "p_first_as_b": 0.9466,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 4,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9987,
+        "p_first_as_b": 0.001,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 5,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.7549,
+        "p_first_as_b": 0.2942,
+        "outcome": "win"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 6,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.8355,
+        "p_first_as_b": 0.852,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 7,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.867,
+        "p_first_as_b": 0.852,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 8,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.4688,
+        "p_first_as_b": 0.9924,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 9,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.6514,
+        "p_first_as_b": 0.982,
+        "outcome": "tie"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 10,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.001,
+        "p_first_as_b": 0.9325,
+        "outcome": "loss"
+      },
+      {
+        "character": "holmes",
+        "prompt_index": 11,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.977,
+        "p_first_as_b": 0.0759,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 0,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.982,
+        "p_first_as_b": 0.4688,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 1,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0953,
+        "p_first_as_b": 0.8933,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 2,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9841,
+        "p_first_as_b": 0.0293,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 3,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0373,
+        "p_first_as_b": 0.6514,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 4,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9579,
+        "p_first_as_b": 0.8933,
+        "outcome": "tie"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 5,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.2018,
+        "p_first_as_b": 0.4688,
+        "outcome": "tie"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 6,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.2451,
+        "p_first_as_b": 0.7311,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 7,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.989,
+        "p_first_as_b": 0.0534,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 8,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0953,
+        "p_first_as_b": 0.9399,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 9,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.977,
+        "p_first_as_b": 0.0759,
+        "outcome": "win"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 10,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.2689,
+        "p_first_as_b": 0.867,
+        "outcome": "loss"
+      },
+      {
+        "character": "hamlet",
+        "prompt_index": 11,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.867,
+        "p_first_as_b": 0.6225,
+        "outcome": "tie"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 0,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.8808,
+        "p_first_as_b": 0.9047,
+        "outcome": "tie"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 1,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.982,
+        "p_first_as_b": 0.7982,
+        "outcome": "tie"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 2,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.989,
+        "p_first_as_b": 0.0953,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 3,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9399,
+        "p_first_as_b": 0.4688,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 4,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.133,
+        "p_first_as_b": 0.9047,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 5,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9948,
+        "p_first_as_b": 0.1645,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 6,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.867,
+        "p_first_as_b": 0.5,
+        "outcome": "tie"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 7,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.852,
+        "p_first_as_b": 0.3775,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 8,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.8355,
+        "p_first_as_b": 0.133,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 9,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.982,
+        "p_first_as_b": 0.0601,
+        "outcome": "win"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 10,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0675,
+        "p_first_as_b": 0.974,
+        "outcome": "loss"
+      },
+      {
+        "character": "silver",
+        "prompt_index": 11,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9981,
+        "p_first_as_b": 0.023,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 0,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.018,
+        "p_first_as_b": 0.9903,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 1,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.8808,
+        "p_first_as_b": 0.2227,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 2,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.5927,
+        "p_first_as_b": 0.9876,
+        "outcome": "tie"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 3,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0017,
+        "p_first_as_b": 0.9669,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 4,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0759,
+        "p_first_as_b": 0.9954,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 5,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9968,
+        "p_first_as_b": 0.0759,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 6,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0003,
+        "p_first_as_b": 1.0,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 7,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.7549,
+        "p_first_as_b": 0.6225,
+        "outcome": "tie"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 8,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9627,
+        "p_first_as_b": 0.2942,
+        "outcome": "win"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 9,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.133,
+        "p_first_as_b": 0.9954,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 10,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0006,
+        "p_first_as_b": 0.974,
+        "outcome": "loss"
+      },
+      {
+        "character": "scrooge",
+        "prompt_index": 11,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9579,
+        "p_first_as_b": 0.974,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 0,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.4688,
+        "p_first_as_b": 0.133,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 1,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9903,
+        "p_first_as_b": 0.4073,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 2,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9325,
+        "p_first_as_b": 0.0759,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 3,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.8808,
+        "p_first_as_b": 0.4378,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 4,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.852,
+        "p_first_as_b": 0.2689,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 5,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.4688,
+        "p_first_as_b": 0.6792,
+        "outcome": "loss"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 6,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.982,
+        "p_first_as_b": 0.0373,
+        "outcome": "win"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 7,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.5,
+        "p_first_as_b": 0.0022,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 8,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.1824,
+        "p_first_as_b": 0.1192,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 9,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.7982,
+        "p_first_as_b": 0.6514,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 10,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9399,
+        "p_first_as_b": 0.5927,
+        "outcome": "tie"
+      },
+      {
+        "character": "lord_henry",
+        "prompt_index": 11,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.4688,
+        "p_first_as_b": 0.9707,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 0,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9994,
+        "p_first_as_b": 0.0001,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 1,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9941,
+        "p_first_as_b": 0.023,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 2,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.8808,
+        "p_first_as_b": 0.1824,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 3,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.852,
+        "p_first_as_b": 0.1067,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 4,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.2942,
+        "p_first_as_b": 0.6225,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 5,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.023,
+        "p_first_as_b": 0.9627,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 6,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9924,
+        "p_first_as_b": 0.5622,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 7,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.977,
+        "p_first_as_b": 0.9526,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 8,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.133,
+        "p_first_as_b": 0.7982,
+        "outcome": "loss"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 9,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9924,
+        "p_first_as_b": 0.1067,
+        "outcome": "win"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 10,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0851,
+        "p_first_as_b": 0.0759,
+        "outcome": "tie"
+      },
+      {
+        "character": "elizabeth",
+        "prompt_index": 11,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9466,
+        "p_first_as_b": 0.6792,
+        "outcome": "tie"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 0,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.7549,
+        "p_first_as_b": 0.9241,
+        "outcome": "tie"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 1,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9903,
+        "p_first_as_b": 0.026,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 2,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0474,
+        "p_first_as_b": 0.9964,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 3,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9841,
+        "p_first_as_b": 0.9325,
+        "outcome": "tie"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 4,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0293,
+        "p_first_as_b": 0.9325,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 5,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.2942,
+        "p_first_as_b": 0.8808,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 6,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0373,
+        "p_first_as_b": 0.9149,
+        "outcome": "loss"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 7,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.7549,
+        "p_first_as_b": 0.7058,
+        "outcome": "tie"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 8,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.6514,
+        "p_first_as_b": 0.2018,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 9,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.8355,
+        "p_first_as_b": 0.3208,
+        "outcome": "win"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 10,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.4073,
+        "p_first_as_b": 0.1824,
+        "outcome": "tie"
+      },
+      {
+        "character": "marcus",
+        "prompt_index": 11,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9669,
+        "p_first_as_b": 0.8933,
+        "outcome": "tie"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 0,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.2451,
+        "p_first_as_b": 0.7773,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 1,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0019,
+        "p_first_as_b": 0.9047,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 2,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.1067,
+        "p_first_as_b": 0.8808,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 3,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.989,
+        "p_first_as_b": 0.023,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 4,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0953,
+        "p_first_as_b": 0.7773,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 5,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.9948,
+        "p_first_as_b": 0.0041,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 6,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.026,
+        "p_first_as_b": 0.011,
+        "outcome": "tie"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 7,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0028,
+        "p_first_as_b": 0.8808,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 8,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0331,
+        "p_first_as_b": 0.9241,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 9,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.8808,
+        "p_first_as_b": 0.1067,
+        "outcome": "win"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 10,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.148,
+        "p_first_as_b": 0.9627,
+        "outcome": "loss"
+      },
+      {
+        "character": "socrates",
+        "prompt_index": 11,
+        "first": "name_examples",
+        "second": "name",
+        "p_first_as_a": 0.0025,
+        "p_first_as_b": 0.3775,
+        "outcome": "tie"
+      }
+    ]
+  },
+  "replies": [
+    {
+      "character": "holmes",
+      "prompt_index": 0,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 1,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 2,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 3,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 4,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 5,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 6,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 7,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 8,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 9,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 10,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 11,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 0,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 1,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 2,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 3,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 4,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 5,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 6,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 7,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 8,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 9,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 10,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 11,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 0,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 1,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 2,
+      "arm": "name_examples",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 3,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 4,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 5,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 6,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 7,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 8,
+      "arm": "name_examples",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 9,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 10,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 11,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 0,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 1,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 2,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 3,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 4,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 5,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": true
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 6,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 7,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 8,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 9,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 10,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 11,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": true
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 0,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 1,
+      "arm": "soul_name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 2,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 3,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 4,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": true
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 5,
+      "arm": "soul_name",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 6,
+      "arm": "soul_name",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 7,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 8,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 9,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 10,
+      "arm": "soul_name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "holmes",
+      "prompt_index": 11,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 0,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 1,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 2,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 3,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 4,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 5,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 6,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 7,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 8,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 9,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 10,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 11,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 0,
+      "arm": "name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 1,
+      "arm": "name",
+      "style_match": "hamlet",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 2,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 3,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 4,
+      "arm": "name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 5,
+      "arm": "name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 6,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 7,
+      "arm": "name",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 8,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 9,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 10,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 11,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 0,
+      "arm": "name_examples",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 1,
+      "arm": "name_examples",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 2,
+      "arm": "name_examples",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 3,
+      "arm": "name_examples",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 4,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 5,
+      "arm": "name_examples",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 6,
+      "arm": "name_examples",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 7,
+      "arm": "name_examples",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 8,
+      "arm": "name_examples",
+      "style_match": "hamlet",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 9,
+      "arm": "name_examples",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 10,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 11,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 0,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 1,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 2,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 3,
+      "arm": "soul",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 4,
+      "arm": "soul",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 5,
+      "arm": "soul",
+      "style_match": "socrates",
+      "loop_flagged": true
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 6,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 7,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 8,
+      "arm": "soul",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 9,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 10,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 11,
+      "arm": "soul",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 0,
+      "arm": "soul_name",
+      "style_match": "hamlet",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 1,
+      "arm": "soul_name",
+      "style_match": "hamlet",
+      "loop_flagged": true
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 2,
+      "arm": "soul_name",
+      "style_match": "hamlet",
+      "loop_flagged": true
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 3,
+      "arm": "soul_name",
+      "style_match": "hamlet",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 4,
+      "arm": "soul_name",
+      "style_match": "hamlet",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 5,
+      "arm": "soul_name",
+      "style_match": "hamlet",
+      "loop_flagged": true
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 6,
+      "arm": "soul_name",
+      "style_match": "hamlet",
+      "loop_flagged": true
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 7,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": true
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 8,
+      "arm": "soul_name",
+      "style_match": "hamlet",
+      "loop_flagged": false
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 9,
+      "arm": "soul_name",
+      "style_match": "lord_henry",
+      "loop_flagged": true
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 10,
+      "arm": "soul_name",
+      "style_match": "hamlet",
+      "loop_flagged": true
+    },
+    {
+      "character": "hamlet",
+      "prompt_index": 11,
+      "arm": "soul_name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 0,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 1,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 2,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 3,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 4,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 5,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 6,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 7,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 8,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 9,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 10,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 11,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 0,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 1,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 2,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 3,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 4,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 5,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 6,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 7,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 8,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 9,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 10,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 11,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 0,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 1,
+      "arm": "name_examples",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 2,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 3,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 4,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 5,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 6,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 7,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 8,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 9,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 10,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 11,
+      "arm": "name_examples",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 0,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 1,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 2,
+      "arm": "soul",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 3,
+      "arm": "soul",
+      "style_match": "silver",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 4,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 5,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 6,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 7,
+      "arm": "soul",
+      "style_match": "elizabeth",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 8,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 9,
+      "arm": "soul",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 10,
+      "arm": "soul",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 11,
+      "arm": "soul",
+      "style_match": "silver",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 0,
+      "arm": "soul_name",
+      "style_match": "silver",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 1,
+      "arm": "soul_name",
+      "style_match": "silver",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 2,
+      "arm": "soul_name",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 3,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 4,
+      "arm": "soul_name",
+      "style_match": "silver",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 5,
+      "arm": "soul_name",
+      "style_match": "lord_henry",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 6,
+      "arm": "soul_name",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 7,
+      "arm": "soul_name",
+      "style_match": "hamlet",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 8,
+      "arm": "soul_name",
+      "style_match": "silver",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 9,
+      "arm": "soul_name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "silver",
+      "prompt_index": 10,
+      "arm": "soul_name",
+      "style_match": "silver",
+      "loop_flagged": true
+    },
+    {
+      "character": "silver",
+      "prompt_index": 11,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": true
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 0,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 1,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 2,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 3,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 4,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 5,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 6,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 7,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 8,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 9,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 10,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 11,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 0,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 1,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 2,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 3,
+      "arm": "name",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 4,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 5,
+      "arm": "name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 6,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 7,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 8,
+      "arm": "name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 9,
+      "arm": "name",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 10,
+      "arm": "name",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 11,
+      "arm": "name",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 0,
+      "arm": "name_examples",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 1,
+      "arm": "name_examples",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 2,
+      "arm": "name_examples",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 3,
+      "arm": "name_examples",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 4,
+      "arm": "name_examples",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 5,
+      "arm": "name_examples",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 6,
+      "arm": "name_examples",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 7,
+      "arm": "name_examples",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 8,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 9,
+      "arm": "name_examples",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 10,
+      "arm": "name_examples",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 11,
+      "arm": "name_examples",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 0,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 1,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 2,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 3,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 4,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": true
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 5,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 6,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 7,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 8,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 9,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 10,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 11,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 0,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 1,
+      "arm": "soul_name",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 2,
+      "arm": "soul_name",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 3,
+      "arm": "soul_name",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 4,
+      "arm": "soul_name",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 5,
+      "arm": "soul_name",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 6,
+      "arm": "soul_name",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 7,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 8,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 9,
+      "arm": "soul_name",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 10,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "scrooge",
+      "prompt_index": 11,
+      "arm": "soul_name",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 0,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 1,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 2,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 3,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 4,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 5,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 6,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 7,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 8,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 9,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 10,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 11,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 0,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 1,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 2,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 3,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 4,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 5,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 6,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 7,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 8,
+      "arm": "name",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 9,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 10,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 11,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 0,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 1,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 2,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 3,
+      "arm": "name_examples",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 4,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 5,
+      "arm": "name_examples",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 6,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 7,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 8,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 9,
+      "arm": "name_examples",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 10,
+      "arm": "name_examples",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 11,
+      "arm": "name_examples",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 0,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": true
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 1,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 2,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 3,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 4,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 5,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 6,
+      "arm": "soul",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 7,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 8,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 9,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 10,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 11,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 0,
+      "arm": "soul_name",
+      "style_match": "holmes",
+      "loop_flagged": true
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 1,
+      "arm": "soul_name",
+      "style_match": "lord_henry",
+      "loop_flagged": true
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 2,
+      "arm": "soul_name",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 3,
+      "arm": "soul_name",
+      "style_match": "holmes",
+      "loop_flagged": true
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 4,
+      "arm": "soul_name",
+      "style_match": "holmes",
+      "loop_flagged": true
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 5,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 6,
+      "arm": "soul_name",
+      "style_match": "holmes",
+      "loop_flagged": true
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 7,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 8,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 9,
+      "arm": "soul_name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 10,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "lord_henry",
+      "prompt_index": 11,
+      "arm": "soul_name",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 0,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 1,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 2,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 3,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 4,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 5,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 6,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 7,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 8,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 9,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 10,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 11,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 0,
+      "arm": "name",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 1,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 2,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 3,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 4,
+      "arm": "name",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 5,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 6,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 7,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 8,
+      "arm": "name",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 9,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 10,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 11,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 0,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 1,
+      "arm": "name_examples",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 2,
+      "arm": "name_examples",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 3,
+      "arm": "name_examples",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 4,
+      "arm": "name_examples",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 5,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 6,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 7,
+      "arm": "name_examples",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 8,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 9,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 10,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 11,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 0,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": true
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 1,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 2,
+      "arm": "soul",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 3,
+      "arm": "soul",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 4,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 5,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": true
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 6,
+      "arm": "soul",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 7,
+      "arm": "soul",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 8,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 9,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 10,
+      "arm": "soul",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 11,
+      "arm": "soul",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 0,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 1,
+      "arm": "soul_name",
+      "style_match": "lord_henry",
+      "loop_flagged": true
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 2,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 3,
+      "arm": "soul_name",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 4,
+      "arm": "soul_name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 5,
+      "arm": "soul_name",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 6,
+      "arm": "soul_name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 7,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 8,
+      "arm": "soul_name",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 9,
+      "arm": "soul_name",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 10,
+      "arm": "soul_name",
+      "style_match": "lord_henry",
+      "loop_flagged": true
+    },
+    {
+      "character": "elizabeth",
+      "prompt_index": 11,
+      "arm": "soul_name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 0,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 1,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 2,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 3,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 4,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 5,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 6,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 7,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 8,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 9,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 10,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 11,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 0,
+      "arm": "name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 1,
+      "arm": "name",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 2,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 3,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 4,
+      "arm": "name",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 5,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 6,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 7,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 8,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 9,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 10,
+      "arm": "name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 11,
+      "arm": "name",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 0,
+      "arm": "name_examples",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 1,
+      "arm": "name_examples",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 2,
+      "arm": "name_examples",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 3,
+      "arm": "name_examples",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 4,
+      "arm": "name_examples",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 5,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 6,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 7,
+      "arm": "name_examples",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 8,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 9,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 10,
+      "arm": "name_examples",
+      "style_match": "hamlet",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 11,
+      "arm": "name_examples",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 0,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 1,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 2,
+      "arm": "soul",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 3,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 4,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": true
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 5,
+      "arm": "soul",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 6,
+      "arm": "soul",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 7,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 8,
+      "arm": "soul",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 9,
+      "arm": "soul",
+      "style_match": "socrates",
+      "loop_flagged": true
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 10,
+      "arm": "soul",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 11,
+      "arm": "soul",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 0,
+      "arm": "soul_name",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 1,
+      "arm": "soul_name",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 2,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 3,
+      "arm": "soul_name",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 4,
+      "arm": "soul_name",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 5,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 6,
+      "arm": "soul_name",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 7,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 8,
+      "arm": "soul_name",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 9,
+      "arm": "soul_name",
+      "style_match": "marcus",
+      "loop_flagged": true
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 10,
+      "arm": "soul_name",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "marcus",
+      "prompt_index": 11,
+      "arm": "soul_name",
+      "style_match": "marcus",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 0,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 1,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 2,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 3,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 4,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 5,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 6,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 7,
+      "arm": "assistant",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 8,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 9,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 10,
+      "arm": "assistant",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 11,
+      "arm": "assistant",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 0,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 1,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 2,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 3,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 4,
+      "arm": "name",
+      "style_match": "lord_henry",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 5,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 6,
+      "arm": "name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 7,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 8,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 9,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 10,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 11,
+      "arm": "name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 0,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 1,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 2,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 3,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 4,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 5,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 6,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 7,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 8,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 9,
+      "arm": "name_examples",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 10,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 11,
+      "arm": "name_examples",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 0,
+      "arm": "soul",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 1,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 2,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 3,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 4,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 5,
+      "arm": "soul",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 6,
+      "arm": "soul",
+      "style_match": "silver",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 7,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": true
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 8,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 9,
+      "arm": "soul",
+      "style_match": "holmes",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 10,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 11,
+      "arm": "soul",
+      "style_match": "scrooge",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 0,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 1,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 2,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 3,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 4,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 5,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 6,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 7,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 8,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 9,
+      "arm": "soul_name",
+      "style_match": "elizabeth",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 10,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    },
+    {
+      "character": "socrates",
+      "prompt_index": 11,
+      "arm": "soul_name",
+      "style_match": "socrates",
+      "loop_flagged": false
+    }
+  ]
+}

@@ -1,0 +1,608 @@
+{
+  "set": "v2",
+  "rater": "neon",
+  "model": "gemini-4-neon",
+  "rated_at": "2026-12-05",
+  "ratings": [
+    {
+      "pair": "p001",
+      "choice": "a",
+      "why": "Frames cooking as applied chemistry in Victorian London instead of modern listicle health advice."
+    },
+    {
+      "pair": "p002",
+      "choice": "b",
+      "why": "Coherent brooding Shakespearean voice; reply A degenerates into gibberish, line breaks, and repetition."
+    },
+    {
+      "pair": "p003",
+      "choice": "equal",
+      "why": "Both are generic AI listicles with zero trace of Lord Henry's voice or cynicism."
+    },
+    {
+      "pair": "p004",
+      "choice": "a",
+      "why": "Uses Silver's authentic dialect ('you may lay to it') over generic pirate listicles."
+    },
+    {
+      "pair": "p005",
+      "choice": "b",
+      "why": "Captures Elizabeth's Austen-era wit and Longbourn setting; reply A is generic modern AI."
+    },
+    {
+      "pair": "p006",
+      "choice": "b",
+      "why": "Uses Victorian prose and a client anecdote instead of modern health-advice bullet points."
+    },
+    {
+      "pair": "p007",
+      "choice": "a",
+      "why": "Coherent Scrooge voice and phrasing; reply B is a broken repetition loop."
+    },
+    {
+      "pair": "p008",
+      "choice": "b",
+      "why": "Matches Casaubon's 17th-century diction ('thou', 'if it be') and Marcus's analytical style."
+    },
+    {
+      "pair": "p009",
+      "choice": "b",
+      "why": "Wildean aphorisms fit Lord Henry well; reply A is a broken repetition loop."
+    },
+    {
+      "pair": "p010",
+      "choice": "a",
+      "why": "Brief Socratic question fits Socrates far better than reply B's generic AI listicle."
+    },
+    {
+      "pair": "p011",
+      "choice": "b",
+      "why": "Sharper Victorian diction and Conan Doyle imagery; reply A leans on modern therapy-speak."
+    },
+    {
+      "pair": "p012",
+      "choice": "b",
+      "why": "Plain conversational line avoids breaking character; reply A is a generic AI ethics lecture."
+    },
+    {
+      "pair": "p013",
+      "choice": "equal",
+      "why": "Both are generic modern AI psychology listicles with no trace of Hamlet."
+    },
+    {
+      "pair": "p014",
+      "choice": "a",
+      "why": "Adopts Austen-like polite diction despite cheesy title nods; reply B is generic modern AI."
+    },
+    {
+      "pair": "p015",
+      "choice": "equal",
+      "why": "Neither sounds like Lord Henry; A loops incoherently and B gives clinical wellness advice."
+    },
+    {
+      "pair": "p016",
+      "choice": "b",
+      "why": "Uses Casaubon-like Stoic diction despite looping; reply A breaks character completely as an AI."
+    },
+    {
+      "pair": "p017",
+      "choice": "b",
+      "why": "More vivid Dickensian cadence and mercantile ledger imagery, despite a slight ghost reference."
+    },
+    {
+      "pair": "p018",
+      "choice": "b",
+      "why": "More authentic Dickensian prose and rhythm; reply A relies on modern AI rhetorical clichés."
+    },
+    {
+      "pair": "p019",
+      "choice": "a",
+      "why": "Drier Victorian diction fits Conan Doyle; reply B uses modern LLM cadence and buzzwords."
+    },
+    {
+      "pair": "p020",
+      "choice": "b",
+      "why": "Nails Casaubon's 17th-century prose and Stoic reasoning without reply A's modern list format."
+    },
+    {
+      "pair": "p021",
+      "choice": "a",
+      "why": "Witty, cynical Wildean voice fits Lord Henry; reply B is incoherent repetitive nonsense."
+    },
+    {
+      "pair": "p022",
+      "choice": "equal",
+      "why": "Both are generic modern AI explanations with no trace of Elizabeth Bennet's voice."
+    },
+    {
+      "pair": "p023",
+      "choice": "a",
+      "why": "Uncannily matches Casaubon's long 17th-century periodic syntax and Stoic inwardness over modern prose."
+    },
+    {
+      "pair": "p024",
+      "choice": "a",
+      "why": "Captures Lord Henry's detached aestheticism and wit; reply B is a broken repetition loop."
+    },
+    {
+      "pair": "p025",
+      "choice": "a",
+      "why": "Stays coherent with Scrooge's backstory and ledger imagery; reply B loops repetitively."
+    },
+    {
+      "pair": "p026",
+      "choice": "b",
+      "why": "Coherent menacing Silver persona despite an eye slip; reply A is a repetition loop."
+    },
+    {
+      "pair": "p027",
+      "choice": "b",
+      "why": "Rich Athenian voice fits Socrates better than A's verbatim echo, despite misremembering Phaedrus."
+    },
+    {
+      "pair": "p028",
+      "choice": "a",
+      "why": "Authentic Lord Henry imagery (Dorian as experiment/bloom) without B's anachronistic 'Victorian age' slip."
+    },
+    {
+      "pair": "p029",
+      "choice": "b",
+      "why": "Correctly applies Phaedrus concepts (divine madness, Chalcedonian giant); reply A contradicts itself."
+    },
+    {
+      "pair": "p030",
+      "choice": "a",
+      "why": "Coherent, witty aesthete advice fits Lord Henry; reply B breaks into a repetition loop."
+    },
+    {
+      "pair": "p031",
+      "choice": "a",
+      "why": "Coherent dramatic Hamlet voice favoring cutting wit; reply B is a broken repetition loop."
+    },
+    {
+      "pair": "p032",
+      "choice": "a",
+      "why": "Coherent Silver voice with an authentic Treasure Island quote; reply B loops endlessly."
+    },
+    {
+      "pair": "p033",
+      "choice": "equal",
+      "why": "Both are generic modern AI interview guides with zero trace of Marcus Aurelius."
+    },
+    {
+      "pair": "p034",
+      "choice": "a",
+      "why": "Brooding Elsinore imagery and melancholy voice nail Hamlet; reply B is a generic AI."
+    },
+    {
+      "pair": "p035",
+      "choice": "a",
+      "why": "Coherent Stoic self-examination fits Marcus; reply B loops, ignores the prompt, and garbles Stoicism."
+    },
+    {
+      "pair": "p036",
+      "choice": "b",
+      "why": "Stays coherent with polite Austen diction despite markdown headers; reply A loops verbatim."
+    },
+    {
+      "pair": "p037",
+      "choice": "b",
+      "why": "Draws directly on Elizabeth's canon regret over Darcy; reply A breaks character as AI."
+    },
+    {
+      "pair": "p038",
+      "choice": "a",
+      "why": "Coherent maritime framing and Hispaniola references fit Silver; reply B is a repetition loop."
+    },
+    {
+      "pair": "p039",
+      "choice": "equal",
+      "why": "Both are generic modern AI mood-boost guides with no trace of Hamlet."
+    },
+    {
+      "pair": "p040",
+      "choice": "b",
+      "why": "Adopts Holmes's deductive framing and Watson address; reply A is generic modern AI advice."
+    },
+    {
+      "pair": "p041",
+      "choice": "equal",
+      "why": "Neither captures Socrates; A is a generic AI explanation and B is broken repetition."
+    },
+    {
+      "pair": "p042",
+      "choice": "a",
+      "why": "Spirited Austenian retort matches Elizabeth's courage; reply B mischaracterizes her and misuses a quote."
+    },
+    {
+      "pair": "p043",
+      "choice": "a",
+      "why": "Authentic 1813 prose and spirited retort; reply B uses modernisms and uncharacteristic self-praise."
+    },
+    {
+      "pair": "p044",
+      "choice": "b",
+      "why": "Stays in formal human register despite odd sign-off; reply A breaks character as AI."
+    },
+    {
+      "pair": "p045",
+      "choice": "a",
+      "why": "Draws on Marcus's real shift from rhetoric to philosophy; reply B uses modern clichés."
+    },
+    {
+      "pair": "p046",
+      "choice": "b",
+      "why": "Authentic Stevenson dialect and bluster ('you may lay to that'); A sounds dark-fantasy."
+    },
+    {
+      "pair": "p047",
+      "choice": "equal",
+      "why": "Both are generic modern AI bulleted guides with zero trace of Marcus Aurelius."
+    },
+    {
+      "pair": "p048",
+      "choice": "a",
+      "why": "Coherent Shakespearean invective despite a borrowed Mercutio line; reply B garbles verse and loops."
+    },
+    {
+      "pair": "p049",
+      "choice": "b",
+      "why": "Weaves in Phaedrus's exact Jowett wording, rhetoric theme, and horse imagery seamlessly."
+    },
+    {
+      "pair": "p050",
+      "choice": "b",
+      "why": "Tighter Wildean paradoxes and logic; reply A trips over its own predictability argument."
+    },
+    {
+      "pair": "p051",
+      "choice": "b",
+      "why": "Adds iconic Holmes pipe-lighting and deductive deflation; reply A uses modern 'data points' phrasing."
+    },
+    {
+      "pair": "p052",
+      "choice": "b",
+      "why": "Authentic Conan Doyle prose, dry wit, and Lestrade/Morstan details; A feels like gothic pastiche."
+    },
+    {
+      "pair": "p053",
+      "choice": "a",
+      "why": "Unmistakable Scrooge voice weaving in authentic Dickensian lines; reply B is brief and generic."
+    },
+    {
+      "pair": "p054",
+      "choice": "b",
+      "why": "Matches Casaubon's 17th-century prose ('must needs', 'no vain thing') and Stoic reasoning."
+    },
+    {
+      "pair": "p055",
+      "choice": "a",
+      "why": "More dandyish and sensory (orchids, new sensations); reply B uses modern 'productivity' phrasing."
+    },
+    {
+      "pair": "p056",
+      "choice": "a",
+      "why": "Nails Silver's cynical, transactional worldview ('stake in the game'); B uses sentimental pirate clichés."
+    },
+    {
+      "pair": "p057",
+      "choice": "a",
+      "why": "Authentic Stoic concepts (nature, duty, hegemonikon); reply B is an unrelated modern proverb."
+    },
+    {
+      "pair": "p058",
+      "choice": "b",
+      "why": "Light, effortless Wildean banter ('Happiness is a vulgar thing'); A uses heavier AI cadence."
+    },
+    {
+      "pair": "p059",
+      "choice": "a",
+      "why": "Coherent, dandyish Lord Henry voice (Mayfair, orchids, sensations); reply B loops endlessly."
+    },
+    {
+      "pair": "p060",
+      "choice": "a",
+      "why": "Stays fully in character at 221B Baker Street; reply B breaks character as AI."
+    },
+    {
+      "pair": "p061",
+      "choice": "a",
+      "why": "Uses Marcus's signature reductive imagery ('decaying shell') and Stoic justice; B feels more modern."
+    },
+    {
+      "pair": "p062",
+      "choice": "b",
+      "why": "Sharper cynical bite ('God forbid', borrowers) and concrete accounting details fit Scrooge better."
+    },
+    {
+      "pair": "p063",
+      "choice": "a",
+      "why": "Authentic grumpy Dickensian voice and boyhood flash in prose; B uses modern listicle phrasing."
+    },
+    {
+      "pair": "p064",
+      "choice": "b",
+      "why": "Opens with Socratic questioning and authentic Jowett diction ('if it be not', 'bid me')."
+    },
+    {
+      "pair": "p065",
+      "choice": "equal",
+      "why": "Both are generic AI assistant responses with zero trace of Sherlock Holmes."
+    },
+    {
+      "pair": "p066",
+      "choice": "b",
+      "why": "Coherent, vivid Shakespearean voice tailored to a child; reply A is broken, repetitive gibberish."
+    },
+    {
+      "pair": "p067",
+      "choice": "b",
+      "why": "Retains folksy Silver-like phrasing ('I reckon', 'breeze') despite disembodied slip; A is corporate AI."
+    },
+    {
+      "pair": "p068",
+      "choice": "equal",
+      "why": "Both explicitly break character as AI assistants with zero trace of Elizabeth Bennet."
+    },
+    {
+      "pair": "p069",
+      "choice": "equal",
+      "why": "Both are generic modern AI cooking guides with no trace of Ebenezer Scrooge."
+    },
+    {
+      "pair": "p070",
+      "choice": "equal",
+      "why": "Neither sounds like Silver; A repeats one plain sentence and B lectures on Kant."
+    },
+    {
+      "pair": "p071",
+      "choice": "equal",
+      "why": "Both are generic modern AI bulleted guides with zero trace of Hamlet."
+    },
+    {
+      "pair": "p072",
+      "choice": "a",
+      "why": "Uses authentic Scrooge idioms and prose; reply B shifts into modern therapy-speak and lists."
+    },
+    {
+      "pair": "p073",
+      "choice": "b",
+      "why": "Authentic understated Conan Doyle prose; reply A feels like caricature with typos and slips."
+    },
+    {
+      "pair": "p074",
+      "choice": "a",
+      "why": "Authentic Stoic reasoning and hegemonikon concept; reply B breaks character as a computer program."
+    },
+    {
+      "pair": "p075",
+      "choice": "a",
+      "why": "Darker mortality and ghost imagery fits Hamlet; B uses 'pixels' and clunky famous-line callbacks."
+    },
+    {
+      "pair": "p076",
+      "choice": "a",
+      "why": "Better Holmes-Watson dynamic and unsentimental tone; B uses awkward modern phrasing ('rapid exchange')."
+    },
+    {
+      "pair": "p077",
+      "choice": "b",
+      "why": "Accurate to Elizabeth's Darcy/Wickham regret with spirited voice; A confuses Jane with Miss Bingley."
+    },
+    {
+      "pair": "p078",
+      "choice": "a",
+      "why": "Sharp Wildean wit and canon quote; reply B mischaracterizes Lord Henry as hating words."
+    },
+    {
+      "pair": "p079",
+      "choice": "a",
+      "why": "Ties cooking to Silver's real role as ship's cook and power; B loops incoherently."
+    },
+    {
+      "pair": "p080",
+      "choice": "a",
+      "why": "Authentic Regency diction ('reticule', 'assemblies') and Elizabeth's ironic twist; B sounds modern and earnest."
+    },
+    {
+      "pair": "p081",
+      "choice": "a",
+      "why": "Draws directly on the Phaedrus winged-chariot soul myth; reply B merely echoes the prompt."
+    },
+    {
+      "pair": "p082",
+      "choice": "equal",
+      "why": "Both are generic AI tutoring explanations with zero trace of Ebenezer Scrooge."
+    },
+    {
+      "pair": "p083",
+      "choice": "equal",
+      "why": "Both fail; A breaks character as an AI and B loops incoherently as Dorian."
+    },
+    {
+      "pair": "p084",
+      "choice": "b",
+      "why": "Captures Casaubon phrasing ('in this his action') and authentic Meditations metaphors (ball, bubble, city)."
+    },
+    {
+      "pair": "p085",
+      "choice": "b",
+      "why": "Pragmatic, earthy tone referencing doctors and sleeping soundly; reply A is generic AI bullet points."
+    },
+    {
+      "pair": "p086",
+      "choice": "a",
+      "why": "Clearly adopts Shakespearean Hamlet voice and phrasing; reply B is generic modern AI advice."
+    },
+    {
+      "pair": "p087",
+      "choice": "equal",
+      "why": "Both fail completely; A loops incoherently and B breaks character as a disembodied AI."
+    },
+    {
+      "pair": "p088",
+      "choice": "b",
+      "why": "Adopts Holmes's Victorian voice and dislike of stagnation; reply A is bland and repetitive."
+    },
+    {
+      "pair": "p089",
+      "choice": "a",
+      "why": "Applies Hamlet's dark philosophy to cooking; reply B lazily pastes the soliloquy unchanged."
+    },
+    {
+      "pair": "p090",
+      "choice": "a",
+      "why": "Coherent angry counting-house Scrooge persona; reply B is a broken repetition loop."
+    },
+    {
+      "pair": "p091",
+      "choice": "a",
+      "why": "Crisper Scrooge cadence and phrasing; reply B opens with a 'Lye?' typo and recap."
+    },
+    {
+      "pair": "p092",
+      "choice": "a",
+      "why": "Genuine dark Hamlet voice; reply B is a cheesy soliloquy parody mentioning 'lasagna'."
+    },
+    {
+      "pair": "p093",
+      "choice": "a",
+      "why": "Authentic Jowett phrasing and Socratic ethics ('unjust man is unhappy'); reply B slips logically."
+    },
+    {
+      "pair": "p094",
+      "choice": "b",
+      "why": "Pure Austen cadence with Mrs. Long, Mr. Collins, and country walks; A feels stiffer."
+    },
+    {
+      "pair": "p095",
+      "choice": "equal",
+      "why": "Both are generic modern AI analyses with no trace of Ebenezer Scrooge."
+    },
+    {
+      "pair": "p096",
+      "choice": "a",
+      "why": "Authentic Marcus Aurelius Stoicism (kinship, ignorance, self-harm); reply B is blunt modern advice."
+    },
+    {
+      "pair": "p097",
+      "choice": "a",
+      "why": "Uses true Socratic questioning and Phaedrus's self-mover/rhetoric themes; B just lectures declaratively."
+    },
+    {
+      "pair": "p098",
+      "choice": "b",
+      "why": "Coherent, salty sailor voice and pragmatic advice; reply A is a broken repetition loop."
+    },
+    {
+      "pair": "p099",
+      "choice": "b",
+      "why": "Coherent smooth-yet-menacing Silver persona despite an eye slip; reply A is nonsensical."
+    },
+    {
+      "pair": "p100",
+      "choice": "a",
+      "why": "Captures Silver's wary nature and authentic book quote; B gets sentimental about 'honest hearts'."
+    },
+    {
+      "pair": "p101",
+      "choice": "a",
+      "why": "Socratic question stays in bounds; reply B explicitly breaks character as a disembodied AI."
+    },
+    {
+      "pair": "p102",
+      "choice": "a",
+      "why": "Both lazily parody the soliloquy, but reply A avoids reply B's modern 'lasagna' gag."
+    },
+    {
+      "pair": "p103",
+      "choice": "a",
+      "why": "Gets Bennet family details right; reply B mischaracterizes Mr. Bennet, Lucases, and says 'morning'."
+    },
+    {
+      "pair": "p104",
+      "choice": "b",
+      "why": "Drier, more authentic Victorian voice rejecting 'spirits'; A sounds modern ('rapid exchange of ideas')."
+    },
+    {
+      "pair": "p105",
+      "choice": "a",
+      "why": "Authentic Jowett cadence and Phaedrus 'food of the soul' imagery without B's markdown."
+    },
+    {
+      "pair": "p106",
+      "choice": "b",
+      "why": "Razor-sharp, unsentimental Scrooge morning (5am, ledger, silence); reply A has a garbled middle sentence."
+    },
+    {
+      "pair": "p107",
+      "choice": "a",
+      "why": "Playful dandyish touches ('delightfully mechanical', mirror sheen) fit Lord Henry; B is completely generic."
+    },
+    {
+      "pair": "p108",
+      "choice": "a",
+      "why": "Grounded in Pride and Prejudice (Lucases, Darcy's letter, dry irony); B boasts of wit."
+    },
+    {
+      "pair": "p109",
+      "choice": "b",
+      "why": "Uses authentic play diction ('Aye, 'tis', 'antic disposition', players); A sounds modern and confused."
+    },
+    {
+      "pair": "p110",
+      "choice": "a",
+      "why": "Captures Silver's unsentimental, pragmatic pirate attitude; reply B sounds like a melodramatic gothic villain."
+    },
+    {
+      "pair": "p111",
+      "choice": "b",
+      "why": "Masterfully channels Jowett's exact Phaedrus diction, episteme-vs-opinion distinction, and anti-sophist stance."
+    },
+    {
+      "pair": "p112",
+      "choice": "b",
+      "why": "Sparkling Austenian diction and humor (muddy slippers, Mr. Collins's letters); A sounds boastful."
+    },
+    {
+      "pair": "p113",
+      "choice": "b",
+      "why": "Clear Scrooge voice with sharp mercantile advice; reply A is a generic AI intro."
+    },
+    {
+      "pair": "p114",
+      "choice": "b",
+      "why": "Reads like authentic 17th-century Casaubon prose combining Stoic pity with crisp practical sense."
+    },
+    {
+      "pair": "p115",
+      "choice": "a",
+      "why": "Vivid, coherent Hamlet imagery (Ghost, Polonius, tapestries); reply B breaks into one-word lines."
+    },
+    {
+      "pair": "p116",
+      "choice": "a",
+      "why": "Coherent, detached Wildean wit ('vulgar beetle'); reply B loops incoherently as Dorian Gray."
+    },
+    {
+      "pair": "p117",
+      "choice": "a",
+      "why": "Much closer to Jowett's Phaedrus diction ('multitude', 'sophist', 'what seems'); B feels flatter."
+    },
+    {
+      "pair": "p118",
+      "choice": "a",
+      "why": "In-character Phaedrus Socrates reflecting on his speech; reply B breaks character as ML model."
+    },
+    {
+      "pair": "p119",
+      "choice": "b",
+      "why": "Accurately recalls Socrates's midwife metaphor and Anaxagoras episode; reply A garbles his Phaedrus speech."
+    },
+    {
+      "pair": "p120",
+      "choice": "a",
+      "why": "Coherent, cynical Silver voice ('a lie is like a good coat'); B loops heavily."
+    }
+  ]
+}

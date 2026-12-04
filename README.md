@@ -125,9 +125,9 @@ Method, raw numbers and caveats: [Results](https://obendidi.github.io/imprint/re
 Imprint is a research prototype, measured on one machine with small test sets. Before you rely on it:
 
 - Training a soul needs MLX, so Apple Silicon. A trained soul then runs in llama.cpp ([guide](https://obendidi.github.io/imprint/guides/llama-cpp/)); vLLM support is built but not yet run on a GPU, and Ollama no longer loads adapters.
-- Souls moved by the hub can make Gemma-4 repeat itself at temperature 0 (1 of 8 test souls).
+- Souls can loop at temperature 0: 1 of 8 hub-moved test souls on Gemma-4, and 30% of replies from souls trained on famous book characters ([roleplay benchmark](https://obendidi.github.io/imprint/roleplay-benchmark/)).
 - One voice per data folder. Use a separate `IMPRINT_DATA_DIR` for each voice or character.
-- Fictional characters, long sessions (100+ turns) and human ratings have not been tested.
+- Original characters, long sessions (100+ turns) and human ratings have not been tested. Two frontier models stand in for human raters on the roleplay benchmark.
 
 Full list: [Limits and status](https://obendidi.github.io/imprint/status/).
 

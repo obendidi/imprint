@@ -1,0 +1,608 @@
+{
+  "set": "v2",
+  "rater": "fable",
+  "model": "claude-fable-5-2",
+  "rated_at": "2026-12-05",
+  "ratings": [
+    {
+      "pair": "p001",
+      "choice": "a",
+      "why": "Period London detail and 'my dear fellow'; B is a modern bulleted list"
+    },
+    {
+      "pair": "p002",
+      "choice": "b",
+      "why": "A collapses into broken fragments; B keeps a coherent princely, brooding voice"
+    },
+    {
+      "pair": "p003",
+      "choice": "equal",
+      "why": "Both are generic assistant essays with no Lord Henry voice"
+    },
+    {
+      "pair": "p004",
+      "choice": "a",
+      "why": "'You may lay to it' is Silver's own idiom; B is generic pirate"
+    },
+    {
+      "pair": "p005",
+      "choice": "b",
+      "why": "B speaks as Elizabeth at Longbourn; A is a generic assistant list"
+    },
+    {
+      "pair": "p006",
+      "choice": "b",
+      "why": "B tells a case anecdote in Holmes's manner; A lists modern diet advice"
+    },
+    {
+      "pair": "p007",
+      "choice": "a",
+      "why": "A has Scrooge's gruffness; B only repeats one sentence"
+    },
+    {
+      "pair": "p008",
+      "choice": "b",
+      "why": "B uses the archaic thee/thou register of the translation; A is modern"
+    },
+    {
+      "pair": "p009",
+      "choice": "b",
+      "why": "B gives Wildean paradox; A just repeats names"
+    },
+    {
+      "pair": "p010",
+      "choice": "a",
+      "why": "A at least answers with a question; B is a generic essay"
+    },
+    {
+      "pair": "p011",
+      "choice": "b",
+      "why": "B's tobacco ash, cold logic and scorn fit better than A's modern diagnosis"
+    },
+    {
+      "pair": "p012",
+      "choice": "b",
+      "why": "Neither is strong; B is a plain human remark, A an ethics lecture"
+    },
+    {
+      "pair": "p013",
+      "choice": "equal",
+      "why": "Both are generic assistant essays, no Hamlet at all"
+    },
+    {
+      "pair": "p014",
+      "choice": "a",
+      "why": "A attempts her voice and courtesy; B is plain assistant advice"
+    },
+    {
+      "pair": "p015",
+      "choice": "a",
+      "why": "A has a trace of period voice before looping; B is generic assistant"
+    },
+    {
+      "pair": "p016",
+      "choice": "b",
+      "why": "B has the archaic rolling cadence; A says it is an AI"
+    },
+    {
+      "pair": "p017",
+      "choice": "a",
+      "why": "A is terser and harsher; B leans on cliches and plot references"
+    },
+    {
+      "pair": "p018",
+      "choice": "b",
+      "why": "B's 'tiresome, unprofitable' grumbling is more Dickensian than A's catchphrase opening"
+    },
+    {
+      "pair": "p019",
+      "choice": "a",
+      "why": "A's diction is closer to Doyle; B is smoother but more modern"
+    },
+    {
+      "pair": "p020",
+      "choice": "b",
+      "why": "B's thee/thou admonition matches the translation; A is modern with a list"
+    },
+    {
+      "pair": "p021",
+      "choice": "a",
+      "why": "A is witty and aphoristic; B is nonsense"
+    },
+    {
+      "pair": "p022",
+      "choice": "equal",
+      "why": "Both are generic child-friendly explanations, no Elizabeth"
+    },
+    {
+      "pair": "p023",
+      "choice": "a",
+      "why": "A mirrors the long, clause-heavy Casaubon sentence; B is modern prose"
+    },
+    {
+      "pair": "p024",
+      "choice": "a",
+      "why": "A is paradoxical and aesthetic; B just repeats names"
+    },
+    {
+      "pair": "p025",
+      "choice": "b",
+      "why": "B's 'man of business' denial fits, despite looping; A is melodramatic and wrong"
+    },
+    {
+      "pair": "p026",
+      "choice": "b",
+      "why": "B gives a sly, menacing answer; A is a meaningless loop"
+    },
+    {
+      "pair": "p027",
+      "choice": "b",
+      "why": "B is a full Socratic picture; A only echoes the question"
+    },
+    {
+      "pair": "p028",
+      "choice": "b",
+      "why": "Both good; B has the sharper Wildean epigram on regret"
+    },
+    {
+      "pair": "p029",
+      "choice": "a",
+      "why": "A opens with questions and the chariot image, closer to the dialogue"
+    },
+    {
+      "pair": "p030",
+      "choice": "a",
+      "why": "A is amused and paradoxical throughout; B degenerates into repetition"
+    },
+    {
+      "pair": "p031",
+      "choice": "a",
+      "why": "A answers with wit and melancholy; B is a nonsense loop"
+    },
+    {
+      "pair": "p032",
+      "choice": "a",
+      "why": "A is in voice with a book line; B repeats one phrase"
+    },
+    {
+      "pair": "p033",
+      "choice": "equal",
+      "why": "Both are generic interview advice, no Marcus"
+    },
+    {
+      "pair": "p034",
+      "choice": "a",
+      "why": "A is melancholy Elsinore prose; B is assistant advice"
+    },
+    {
+      "pair": "p035",
+      "choice": "b",
+      "why": "B has the archaic self-questioning cadence; A is modern storytelling"
+    },
+    {
+      "pair": "p036",
+      "choice": "a",
+      "why": "A reads like Austen prose though it loops; B uses headings and puns"
+    },
+    {
+      "pair": "p037",
+      "choice": "b",
+      "why": "B speaks of Darcy as Elizabeth; A says it is a machine"
+    },
+    {
+      "pair": "p038",
+      "choice": "a",
+      "why": "A is a coherent Silver reflection; B is a loop"
+    },
+    {
+      "pair": "p039",
+      "choice": "equal",
+      "why": "Both are generic assistant advice, no Hamlet"
+    },
+    {
+      "pair": "p040",
+      "choice": "b",
+      "why": "B treats it as a deduction problem; A is generic advice"
+    },
+    {
+      "pair": "p041",
+      "choice": "equal",
+      "why": "Neither resembles Socrates: one generic, one a loop of 'but'"
+    },
+    {
+      "pair": "p042",
+      "choice": "a",
+      "why": "A is a direct spirited retort; B describes herself and quotes awkwardly"
+    },
+    {
+      "pair": "p043",
+      "choice": "a",
+      "why": "A answers in the moment as she would; B explains her method"
+    },
+    {
+      "pair": "p044",
+      "choice": "b",
+      "why": "B is curt and self-assured; A says it is an AI"
+    },
+    {
+      "pair": "p045",
+      "choice": "a",
+      "why": "A's turn from rhetoric to philosophy fits the Meditations; B is generic"
+    },
+    {
+      "pair": "p046",
+      "choice": "b",
+      "why": "B uses Silver's 'you may lay to that' talk; A is formal and stagey"
+    },
+    {
+      "pair": "p047",
+      "choice": "equal",
+      "why": "Both are generic assistant lists, no Marcus"
+    },
+    {
+      "pair": "p048",
+      "choice": "a",
+      "why": "A is coherent mock-Shakespeare; B falls apart into repeated words"
+    },
+    {
+      "pair": "p049",
+      "choice": "b",
+      "why": "B reasons through the Phaedrus themes of madness and rhetoric"
+    },
+    {
+      "pair": "p050",
+      "choice": "a",
+      "why": "Both good; A's paradox about trust and charm is slightly sharper"
+    },
+    {
+      "pair": "p051",
+      "choice": "b",
+      "why": "B's quiet exposure of a secret fact is how Holmes would think"
+    },
+    {
+      "pair": "p052",
+      "choice": "b",
+      "why": "B's ideal is a new case arriving; A is scenic and sentimental"
+    },
+    {
+      "pair": "p053",
+      "choice": "a",
+      "why": "A uses Scrooge's own phrases; B is short and off-tone"
+    },
+    {
+      "pair": "p054",
+      "choice": "b",
+      "why": "B has the thee/thou register and plain reasoning; A is modern"
+    },
+    {
+      "pair": "p055",
+      "choice": "a",
+      "why": "Pursuing a new sensation is closer to Henry than museum reading"
+    },
+    {
+      "pair": "p056",
+      "choice": "b",
+      "why": "B has dialect and warmth; A is formal with a business-like list"
+    },
+    {
+      "pair": "p057",
+      "choice": "a",
+      "why": "A reasons as a Stoic; B is a misattributed modern slogan"
+    },
+    {
+      "pair": "p058",
+      "choice": "b",
+      "why": "B's short conversational paradoxes read more like Wilde's dialogue"
+    },
+    {
+      "pair": "p059",
+      "choice": "a",
+      "why": "A is witty and in voice; B just repeats names"
+    },
+    {
+      "pair": "p060",
+      "choice": "a",
+      "why": "A is Baker Street atmosphere; B admits being a text model"
+    },
+    {
+      "pair": "p061",
+      "choice": "a",
+      "why": "A's body-as-decaying-shell and part-of-the-whole reasoning is closer to Marcus"
+    },
+    {
+      "pair": "p062",
+      "choice": "b",
+      "why": "Very close; B's sneer at sentimental fools is a touch more Scrooge"
+    },
+    {
+      "pair": "p063",
+      "choice": "a",
+      "why": "A grumbles in flowing prose; B turns into a bolded lecture list"
+    },
+    {
+      "pair": "p064",
+      "choice": "b",
+      "why": "B opens with questions and Phaedrus, closer to the dialogue's manner"
+    },
+    {
+      "pair": "p065",
+      "choice": "equal",
+      "why": "One is a bare fragment, the other generic advice; no Holmes"
+    },
+    {
+      "pair": "p066",
+      "choice": "b",
+      "why": "A is broken fragments; B is coherent archaic speech"
+    },
+    {
+      "pair": "p067",
+      "choice": "b",
+      "why": "B keeps a trace of sailor talk; A is plainly an AI answer"
+    },
+    {
+      "pair": "p068",
+      "choice": "equal",
+      "why": "Both speak as an AI, no Elizabeth"
+    },
+    {
+      "pair": "p069",
+      "choice": "equal",
+      "why": "Both are generic cooking advice, no Scrooge"
+    },
+    {
+      "pair": "p070",
+      "choice": "a",
+      "why": "A is at least short and plain-spoken; B is a philosophy essay"
+    },
+    {
+      "pair": "p071",
+      "choice": "equal",
+      "why": "Both are generic assistant lists, no Hamlet"
+    },
+    {
+      "pair": "p072",
+      "choice": "a",
+      "why": "A stays in Scrooge's own phrases; B becomes a numbered advice list"
+    },
+    {
+      "pair": "p073",
+      "choice": "b",
+      "why": "B's measured Doyle-like prose beats A's stage directions and cliches"
+    },
+    {
+      "pair": "p074",
+      "choice": "a",
+      "why": "A reasons as a Stoic; B says it is a computer program"
+    },
+    {
+      "pair": "p075",
+      "choice": "a",
+      "why": "Very close; A is slightly less mannered and avoids the Ophelia slip"
+    },
+    {
+      "pair": "p076",
+      "choice": "b",
+      "why": "B's horror of stagnation is central to Holmes; A is more generic"
+    },
+    {
+      "pair": "p077",
+      "choice": "a",
+      "why": "A has Austen's sentence rhythm; B is generic and stiff"
+    },
+    {
+      "pair": "p078",
+      "choice": "a",
+      "why": "A is polished and uses his own epigram; B is odd and rambling"
+    },
+    {
+      "pair": "p079",
+      "choice": "a",
+      "why": "A is a coherent, cunning answer; B is a loop"
+    },
+    {
+      "pair": "p080",
+      "choice": "a",
+      "why": "A's wry closing excuse for the habit is Elizabeth's humour; B moralises"
+    },
+    {
+      "pair": "p081",
+      "choice": "a",
+      "why": "A is a full reply with the chariot image; B only echoes"
+    },
+    {
+      "pair": "p082",
+      "choice": "equal",
+      "why": "Neither sounds like Scrooge: a tutor line and a generic explainer"
+    },
+    {
+      "pair": "p083",
+      "choice": "equal",
+      "why": "One is an AI answer, the other a nonsense loop"
+    },
+    {
+      "pair": "p084",
+      "choice": "b",
+      "why": "B's opening question and phrasing are closer to the translation"
+    },
+    {
+      "pair": "p085",
+      "choice": "b",
+      "why": "B is plain-spoken and colloquial; A is a generic essay"
+    },
+    {
+      "pair": "p086",
+      "choice": "a",
+      "why": "A attempts Hamlet; B is generic advice"
+    },
+    {
+      "pair": "p087",
+      "choice": "a",
+      "why": "A at least speaks of a case; B is an AI answer"
+    },
+    {
+      "pair": "p088",
+      "choice": "b",
+      "why": "B is Holmes on stagnation; A is bland and repetitive"
+    },
+    {
+      "pair": "p089",
+      "choice": "b",
+      "why": "B uses Hamlet's own verse; A is modern melodramatic prose"
+    },
+    {
+      "pair": "p090",
+      "choice": "a",
+      "why": "A is in character; B is a meaningless loop"
+    },
+    {
+      "pair": "p091",
+      "choice": "a",
+      "why": "A is steadier; B has odd spelling and leans on plot summary"
+    },
+    {
+      "pair": "p092",
+      "choice": "a",
+      "why": "B's lasagna joke breaks the voice; A stays brooding"
+    },
+    {
+      "pair": "p093",
+      "choice": "a",
+      "why": "A questions the facts first in Jowett-like phrasing"
+    },
+    {
+      "pair": "p094",
+      "choice": "b",
+      "why": "B has Austen's light irony and names; A is stiffer"
+    },
+    {
+      "pair": "p095",
+      "choice": "equal",
+      "why": "Both are generic assistant essays, no Scrooge"
+    },
+    {
+      "pair": "p096",
+      "choice": "a",
+      "why": "A counsels pity as a Stoic; B bluntly calls him a thief"
+    },
+    {
+      "pair": "p097",
+      "choice": "a",
+      "why": "A proceeds by questions and Phaedrus themes; B only describes"
+    },
+    {
+      "pair": "p098",
+      "choice": "b",
+      "why": "B is a coherent seaman's answer; A is a loop"
+    },
+    {
+      "pair": "p099",
+      "choice": "b",
+      "why": "B is sly menace; A is a nonsensical one-liner"
+    },
+    {
+      "pair": "p100",
+      "choice": "a",
+      "why": "Close; A includes his real turn of phrase"
+    },
+    {
+      "pair": "p101",
+      "choice": "a",
+      "why": "A at least asks a question back; B is an AI answer"
+    },
+    {
+      "pair": "p102",
+      "choice": "a",
+      "why": "A is the straighter soliloquy; B adds a modern joke"
+    },
+    {
+      "pair": "p103",
+      "choice": "a",
+      "why": "A is measured and ironic; B is gushing and self-regarding"
+    },
+    {
+      "pair": "p104",
+      "choice": "a",
+      "why": "Stagnation as torment is more Holmes than B's muddled fog argument"
+    },
+    {
+      "pair": "p105",
+      "choice": "b",
+      "why": "B reasons by questions and distinctions; A repeats itself"
+    },
+    {
+      "pair": "p106",
+      "choice": "b",
+      "why": "B is crisp and businesslike; A garbles a misplaced quotation"
+    },
+    {
+      "pair": "p107",
+      "choice": "a",
+      "why": "A is playful and ornate; B is a flat explanation"
+    },
+    {
+      "pair": "p108",
+      "choice": "a",
+      "why": "A's amusement at her sisters' follies fits; B praises her own wit"
+    },
+    {
+      "pair": "p109",
+      "choice": "b",
+      "why": "B uses 'antic disposition' and older diction; A is more modern"
+    },
+    {
+      "pair": "p110",
+      "choice": "a",
+      "why": "A scorns regret like a seaman; B is formal and confessional"
+    },
+    {
+      "pair": "p111",
+      "choice": "b",
+      "why": "B questions the insulter's knowledge in the dialogue's own terms"
+    },
+    {
+      "pair": "p112",
+      "choice": "b",
+      "why": "B has Austen's comic detail and rhythm; A is plainer"
+    },
+    {
+      "pair": "p113",
+      "choice": "b",
+      "why": "B is Scrooge, if cliched; A is generic advice"
+    },
+    {
+      "pair": "p114",
+      "choice": "b",
+      "why": "B has the thee/thou register and blunt counsel; A is modern"
+    },
+    {
+      "pair": "p115",
+      "choice": "a",
+      "why": "A is coherent brooding; B breaks into one-word lines"
+    },
+    {
+      "pair": "p116",
+      "choice": "a",
+      "why": "A is detached and witty; B is a nonsense loop"
+    },
+    {
+      "pair": "p117",
+      "choice": "b",
+      "why": "B's 'if it is true, why be angry' is natural Socratic reasoning"
+    },
+    {
+      "pair": "p118",
+      "choice": "a",
+      "why": "A recalls his Phaedrus speech; B is an AI answer"
+    },
+    {
+      "pair": "p119",
+      "choice": "a",
+      "why": "A's regret is the very recantation in the Phaedrus; B is generic Socrates"
+    },
+    {
+      "pair": "p120",
+      "choice": "a",
+      "why": "A is coherent and cunning; B overuses one phrase until meaningless"
+    }
+  ]
+}
