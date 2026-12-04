@@ -6,6 +6,8 @@
 
 <small>Recorded in the app on Qwen3.6-35B-A3B (4-bit) on an M4 Pro, fact ledger off. Real output, not preview mode.</small>
 
+**No AGENTS.md, no writing skill.** The whole system prompt is `You are a personal assistant.` The soul is learned from your own replies instead of written rules, to capture the subtleties you want your model to have that are hard to put in a skill or agent config.
+
 <div class="grid cards" markdown>
 
 -   **Try it**

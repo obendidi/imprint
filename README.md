@@ -28,6 +28,8 @@ Most assistants learn your style from a long profile pasted into every prompt. I
 
 Imprint stores your style as a **soul**: 256 numbers (1 KB) that adjust the model from the inside, so the system prompt stays 5 words. Facts about you (names, dates, notes) go in a separate local database you can read, edit and delete. Everything runs on your machine.
 
+**No AGENTS.md, no writing skill.** The whole system prompt is `You are a personal assistant.` The soul is learned from your own replies instead of written rules, to capture the subtleties you want your model to have that are hard to put in a skill or agent config.
+
 ## Same question, same 5-word prompt
 
 > **Should we rewrite our Python ingestion script in Rust right now?**
@@ -168,7 +170,7 @@ The full reading list is in [Research background](https://obendidi.github.io/imp
 ```bibtex
 @software{imprint2026,
   title  = {Imprint: a portable 1 KB soul for open-weights language models},
-  author = {TODO},
+  author = {Bendidi, Ouail},
   year   = {2026},
   url    = {https://github.com/obendidi/imprint}
 }
