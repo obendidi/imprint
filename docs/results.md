@@ -17,12 +17,14 @@ One voice ("Founder Voice": conclusion first, short bullets, no filler, a `Next 
 | :--- | :---: | :---: | :---: |
 | Style score on Qwen3.6 | 0.50 | 1.00 | 0.94 |
 | Style score after moving to Gemma-4 | 0.56 | 1.00 | 0.91 |
+| Style score, soul trained directly on Gemma-4 | 0.56 | 1.00 | 0.84 |
 | General QA, Qwen3.6 | 5/6 | 6/6 | 6/6 |
 | General QA, Gemma-4 | 6/6 | 6/6 | 6/6 |
 | Prompt tokens per message | 40 | 155 | 40 |
 | Decode speed on Qwen3.6 | 85.2 tok/s | 67.0 tok/s | 67.4 tok/s |
 
-- For the Gemma-4 row, the soul stayed frozen and only the thin per-model alignment layer was retrained. The soul's 256 numbers were bit-identical before and after the move.
+- The direct Gemma-4 row was measured on 2026-12-04 with the same recipe (36 examples, 108 steps); training took 115 s and peaked at 21.5 GB. In these single runs, moving the Qwen3.6 soul to Gemma-4 (0.91) beat training on Gemma-4 directly (0.84). Raw output: [`docs/gemma_direct_benchmark.json`](https://github.com/obendidi/imprint/blob/main/docs/gemma_direct_benchmark.json).
+- For the "after moving to Gemma-4" row, the soul stayed frozen and only the thin per-model alignment layer was retrained. The soul's 256 numbers were bit-identical before and after the move.
 - With the soul switched off, the model's outputs matched the original model exactly (measured drift 0.0) on both models.
 - The soul is 1 KB. The adapter it generates is 0.94 MiB on Qwen3.6 and 1.80 MiB on Gemma-4.
 - An optional 4 KiB router bias changed the style score by less than 0.01.
