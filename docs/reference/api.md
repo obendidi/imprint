@@ -1,6 +1,8 @@
-# API and settings
+# HTTP API
 
-**The workbench is a thin page over a local HTTP API on `http://127.0.0.1:8765`.** Anything the page does, a script can do. Requests and responses are JSON.
+**The workbench is a thin page over a local HTTP API on `http://127.0.0.1:8765`.** Anything the page does, a script can do. Requests and responses are JSON, and errors come back as `{"detail": "..."}` with a 4xx status. The API has no authentication, so keep it on `127.0.0.1`.
+
+Server settings such as the port and data folder are environment variables: see [Configuration](configuration.md).
 
 ## Endpoints
 
@@ -61,22 +63,3 @@ curl -X POST http://127.0.0.1:8765/api/chat \
 | :--- | :--- |
 | `GET /api/benchmarks` | The MoE benchmark report. |
 | `GET /api/platonic/benchmarks` | The Platonic Soul benchmark report. |
-
-## Settings
-
-Set these in `.env` or the environment.
-
-| Variable | Default | What it sets |
-| :--- | :--- | :--- |
-| `IMPRINT_HOST` | `127.0.0.1` | Address the server listens on. Keep it local: the API has no authentication. |
-| `IMPRINT_PORT` | `8765` | Server port. |
-| `IMPRINT_DATA_DIR` | `./data` | Where the database and soul files live. Use one folder per voice or character. |
-| `IMPRINT_ENGINE` | `mlx` | `mlx` for real models, `mock` for preview mode. |
-| `IMPRINT_MODEL` | `mlx-community/Qwen3.6-35B-A3B-4bit` | Model loaded at start. |
-| `IMPRINT_PORT_TARGET_MODEL` | `lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit` | Default target for model switches. |
-| `IMPRINT_ADAPTED_LAYERS` | `8` | How many of the last layers get the adapter. |
-| `IMPRINT_LORA_RANK` | `8` | Adapter rank (size of the thin matrices). |
-| `IMPRINT_LATENT_DIM` | `256` | Soul length in numbers. |
-| `IMPRINT_ROUTER_BIAS` | `0` | `1` to enable the router bias at start. |
-| `IMPRINT_PLATONIC_DIR` | unset | Folder with the hub calibration data. Unset: `~/.cache/imprint/platonic`. Empty string: turn hub features off. |
-| `HF_TOKEN` | unset | Only for gated models; the defaults are ungated. |

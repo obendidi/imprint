@@ -85,19 +85,4 @@ A kept consolidation makes the trained adapter active and also refreshes the hub
 
 The image-capable fact ledger still runs only in the research pipeline (`scripts/eval_platonic.py`). See [Limits and status](status.md).
 
-## Glossary
-
-Activation
-: The numbers a model computes inside itself while reading text. Steering adds a direction to them.
-
-KL divergence
-: How much a model's word probabilities changed. 0 means identical. Imprint uses it to measure drift.
-
-LoRA
-: A small add-on to a weight matrix, made of two thin matrices. Cheap to store, and removing it restores the original weights.
-
-MoE (Mixture of Experts)
-: A model where each word goes through only a few of its expert sub-networks. `Qwen3.6-35B-A3B` has 35B parameters in total but runs about 3B per word.
-
-NLL (negative log-likelihood)
-: How surprised a model is by a text. Lower means the model finds that text more natural. Imprint uses it to check whether a soul makes your real replies more likely.
+Terms used on this page are defined in the [Glossary](reference/glossary.md).
