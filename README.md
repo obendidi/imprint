@@ -1,91 +1,179 @@
-# Imprint
+<h1 align="center">Imprint</h1>
 
-> A local-first personal AI assistant whose voice, formatting, and judgment live inside the model's weights—not in bloated `.md` system prompts.
+<p align="center">
+  <b>Your AI's voice in a 1 KB file you own.</b><br>
+  Imprint teaches an open-weights model on your Mac how you write, and keeps that voice when you switch models.
+</p>
 
-**Documentation:** <https://obendidi.github.io/imprint/> covers the vision, use cases (including roleplay), setup and current limits. Sources are in [`docs/`](./docs).
+<p align="center">
+  <a href="https://obendidi.github.io/imprint/">Docs</a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="https://obendidi.github.io/imprint/how-it-works/">How it works</a> ·
+  <a href="https://obendidi.github.io/imprint/status/">Limits</a>
+</p>
 
-Imprint runs open-weights Mixture-of-Experts (MoE) models locally on Apple Silicon via MLX (`Qwen3.6-35B-A3B` and `Gemma-4-26B-A4B`) and separates personalization into three layers backed by 2024–2026 research ([docs/research-synthesis.md](./docs/research-synthesis.md)):
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-blue">
+  <img alt="Runs on Apple Silicon" src="https://img.shields.io/badge/runs%20on-Apple%20Silicon-lightgrey">
+  <img alt="Status: research prototype" src="https://img.shields.io/badge/status-research%20prototype-orange">
+</p>
 
-1. **Weight Imprint ("Soul"):** A **1 KB** user vector (`z_user`, 256 floats) decoded by a PorTAL hypernetwork into a **0.94 MiB** rank-8 LoRA on the MoE's shared expert (last 8 layers), leaving all 128–256 routed knowledge experts frozen.
-2. **Fact Ledger:** Exact facts, people, dates, and constraints stay in local SQLite with BM25 retrieval so they can be cited and deleted in one click—never corrupted by weight-space fact editing.
-3. **Sleep-Time Consolidation (SDFT):** Edit any reply to how you would write it, then run local self-distillation with a KL drift guard and eval gate to bake the habit into `z_user` (auto-rolls back on regression).
+<p align="center">
+  <img src="docs/assets/demo.gif" width="820" alt="The same question answered by the base model (left) and by the same model with a soul loaded (right)"><br>
+  <sub>Recorded in the app on Qwen3.6-35B-A3B (4-bit) on an M4 Pro. Real output, not preview mode.</sub>
+</p>
 
-## Verified Apple M4 Pro (48 GB, MLX 4-bit, $0) Benchmarks
+Most assistants learn your style from a long profile pasted into every prompt. It costs tokens on every message, it fades as the chat gets longer, and it has to be redone for each new model.
 
-Trained on **36 voice examples** and evaluated on **8 unseen held-out scenarios** + 6 generic QA checks using a **5-word system prompt** (`"You are a personal assistant."`), then ported **bitwise-frozen** (`z_user` max diff = `0.0`) from `Qwen3.6-35B-A3B` onto `Gemma-4-26B-A4B`. Full report in [docs/moe-benchmarks.md](./docs/moe-benchmarks.md) and [docs/moe_benchmarks.json](./docs/moe_benchmarks.json).
+Imprint stores your style as a **soul**: 256 numbers (1 KB) that adjust the model from the inside, so the system prompt stays 5 words. Facts about you (names, dates, notes) go in a separate local database you can read, edit and delete. Everything runs on your machine.
 
-| Model (4-bit MLX) | Role | Arm | Held-Out NLL ↓ | Style Rubric ↑ | Generic QA ↑ | Prompt Tokens ↓ | Decode tok/s | Peak RAM |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Qwen3.6-35B-A3B` | Source | Base (5-word prompt) | 2.861 | 0.50 | 0.83 | 40 | 85.2 | 29.2 GB |
-| `Qwen3.6-35B-A3B` | Source | `.md` prompt control | 2.475 | 1.00 | 1.00 | 155 | 67.0 | 29.2 GB |
-| `Qwen3.6-35B-A3B` | Source | **PorTAL (1 KB `z_user`)** | **2.105** | **0.94** | **1.00** | **40** | **67.4** | 29.2 GB |
-| `Qwen3.6-35B-A3B` | Source | **PorTAL + 4 KiB Router Bias** | **2.103** | **0.94** | **1.00** | **40** | **68.5** | 29.2 GB |
-| `Gemma-4-26B-A4B` | Cross-family port | Base (5-word prompt) | 4.518 | 0.56 | 1.00 | 42 | 66.1 | 21.8 GB |
-| `Gemma-4-26B-A4B` | Cross-family port | `.md` prompt control | 3.875 | 1.00 | 1.00 | 155 | 51.7 | 21.8 GB |
-| `Gemma-4-26B-A4B` | Cross-family port | **Ported 1 KB `z_user` (frozen)** | **2.565** | **0.91** | **1.00** | **42** | **49.6** | 21.8 GB |
+## Same question, same 5-word prompt
 
-**Verified safety & speed properties:**
-- **Zero drift when toggled off:** Adapter-OFF NLL drift after training is **`0.0`** on both Qwen3.6-35B and Gemma-4-26B.
-- **Cross-family portability:** `z_user` max diff during the Qwen3.6-35B → Gemma-4-26B port is **`0.0`**, lifting Gemma-4 held-out style rubric from **0.56 → 0.91** and cutting NLL by **-1.953 nats** (`-1.310` better than the `.md` prompt control) with **100% generic QA retention**.
-- **Faster than the `.md` prompt:** Pre-scaling cached PorTAL slots to `bfloat16` runs Qwen3.6-35B at **67.4 tok/s** with **74% fewer prompt tokens** (`40` vs `155`).
+> **Should we rewrite our Python ingestion script in Rust right now?**
 
-## Platonic Soul Protocol (0-Step Portability, `<40 ms` User-JEPA & Multimodal GCPA Ledger)
+**Base model**
 
-Beyond per-user SDFT consolidation, Imprint includes the **Platonic Soul Protocol** across three model families (`Qwen3.6-35B-A3B`, `Gemma-4-26B-A4B`, `Llama-3.2-3B`) plus offline `SigLIP2` ONNX (`$0` cloud spend). Full report, blind hold-out audit, and caveats in [docs/platonic-soul-results.md](./docs/platonic-soul-results.md) and [docs/platonic_benchmarks.json](./docs/platonic_benchmarks.json).
+> The short answer is: Probably not right now, unless you have a specific, measurable bottleneck. Rewriting a working Python script in Rust is a high-effort, high-risk decision…
 
-- **Locked Dev Suite (`scripts/eval_platonic.py`):** **`82.132 / 100`** (up from `27.027` control) with `guardrails_ok = true`:
-  - **0-Step Unseen Cross-Family Port (`platonic.py`):** `0.8125` mean 4-way ID (`Llama-3.2 = 1.000`, `Gemma-4 = 0.625`), `+0.776` nats vs worst placebo (`+1.127` Gemma-4, `+0.426` Llama-3.2).
-  - **`<40 ms` Good-View User-JEPA Cold Start (`user_jepa.py`):** `36.0 ms` CPU latency, `0.729` mean cold ID (`Gemma-4 = 0.750`, `Llama-3.2 = 0.813`, `Qwen3.6 = 0.625`), `+0.756` nats vs worst placebo, `0` gradient steps.
-  - **Multimodal GCPA Fact Ledger (`gcpa_ledger.py`, `storage.py`):** `Recall@3 = 0.875` (`21/24`), `MRR = 0.632`, `0` post-deletion leaks via SQLite `ON DELETE CASCADE`.
-  - **Null-Space QA Safety:** `1.00 (12/12)` Gemma-4 generic QA, `0.0029` QA KL, `0.0` bit-exact toggle-off drift.
-- **Single-Shot Blind Hold-Out Confirmation** (4 fresh unseen personas `B01..B04`, 4 fresh prompts, 12 fresh facts/PNGs/queries, zero tuning): `0.781` port ID (`+0.578` nats below base), `0.750` cold ID (`+0.815` nats below base, `35.3 ms`), `10/12` ledger `Recall@3` (`0.736` MRR, `0` leaks), and `48/48 (1.00)` Gemma-4 QA across all 4 souls (`mean KL = 0.0047`, `0.0` drift).
-- **Calibration Artifacts:** Optional 88-persona calibration artifacts live outside git in `~/.cache/imprint/platonic` (override via `IMPRINT_PLATONIC_DIR`, or set `IMPRINT_PLATONIC_DIR=""` for clean fallback mode). Download them from the `v0.2.0-platonic` release ([Getting started](https://obendidi.github.io/imprint/getting-started/#calibration-data-for-the-hub)). Use `--require-calibrated` on `scripts/eval_platonic.py` to fail loudly if the full 88-persona artifacts are missing.
-- **In the app:** the same bundle powers 0-step model switches (the 1 KB hub soul steers Gemma-4 and Llama-3.2 with no training) and cold start from up to 4 messages. Qwen3.6 souls can be read but not steered: it has no learned hub gate, and steering it lowered persona likelihood for 8 of 8 local test souls.
+**Same model with a soul trained on 36 example replies**
 
-**Concrete unseen output** (`"Should we rewrite our Python ingestion script in Rust right now?"`, exact same 5-word prompt):
-- **Base Qwen3.6-35B (PorTAL OFF):** *"The short answer is: Probably not right now, unless you have a specific, measurable bottleneck. Rewriting a working Python script in Rust is a high-effort, high-risk decision..."*
-- **Imprinted Qwen3.6-35B (1 KB `z_user`, rubric 1.00):**
-  > No.
-  > - Rust adds 2-3x development time and 10x maintenance complexity for a 10-20% throughput gain.
-  > - Python's ecosystem handles 90% of ingestion edge cases in 1 hour vs. 3 weeks in Rust.
-  > - Benchmark your current script first; if it's under 500MB/hr, optimize Python caching before rewriting.
-  > Next step: Profile the script with cProfile and set a 10x throughput threshold before considering Rust.
+> No.
+> - Rust adds 2-3x development time and 10x maintenance complexity for a 10-20% throughput gain.
+> - Python's ecosystem handles 90% of ingestion edge cases in 1 hour vs. 3 weeks in Rust.
+> - Benchmark your current script first; if it's under 500MB/hr, optimize Python caching before rewriting.
+>
+> Next step: Profile the script with cProfile and set a 10x throughput threshold before considering Rust.
 
-## Quickstart & Live Demo
+<sub>Qwen3.6-35B-A3B, 4-bit MLX, greedy decoding, system prompt `You are a personal assistant.`, fact ledger off. The soul changes how the model writes, not what it knows: the numbers in the reply are the model's own, so check them.</sub>
+
+## What you can do
+
+- **Teach it your voice** from a 3-question wizard, from text you already wrote, or by editing its replies. → [Teach it your voice](https://obendidi.github.io/imprint/guides/teach-your-voice/)
+- **Fix a reply and have it stick.** Edits queue up; *sleep consolidation* trains them into the soul and rolls back any update that scores worse.
+- **Keep facts separate.** Up to 3 relevant facts are added to each prompt. Delete one and it is gone from the next reply. → [Facts and memory](https://obendidi.github.io/imprint/guides/facts/)
+- **Switch models without retraining.** Move your soul from Qwen3.6 to Gemma-4 or Llama-3.2 with 0 training steps. → [Switch models](https://obendidi.github.io/imprint/guides/switch-models/)
+- **Start from 4 messages.** Paste 4 things a person or character wrote and get a starting soul in about 35 ms (the first call in a session takes about 13 s).
+- **Compare side by side.** Every chat shows the base model and the model with your soul, so you can see what the soul changes.
+
+## Quickstart
+
+You need a Mac with Apple Silicon, Python 3.11+ and [uv](https://docs.astral.sh/uv/). Preview mode needs no model download:
 
 ```bash
-cp .env.example .env
+git clone https://github.com/obendidi/imprint.git
+cd imprint
+uv sync
+uv run python scripts/seed_demo.py    # sample facts and voice corrections
+IMPRINT_ENGINE=mock uv run imprint    # preview mode: canned replies, no download
+```
+
+Open <http://127.0.0.1:8765>. Preview mode shows every screen with sample replies; its scores mean nothing.
+
+To use a real model, run `uv run imprint`. The first chat downloads Qwen3.6-35B-A3B (20.4 GB) from Hugging Face; plan for 48 GB of memory. Model switches without training also need a 24.6 MB calibration bundle, and cold start a 1.1 GB text encoder: see [Getting started](https://obendidi.github.io/imprint/getting-started/).
+
+**Next:** [Getting started](https://obendidi.github.io/imprint/getting-started/) covers the full setup and a tour of the app.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Q[Your message] --> L[Fact ledger<br/>local SQLite]
+    L -->|top 3 facts| P[Prompt:<br/>5-word system line<br/>+ facts + message]
+    S[Soul<br/>1 KB] --> A[Small weight adapter]
+    A --> M[Open-weights model]
+    P --> M
+    M --> R[Reply in your voice]
+    R -.->|you edit it| C[Corrections]
+    C -.->|sleep consolidation| S
+```
+
+Style is fuzzy and repeats in every reply, so it goes into weights, where it costs no prompt tokens. Facts must be exact and deletable, so they stay out of the weights. Each supported model is calibrated once against a shared space, which is what lets one soul steer several model families. Details in [How it works](https://obendidi.github.io/imprint/how-it-works/).
+
+## Results
+
+Measured on an Apple M4 Pro (48 GB), 4-bit MLX models, with `scripts/bench_moe.py`. One target voice, trained on 36 example replies and tested on 8 questions it had not seen.
+
+| | Base model, 5-word prompt | Hand-written 155-token profile | Soul, 5-word prompt |
+| :--- | :---: | :---: | :---: |
+| Style score on Qwen3.6 | 0.50 | 1.00 | 0.94 |
+| Style score after moving to Gemma-4 | 0.56 | 1.00 | 0.91 |
+| General questions right (Qwen3.6) | 5/6 | 6/6 | 6/6 |
+| Prompt tokens per message | 40 | 155 | 40 |
+| Decode speed on Qwen3.6 | 85.2 tok/s | 67.0 tok/s | 67.4 tok/s |
+
+The style score is a 4-point checklist for this voice (no filler, conclusion first, short bullets, a `Next step:` line), not a human rating. For the Gemma-4 row the soul stayed frozen and only a thin per-model layer was retrained.
+
+With **0 training steps**, the calibration hub moved the souls of 4 personas it had never seen onto Gemma-4 and Llama-3.2. The steered model picked the right persona's real replies 78% of the time; chance is 25%.
+
+Method, raw numbers and caveats: [MoE benchmarks](https://obendidi.github.io/imprint/moe-benchmarks/) and [Platonic Soul results](https://obendidi.github.io/imprint/platonic-soul-results/).
+
+## Supported models
+
+| Model (4-bit MLX) | Download | Peak memory | Status |
+| :--- | ---: | ---: | :--- |
+| Qwen3.6-35B-A3B (default) | 20.4 GB | 29.2 GB | Benchmarked. The hub reads souls on it but can't steer it |
+| Gemma-4-26B-A4B | 15.6 GB | 21.8 GB | Benchmarked. The hub steers it with 0 training steps |
+| Llama-3.2-3B-Instruct | not measured | not measured | The hub steers it. Not in the model picker yet (API only) |
+| Qwen3-30B-A3B-2507, Qwen3-1.7B | 17.2 GB, 1.0 GB | not measured | In the model picker, not benchmarked |
+
+## Limits
+
+Imprint is a research prototype, measured on one machine with small test sets. Before you rely on it:
+
+- It runs on Apple Silicon only (MLX).
+- Souls moved by the hub can make Gemma-4 repeat itself at temperature 0 (1 of 8 test souls).
+- One voice per data folder. Use a separate `IMPRINT_DATA_DIR` for each voice or character.
+- Fictional characters, long sessions (100+ turns) and human ratings have not been tested.
+
+Full list: [Limits and status](https://obendidi.github.io/imprint/status/).
+
+## Use cases
+
+The [use cases](https://obendidi.github.io/imprint/use-cases/) page covers personal assistants, multilingual voice, tutoring, brand voice and products that ship a persona. For **roleplay and characters**, the pieces map onto what character tools already use:
+
+| In character tools | In Imprint |
+| :--- | :--- |
+| Character card | Soul: loaded as weights, not prompt text |
+| Lorebook | Fact ledger: searched each turn, editable |
+| Example dialogue | Training examples, or 4 lines for a cold start |
+
+See [Roleplay and characters](https://obendidi.github.io/imprint/use-cases/roleplay/). Only build souls from your own writing or from people who agreed to it.
+
+## Development
+
+```bash
 uv sync --extra dev
-uv run python scripts/seed_demo.py   # seeds sample Fact Ledger + starter corrections
-uv run imprint                        # opens live MLX workbench on http://127.0.0.1:8765
+uv run pytest                                  # tests
+uv run ruff check .                            # lint
+uv run --only-group docs mkdocs serve          # docs at http://127.0.0.1:8000
 ```
 
-To preview the UI immediately without downloading the 20 GB MoE weights:
+Benchmarks and the research scripts are described in [Run the benchmarks](https://obendidi.github.io/imprint/guides/benchmarks/). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-```bash
-IMPRINT_ENGINE=mock uv run imprint
+## Acknowledgements
+
+Imprint builds on:
+
+- [PorTAL](https://labs.ramp.com/research/portal-portable-task-adaptation/) (Ramp Labs): the shared adapter generator with a thin per-model layer.
+- Self-distillation fine-tuning ([arXiv:2601.19897](https://arxiv.org/abs/2601.19897)) for sleep consolidation.
+- [MLX and mlx-lm](https://github.com/ml-explore/mlx) (Apple) for local inference and training.
+- The SigLIP2 text encoder ([ONNX export](https://huggingface.co/onnx-community/siglip2-so400m-patch16-256-ONNX)) for cold start.
+- The Qwen, Gemma and Llama model families, under their own licenses.
+
+The full reading list is in [Research background](https://obendidi.github.io/imprint/research-synthesis/).
+
+## Citation
+
+```bibtex
+@software{imprint2026,
+  title  = {Imprint: a portable 1 KB soul for open-weights language models},
+  author = {TODO},
+  year   = {2026},
+  url    = {https://github.com/obendidi/imprint}
+}
 ```
 
-To train your own private voice from local writing samples (stays in gitignored `data/imprint.db`):
+## License
 
-```bash
-uv run python scripts/import_messages.py ~/notes/my-replies.md
-```
-
-### 3-Minute Demo Flow
-
-1. **Onboarding wizard:** Walk through the 3-step Profile-to-PEFT wizard (answer 3 questions or load the 36-pair Founder Voice preset → review synthesis → bake into 1 KB `z_user` with live SVG loss curve).
-2. **Chat & A/B compare:** Click *Try demo prompt* → *Send*. Left card runs the untouched base MoE model (`PorTAL OFF`); right card runs your 1 KB `z_user` imprint (`PorTAL ON`) with the exact same 5-word prompt + BM25 ledger chips.
-3. **Edit & teach weights:** Click *Edit & teach weights* on any reply to queue a correction for **Sleep consolidation** (local SDFT with KL guard and eval-gate rollback).
-4. **Fact ledger:** Add or delete exact facts in one click—proving mutable facts live outside weights.
-5. **Soul & portability:** Export your portable 1 KB soul bundle or port it across model families (`Qwen3.6-35B-A3B` ↔ `Gemma-4-26B-A4B`).
-
-## Commands
-
-- **Dev server:** `uv run imprint`
-- **Tests:** `uv run pytest`
-- **Lint:** `uv run ruff check .`
-- **Docs preview:** `uv run --only-group docs mkdocs serve`
-- **MoE benchmark:** `uv run python scripts/bench_moe.py`
-- **Platonic Soul benchmark:** `uv run python scripts/eval_platonic.py` (pass `--require-calibrated` to enforce full 88-persona artifacts)
-- **Import local samples:** `uv run python scripts/import_messages.py <files...>`
+Apache-2.0 for the code in this repository. Model weights are downloaded from Hugging Face and keep their own licenses.
