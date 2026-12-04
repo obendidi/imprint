@@ -35,7 +35,7 @@ curl -X POST http://127.0.0.1:8765/api/chat \
 | `GET /api/corrections` | List example replies and corrections. |
 | `POST /api/corrections` | Add one. Body: `prompt`, `preferred_response` (both required), `base_response`, `note`. |
 | `DELETE /api/corrections/{id}` | Delete one. |
-| `POST /api/consolidate` | Train the queue into the soul. Body: `mode` (`source`, `z_only` or `port`), `steps` (2–120, default 32), `lr` (default 0.0004), `kl_weight` (default 0.04). See [Teach it your voice](../guides/teach-your-voice.md#run-sleep-consolidation). |
+| `POST /api/consolidate` | Train the queue into the soul. Body: `mode` (`source`, `z_only` or `port`), `steps` (2–120, default 32), `lr` (default 0.0004), `kl_weight` (default 0.04). See [Teach it a voice](../guides/teach-your-voice.md#run-sleep-consolidation). |
 | `GET /api/consolidations` | History of consolidation runs with before/after scores. |
 
 ### Onboarding

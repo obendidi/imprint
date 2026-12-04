@@ -73,4 +73,4 @@ The first time a model is steered, Imprint runs 16 short calibration prompts thr
 
 ## Next
 
-[Your first soul](tutorials/first-soul.md) walks through the app, from describing your voice to checking what the soul changed. Your data stays in the `data/` folder: see [Data folder](reference/data-folder.md).
+[Your first soul](tutorials/first-soul.md) walks through the app, from describing a voice to checking what the soul changed. Your data stays in the `data/` folder: see [Data folder](reference/data-folder.md).

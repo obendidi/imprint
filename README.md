@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Your AI's voice in a 1 KB file you own.</b><br>
-  Imprint teaches an open-weights model how you write, and keeps that voice when you switch models.
+  Imprint makes an open-weights model reply in the voice you want, and keeps that voice when you switch models.
 </p>
 
 <p align="center">
@@ -23,11 +23,11 @@
   <sub>Recorded in the app on Qwen3.6-35B-A3B (4-bit) on an M4 Pro. Real output, not preview mode.</sub>
 </p>
 
-Most assistants learn your style from a long profile pasted into every prompt. It costs tokens on every message, it fades as the chat gets longer, and it has to be redone for each new model.
+Most assistants get their style from a long profile pasted into every prompt. It costs tokens on every message, it fades as the chat gets longer, and it has to be redone for each new model.
 
-Imprint stores your style as a **soul**: 256 numbers (1 KB) that adjust the model from the inside, so the system prompt stays 5 words. Facts about you (names, dates, notes) go in a separate local database you can read, edit and delete. Everything runs on your machine.
+Imprint stores the voice you want as a **soul**: 256 numbers (1 KB) that adjust the model from the inside, so the system prompt stays 5 words. The voice can be yours, a character's or a brand's. Facts (names, dates, notes, lore) go in a separate local database you can read, edit and delete. Everything runs on your machine.
 
-**No AGENTS.md, no writing skill.** The whole system prompt is `You are a personal assistant.` The soul is learned from your own replies instead of written rules, to capture the subtleties you want your model to have that are hard to put in a skill or agent config.
+**No AGENTS.md, no writing skill.** The whole system prompt is `You are a personal assistant.` The soul is learned from example replies in that voice instead of written rules, to capture the subtleties you want your model to have that are hard to put in a skill or agent config.
 
 ## Same question, same 5-word prompt
 
@@ -50,7 +50,7 @@ Imprint stores your style as a **soul**: 256 numbers (1 KB) that adjust the mode
 
 ## What you can do
 
-- **Teach it your voice** from a 3-question wizard, from text you already wrote, or by editing its replies. → [Teach it your voice](https://obendidi.github.io/imprint/guides/teach-your-voice/)
+- **Teach it the voice you want** from a 3-question wizard, from text already written in that voice, or by editing its replies. → [Teach it a voice](https://obendidi.github.io/imprint/guides/teach-your-voice/)
 - **Fix a reply and have it stick.** Edits queue up; *sleep consolidation* trains them into the soul and rolls back any update that scores worse.
 - **Keep facts separate.** Up to 3 relevant facts are added to each prompt. Delete one and it is gone from the next reply. → [Facts and memory](https://obendidi.github.io/imprint/guides/facts/)
 - **Move your soul to another model family.** Retraining only a thin per-model layer kept the style score at 0.91 on Gemma-4. Switching with 0 training steps is an early research feature. → [Switch models](https://obendidi.github.io/imprint/guides/switch-models/)
@@ -74,7 +74,7 @@ Open <http://127.0.0.1:8765>. Preview mode shows every screen with sample replie
 
 To use a real model, run `uv run imprint`. The first chat downloads Qwen3.6-35B-A3B (20.4 GB) from Hugging Face; plan for 48 GB of memory. With less, start on Gemma-4 (21.5 GB peak while training): see [Install](https://obendidi.github.io/imprint/getting-started/#with-less-memory-start-on-gemma-4). Model switches without training also need a 24.6 MB calibration bundle, and cold start a 1.1 GB text encoder: see [Getting started](https://obendidi.github.io/imprint/getting-started/).
 
-**Next:** [Your first soul](https://obendidi.github.io/imprint/tutorials/first-soul/) walks through the app, from describing your voice to checking what the soul changed.
+**Next:** [Your first soul](https://obendidi.github.io/imprint/tutorials/first-soul/) walks through the app, from describing a voice to checking what the soul changed.
 
 ## How it works
 
@@ -85,7 +85,7 @@ flowchart LR
     S[Soul<br/>1 KB] --> A[Small weight adapter]
     A --> M[Open-weights model]
     P --> M
-    M --> R[Reply in your voice]
+    M --> R[Reply in the voice you want]
     R -.->|you edit it| C[Corrections]
     C -.->|sleep consolidation| S
 ```
@@ -141,7 +141,7 @@ The [use cases](https://obendidi.github.io/imprint/use-cases/) page covers perso
 | Lorebook | Fact ledger: searched each turn, editable |
 | Example dialogue | Training examples, or 4 lines for a cold start |
 
-See [Roleplay and characters](https://obendidi.github.io/imprint/use-cases/roleplay/). Only build souls from your own writing or from people who agreed to it.
+See [Roleplay and characters](https://obendidi.github.io/imprint/use-cases/roleplay/). Only build souls from writing you own or have rights to, and never of a real person without their agreement.
 
 ## Development
 

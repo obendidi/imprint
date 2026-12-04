@@ -30,7 +30,7 @@ A LoRA is trained for one model, and a new model means training again. Imprint s
 
 ## How is this different from memory tools such as Mem0?
 
-Memory tools store facts and add the relevant ones to the prompt. Imprint's fact ledger does the same with a local SQLite table. The soul is the other half: how you write, held in the model rather than in the prompt.
+Memory tools store facts and add the relevant ones to the prompt. Imprint's fact ledger does the same with a local SQLite table. The soul is the other half: the voice the model replies in, held in the model rather than in the prompt.
 
 ## How is this different from a character card?
 
