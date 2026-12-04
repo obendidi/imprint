@@ -1,6 +1,32 @@
 # Imprint
 
-**Imprint gives an open-weights AI model a personality you own.** It stores your voice, habits and judgment in a 1 KB file that runs on your own Mac and moves with you when you switch to a different model.
+**Your AI's voice in a 1 KB file you own.** Imprint teaches an open-weights model on your Mac how you write, keeps facts about you in a database you can edit, and keeps your voice when you switch models.
+
+![The same question answered by the base model (left) and by the same model with a soul loaded (right)](assets/demo.gif)
+
+<small>Recorded in the app on Qwen3.6-35B-A3B (4-bit) on an M4 Pro, fact ledger off. Real output, not preview mode.</small>
+
+<div class="grid cards" markdown>
+
+-   **Try it**
+
+    ---
+
+    [Install](getting-started.md) and run preview mode with no download, then build [your first soul](tutorials/first-soul.md) or [a character](tutorials/character.md).
+
+-   **Understand it**
+
+    ---
+
+    [Vision](vision.md) covers what changes when your AI's personality is a file you own. [How it works](how-it-works.md) explains the parts.
+
+-   **Check the evidence**
+
+    ---
+
+    [Results](results.md) has every measured number and how to reproduce it. [Limits and status](status.md) has what doesn't work yet.
+
+</div>
 
 ## The problem it solves
 
@@ -34,13 +60,4 @@ All numbers below were measured on an Apple M4 Pro (48 GB) with 4-bit MLX models
 
 These results have real limits, covered in [Limits and status](status.md). Two to know up front: the zero-training switch steers Gemma-4 and Llama-3.2 but not Qwen3.6, and the style score is a simple checklist, not human judgment.
 
-## Where to go next
-
-<div class="grid cards" markdown>
-
-- **Understand the idea:** [Vision](vision.md) covers what changes when your AI's personality is a file you own.
-- **See what it unlocks:** [Use cases](use-cases/index.md) across fields, with a deep dive on [roleplay and characters](use-cases/roleplay.md).
-- **Run it:** [Getting started](getting-started.md) takes about 3 minutes in preview mode, or longer if you download the full models.
-- **Check the evidence:** [Results](moe-benchmarks.md), [Platonic Soul results](platonic-soul-results.md) and the [research background](research-synthesis.md).
-
-</div>
+What it could unlock beyond a personal assistant, from tutoring to game characters, is on [What it unlocks](use-cases/index.md), with a deep dive on [roleplay and characters](use-cases/roleplay.md).

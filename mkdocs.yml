@@ -74,20 +74,37 @@ plugins:
 
 nav:
   - Home: index.md
-  - Vision: vision.md
-  - How it works: how-it-works.md
-  - What it unlocks:
-      - Overview: use-cases/index.md
-      - Roleplay and characters: use-cases/roleplay.md
-  - Use it:
-      - Getting started: getting-started.md
+  - Get started:
+      - Install: getting-started.md
+      - Your first soul: tutorials/first-soul.md
+      - Build a character: tutorials/character.md
+  - Guides:
       - Teach it your voice: guides/teach-your-voice.md
       - Facts and memory: guides/facts.md
       - Switch models: guides/switch-models.md
+      - Cold start: guides/cold-start.md
+      - Several voices and backups: guides/voices.md
       - Run the benchmarks: guides/benchmarks.md
-      - API and settings: reference/api.md
-  - Results:
-      - MoE benchmarks: moe-benchmarks.md
-      - Platonic Soul results: platonic-soul-results.md
+      - Troubleshooting: guides/troubleshooting.md
+  - Concepts:
+      - Vision: vision.md
+      - How it works: how-it-works.md
+      - What it unlocks: use-cases/index.md
+      - Roleplay and characters: use-cases/roleplay.md
       - Research background: research-synthesis.md
-  - Limits and status: status.md
+  - Reference:
+      - HTTP API: reference/api.md
+      - Configuration: reference/configuration.md
+      - Soul file format: reference/soul-format.md
+      - Data folder: reference/data-folder.md
+      - Supported models: reference/models.md
+      - Glossary: reference/glossary.md
+  - Results:
+      - Results: results.md
+      - MoE benchmark report: moe-benchmarks.md
+      - Platonic Soul benchmark report: platonic-soul-results.md
+      - Limits and status: status.md
+  - Project:
+      - FAQ: faq.md
+      - Roadmap: roadmap.md
+      - Contributing: https://github.com/obendidi/imprint/blob/main/CONTRIBUTING.md

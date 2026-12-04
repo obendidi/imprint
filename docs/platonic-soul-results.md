@@ -1,6 +1,8 @@
-# Platonic Soul Protocol — Verified Results
+# Platonic Soul benchmark report
 
-## Plain-Language Overview
+This is the raw report from `scripts/eval_platonic.py`. For a plain summary of what the numbers mean, see [Results](results.md).
+
+## Overview
 
 Imprint stores your writing style in a **1 KB "soul" vector** (256 numbers). Think of it like a universal color profile (an ICC profile) for monitors: calibrate each model family once on public examples, and then any new user's 1 KB soul moves across completely different model architectures (`Qwen3.6-35B-A3B`, `Gemma-4-26B-A4B`, `Llama-3.2-3B`) with **zero per-user training steps**.
 
@@ -12,7 +14,7 @@ Three components work together locally on Apple Silicon (`$0` cloud spend):
 
 ---
 
-## Locked Dev Suite Progression (Apple M4 Pro 48 GB, MLX 4-bit, `$0` cloud)
+## Development suite, round by round (Apple M4 Pro 48 GB, MLX 4-bit, `$0` cloud)
 
 | Round | Metric (0–100) | P1 Port (35) | P2 JEPA (25) | P3 Ledger (25) | P4 Safety (15) | Port ID (0-step) | Cold ID / ms | Ledger R@3 / MRR | Gemma QA / KL | Toggle Drift |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -31,7 +33,7 @@ Per-target detail on the post-Council verified run (`82.132 / 100`):
 
 ---
 
-## Single-Shot Blind Hold-Out Confirmation (Zero Tuning)
+## Blind test, run once with no tuning
 
 To audit generalization against selection bias on the locked dev suite, the frozen `f7389dc` checkpoint was scored **once** on 4 brand-new unseen personas (`B01` German checklist, `B02` Socratic coach, `B03` tactical SITREP, `B04` Spanish essayist), 4 fresh prompts, 12 brand-new facts (8 text + 4 new visual-note PNGs), and 12 fresh queries, including full adapter-OFF `dBase` comparisons and all-4-soul Gemma-4 QA checks:
 
@@ -44,7 +46,7 @@ To audit generalization against selection bias on the locked dev suite, the froz
 
 ---
 
-## Honest Limits & Council Caveats
+## Limits
 
 1. **Calibration artifacts are not committed as raw `.npz` blobs in git.** On a fresh clone without `~/.cache/imprint/platonic` (or `IMPRINT_PLATONIC_DIR`), `platonic.py`, `user_jepa.py`, and `gcpa_ledger.py` fall back cleanly to the caller-supplied 8-persona / 64-anchor tier instead of crashing. Run `scripts/eval_platonic.py --require-calibrated` to enforce the full 88-persona + causal tier.
 2. **`chain_consistency_cos = 1.0` is a static linear round-trip check**, not an end-to-end activation hop through live gates and rank-16 dynamic terms.
