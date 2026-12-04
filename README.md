@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Your AI's voice in a 1 KB file you own.</b><br>
-  Imprint teaches an open-weights model on your Mac how you write, and keeps that voice when you switch models.
+  Imprint teaches an open-weights model how you write, and keeps that voice when you switch models.
 </p>
 
 <p align="center">
@@ -15,7 +15,6 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-blue">
-  <img alt="Runs on Apple Silicon" src="https://img.shields.io/badge/runs%20on-Apple%20Silicon-lightgrey">
   <img alt="Status: research prototype" src="https://img.shields.io/badge/status-research%20prototype-orange">
 </p>
 
@@ -60,7 +59,7 @@ Imprint stores your style as a **soul**: 256 numbers (1 KB) that adjust the mode
 
 ## Quickstart
 
-You need a Mac with Apple Silicon, Python 3.11+ and [uv](https://docs.astral.sh/uv/). Preview mode needs no model download:
+This version runs models with MLX, so for now you need a Mac with Apple Silicon, plus Python 3.11+ and [uv](https://docs.astral.sh/uv/). Preview mode needs no model download:
 
 ```bash
 git clone https://github.com/obendidi/imprint.git
@@ -123,7 +122,7 @@ Method, raw numbers and caveats: [MoE benchmarks](https://obendidi.github.io/imp
 
 Imprint is a research prototype, measured on one machine with small test sets. Before you rely on it:
 
-- It runs on Apple Silicon only (MLX).
+- This version runs models with MLX, so it needs Apple Silicon. Nothing in the method depends on it: running souls in Ollama, vLLM or llama.cpp is on the [roadmap](https://obendidi.github.io/imprint/roadmap/).
 - Souls moved by the hub can make Gemma-4 repeat itself at temperature 0 (1 of 8 test souls).
 - One voice per data folder. Use a separate `IMPRINT_DATA_DIR` for each voice or character.
 - Fictional characters, long sessions (100+ turns) and human ratings have not been tested.

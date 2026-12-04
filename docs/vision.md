@@ -34,7 +34,7 @@ Nobody can write down their own style accurately. It is easier to fix a reply ("
 | Long chats drift away from the persona | The style lives in weights, not in early prompt tokens, so it should not fade the same way (not yet measured, see [Limits](status.md)) |
 | Deleting a fact means hoping the model forgets | Facts sit in SQLite; delete the row and its search entries go with it (0 leaks measured) |
 | One assistant persona per product | At 1 KB each, a million souls fit in 1 GB; switching is a swap of 256 numbers |
-| Personalization lives on a vendor's server | Everything runs locally on a Mac; the soul is a file you can copy, back up or delete |
+| Personalization lives on a vendor's server | Everything runs locally; the soul is a file you can copy, back up or delete |
 
 ## Where this could go
 

@@ -1,7 +1,7 @@
 [project]
 name = "imprint"
 version = "0.1.0"
-description = "Local AI on Apple Silicon that learns your writing voice as a 1 KB soul, keeps facts in an editable ledger, and moves between open-weights models."
+description = "Teaches an open-weights model your writing voice as a 1 KB soul, keeps facts in an editable ledger, and moves your voice between models. Runs locally."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
