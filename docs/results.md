@@ -67,6 +67,10 @@ Timings on the same machine:
 | Cold start, after the first call | 33.8 to 34.9 ms |
 | Cold start, first call in a session | about 13 s |
 
+## Outside Imprint
+
+The same trained soul, exported as a LoRA adapter and run in llama.cpp 1.1.0 on the same Mac (GGUF `Q4_K_M` base, 2026-12-04): style score 0.50 without the soul and 0.84 with it, general QA 5/6 and 6/6. Inside Imprint the soul reaches 0.94. Details: [Run a soul in llama.cpp](guides/llama-cpp.md).
+
 ## What these numbers don't show
 
 - **Small samples.** One voice with 8 test questions; 4 unseen personas with 4 prompts each.
