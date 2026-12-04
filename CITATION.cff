@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use Imprint in your work, please cite it as below."
+type: software
+title: "Imprint: a portable 1 KB soul for open-weights language models"
+authors:
+  - name: "TODO"
+repository-code: "https://github.com/obendidi/imprint"
+url: "https://obendidi.github.io/imprint/"
+license: Apache-2.0
+keywords:
+  - personalization
+  - open-weights models
+  - LoRA
+  - hypernetwork
+  - MLX
+  - Apple Silicon
