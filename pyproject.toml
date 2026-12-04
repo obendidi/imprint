@@ -3,6 +3,9 @@ name = "imprint"
 version = "0.1.0"
 description = "Weight-level personal AI assistant using native MoE shared-expert PorTAL, sleep-time SDFT consolidation, and a clean fact ledger."
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Ouail Bendidi" }]
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115.0",
