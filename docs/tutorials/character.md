@@ -59,11 +59,11 @@ The default line is `You are a personal assistant.`, which the soul would otherw
 
 ## 6. Train the soul
 
-Open *Sleep consolidation*, keep *Update scope* on *Full initial fit*, and click *Consolidate into weights*. This trains the soul on your exchanges. A first fit on 36 examples took 89 s of training on an M4 Pro.
+Open *Sleep consolidation*, keep *Update scope* on *Full fit (first soul)*, and click *Consolidate into weights*. This trains the soul on your exchanges. A first fit on 36 examples took 89 s of training on an M4 Pro.
 
 ## 7. Talk to her and correct her
 
-In *Chat & A/B compare*, the left card is the base model with the same system line and the right card is Mara's soul. When she says something off-key, click *Edit & teach weights*, rewrite the line, and queue it. After a few corrections, run *Sleep consolidation* again with *Nightly update (1 KB z_user only)*.
+In *Chat & A/B compare*, the left card is the base model with the same system line and the right card is Mara's soul. When she says something off-key, click *Edit & teach weights*, rewrite the line, and queue it. After a few corrections, run *Sleep consolidation* again with *Update (soul only)*.
 
 ## Start from 4 lines instead
 

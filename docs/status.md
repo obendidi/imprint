@@ -39,8 +39,7 @@ Other measurements from the same run:
 | Qwen3.6 can't be steered by the hub | A cold start while Qwen3.6 is loaded saves the soul but doesn't apply it | Switch to Gemma-4 with 0 align steps; the saved soul is used |
 | Hub features need the calibration bundle | Without it, 0-step switches and cold start return an error that explains how to download it | See [Getting started](getting-started.md#calibration-data-for-the-hub) |
 | One active imprint per data folder | No per-message switching between voices | One `IMPRINT_DATA_DIR` per voice |
-| A retrieved fact can change the soul's style | In one local check on Qwen3.6, a fact added to the prompt turned the trained voice's reply into a checklist; the same question without the fact got the trained voice | Uncheck *Retrieve from Fact Ledger* to see the soul alone. Not measured beyond that one case |
-| The wizard pads short inputs with Founder Voice examples | With fewer than 4 pasted messages, 8 Founder Voice examples are added, even with the Founder pack unchecked | Paste at least 4 messages |
+| A retrieved fact can change the soul's style | In one local check on Qwen3.6, a fact added to the prompt turned the trained voice's reply into a checklist; the same question without the fact got the trained voice | Uncheck *Use facts from the ledger* to see the soul alone. Not measured beyond that one case |
 | Llama-3.2-3B isn't in the model picker | It can be steered but isn't listed in the UI | Use `POST /api/port` with `mlx-community/Llama-3.2-3B-Instruct-4bit` |
 | The trained adapter's transfer file is about 3.2 MB | The generator core is trained per user, so it travels with the adapter for switches with align steps above 0. The 1 KB soul is separate | None needed |
 

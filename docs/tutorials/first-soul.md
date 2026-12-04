@@ -36,7 +36,7 @@ Open *Onboarding wizard*.
 1. Give the imprint a name.
 2. Fill in *Decision style*, *Formatting habits* and *Pet peeves to avoid*. Short phrases separated by `;` work best, for example `Answer first; one question at a time`.
 3. Paste **at least 4** of your messages into the samples box, with a line containing only `---` between them.
-4. Uncheck *Augment with 36-example Founder Executive calibration pack*, unless you want that voice mixed into yours.
+4. Leave *Add the 36-example Founder Voice preset* unchecked, unless you want that voice mixed into yours.
 5. Click *Synthesize profile pack*.
 
 What the wizard does with each input:
@@ -45,16 +45,16 @@ What the wizard does with each input:
 | :--- | :--- |
 | Your three answers | A one-line style note. During training, a "teacher" copy of the model sees this note in its prompt, and the soul learns to answer that way without it. |
 | Each pasted message of 15 characters or more | A training example: a generic request, such as "Write a concise status update matching how I communicate.", paired with your message as the reply. |
-| The Founder pack checkbox | 36 extra examples in the Founder Voice: conclusion first, short bullets, a `Next step:` line. |
+| The Founder Voice preset checkbox | 36 extra examples in the Founder Voice: conclusion first, short bullets, a `Next step:` line. Off by default. |
 
-!!! warning "Paste at least 4 messages"
-    If fewer than 4 of your messages are long enough, the wizard adds 8 Founder Voice examples so training has enough to work with, even with the checkbox off. The soul then leans toward that voice.
+!!! note "Paste at least 4 messages"
+    With fewer than 4 messages of your own, the wizard asks for more and won't train. A soul from 2 or 3 messages rarely sounds like you.
 
-## 3. Review and bake
+## 3. Review and train
 
-Step 2 shows how many training pairs were made and previews the first 4. Check the count: it should equal the number of messages you pasted, plus 36 if you kept the Founder pack.
+Step 2 shows how many training examples were made, how many are yours, and previews the first 4. The total is the number of messages you pasted, plus 36 if you checked the Founder Voice preset.
 
-Click *Bake into 1 KB z_user*. This saves the pairs and runs a first [sleep consolidation](../guides/teach-your-voice.md#run-sleep-consolidation) on them. Step 3 then shows:
+Click *Train soul*. This saves the pairs and runs a first [sleep consolidation](../guides/teach-your-voice.md#run-sleep-consolidation) on them. Step 3 then shows:
 
 - **Training NLL:** how surprised the model is by your messages, before and after. Lower after means it learned something.
 - **KL drift vs base:** how far the model moved from its original behavior.
@@ -70,7 +70,7 @@ Click *Test in A/B Chat*. Ask something you would normally answer yourself, such
 
 The left card is the untouched model; the right card is the same model with your soul. Both get the same 5-word system line. The header of each card reads prompt tokens / reply tokens · speed · time.
 
-Uncheck *Retrieve from Fact Ledger* when you want to see the soul alone. In one local check, a retrieved fact in the prompt turned the soul's reply into a checklist. With the ledger off, the reply was in the trained voice.
+Uncheck *Use facts from the ledger* when you want to see the soul alone. In one local check, a retrieved fact in the prompt turned the soul's reply into a checklist. With the ledger off, the reply was in the trained voice.
 
 ## 5. Correct a reply
 
@@ -82,7 +82,7 @@ Rewrite whole replies, not instructions about them. Do this for 3 to 5 replies b
 
 ## 6. Run sleep consolidation
 
-Open *Sleep consolidation*. Set *Update scope* to *Nightly update (1 KB z_user only)*, which changes only the 256 numbers of the soul, and click *Consolidate into weights*.
+Open *Sleep consolidation*. Set *Update scope* to *Update (soul only)*, which changes only the 256 numbers of the soul, and click *Consolidate into weights*.
 
 The run trains on everything in the queue and reports the same before and after numbers as the wizard. If the result is worse, the previous soul stays active and nothing is lost. On the real model, a 32-step update took 87 s on an M4 Pro.
 

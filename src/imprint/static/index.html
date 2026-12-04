@@ -600,7 +600,7 @@
         <span class="pill" id="enginePill">Loading…</span>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
-        <span class="pill accent" id="sysPill">System line: 5 words (no .md dump)</span>
+        <span class="pill accent" id="sysPill">System line: 5 words</span>
       </div>
     </header>
 
@@ -610,11 +610,11 @@
         <div class="chat-controls">
           <label class="toggle">
             <input type="checkbox" id="chkCompare" checked />
-            <span>Side-by-side Base vs My Imprint</span>
+            <span>Compare with the base model</span>
           </label>
           <label class="toggle">
             <input type="checkbox" id="chkLedger" checked />
-            <span>Retrieve from Fact Ledger (BM25)</span>
+            <span>Use facts from the ledger</span>
           </label>
           <div style="margin-left:auto; display:flex; gap:8px;">
             <button class="btn secondary sm" id="btnSamplePrompt">Try demo prompt</button>
@@ -629,8 +629,8 @@
               <button class="btn secondary sm" id="btnJumpOnboarding">Run onboarding wizard →</button>
             </div>
             <p class="muted">
-              Left card runs the untouched base model (imprint OFF); right card runs your active imprint
-              (trained adapter or 1 KB hub soul) with the exact same system line.
+              Left card: the untouched base model. Right card: the same model with your soul (trained adapter or
+              1 KB hub soul). Both get the same system line.
               Edit any reply to queue a correction for Sleep Consolidation.
             </p>
           </div>
@@ -643,12 +643,12 @@
       </div>
     </section>
 
-    <!-- 2. Profile-to-PEFT Onboarding Wizard -->
+    <!-- 2. Onboarding wizard -->
     <section class="view" id="view-onboarding">
       <div class="stepper">
         <div class="step-item active" id="stepInd1"><span class="step-num">1</span><span>Voice interview &amp; samples</span></div>
-        <div class="step-item" id="stepInd2"><span class="step-num">2</span><span>Synthesized Profile-to-PEFT pack</span></div>
-        <div class="step-item" id="stepInd3"><span class="step-num">3</span><span>Bake into 1 KB z_user</span></div>
+        <div class="step-item" id="stepInd2"><span class="step-num">2</span><span>Review examples</span></div>
+        <div class="step-item" id="stepInd3"><span class="step-num">3</span><span>Train your soul</span></div>
       </div>
 
       <div class="card" id="obStep1">
@@ -657,8 +657,8 @@
           <button class="btn secondary sm" id="btnLoadFounderPreset">Load Founder Voice preset (36 pairs)</button>
         </div>
         <p class="muted">
-          Inspired by <em>Profile-to-PEFT</em> (ACL 2026): a short structured profile summary plus a handful of
-          real writing samples initializes your 1 KB <code>z_user</code> weight vector without carrying a 4,000-token <code>.md</code> prompt.
+          Your messages become training examples, and your three answers become a short style note the model sees
+          while training. The result is a 1 KB soul instead of a long prompt.
         </p>
         <div class="form-row">
           <div class="form-col">
@@ -681,13 +681,13 @@
           </div>
         </div>
         <div class="form-col">
-          <label class="field-label">Optional: paste 1–3 real replies you wrote (separate with ---)</label>
+          <label class="field-label">Paste at least 4 messages you wrote, with a line containing only --- between them</label>
           <textarea id="obSamples" rows="4" placeholder="Paste one or more short messages you actually wrote..."></textarea>
         </div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
           <label class="toggle">
-            <input type="checkbox" id="obIncludePack" checked />
-            <span>Augment with 36-example Founder Executive calibration pack</span>
+            <input type="checkbox" id="obIncludePack" />
+            <span>Add the 36-example Founder Voice preset</span>
           </label>
           <button class="btn" id="btnSynthesize">Synthesize profile pack →</button>
         </div>
@@ -695,20 +695,21 @@
 
       <div class="card" id="obStep2" style="display:none;">
         <div class="card-head">
-          <h3>Step 2 — Review Profile-to-PEFT synthesis</h3>
-          <span class="pill accent" id="obPairCount">0 calibration pairs</span>
+          <h3>Step 2 — Review the training examples</h3>
+          <span class="pill accent" id="obPairCount">0 training examples</span>
+          <span class="pill warn" id="obOwnWarning" style="display:none;"></span>
         </div>
         <p class="muted" id="obSynthSummary"></p>
         <div id="obTraits" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
         <div id="obPairsPreview" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"></div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding-top:4px;">
           <div class="form-row" style="align-items:center;">
-            <label class="field-label">SDFT steps</label>
+            <label class="field-label">Training steps</label>
             <input type="number" id="obSteps" value="36" min="4" max="120" style="width:90px;" />
           </div>
           <div style="display:flex; gap:8px;">
             <button class="btn secondary" id="btnObBack">← Edit answers</button>
-            <button class="btn" id="btnBakeSoul">Bake into 1 KB z_user →</button>
+            <button class="btn" id="btnBakeSoul">Train soul →</button>
           </div>
         </div>
       </div>
@@ -746,7 +747,7 @@
         <h3>Fact ledger (outside model weights)</h3>
         <p class="muted">
           Exact dates, names, numbers, and constraints stay here in local SQLite—never injected into weights via model editing.
-          Relevant lines are fetched via BM25 per query and can be deleted in one click.
+          The most relevant facts are added to each prompt by keyword search, and you can delete any of them in one click.
         </p>
         <div class="form-row">
           <div class="form-col" style="max-width:160px;">
@@ -809,7 +810,7 @@
       </div>
 
       <div class="card">
-        <h3>Run sleep-time consolidation (SDFT + KL guard)</h3>
+        <h3>Run sleep consolidation</h3>
         <p class="muted">
           Distills your preferred rewrites into weights while penalizing KL drift against the untouched base model.
           An eval gate checks NLL and KL after training and rolls back automatically on regression.
@@ -818,8 +819,8 @@
           <div class="form-col" style="max-width:250px;">
             <label class="field-label">Update scope</label>
             <select id="consMode">
-              <option value="source">Full initial fit (z + core + alignment)</option>
-              <option value="z_only">Nightly update (1 KB z_user only)</option>
+              <option value="source">Full fit (first soul)</option>
+              <option value="z_only">Update (soul only)</option>
             </select>
           </div>
           <div class="form-col" style="max-width:110px;">
@@ -844,7 +845,7 @@
             <input type="text" id="corrPrompt" placeholder="Prompt..." />
             <textarea id="corrPref" rows="3" placeholder="How you want your assistant to answer..."></textarea>
             <div style="display:flex; gap:8px;">
-              <input type="text" id="corrNote" style="flex:1;" placeholder="Why (optional SDFT teacher hint)" />
+              <input type="text" id="corrNote" style="flex:1;" placeholder="Why (optional style note for training)" />
               <button class="btn secondary" id="btnAddCorr">Save pair</button>
             </div>
           </div>
@@ -1016,7 +1017,7 @@
               <tr>
                 <td>Stage A (M4 Pro MPS)</td>
                 <td><code>Qwen3-1.7B</code> → <code>Gemma-3-4B</code> + <code>Qwen3-8B</code></td>
-                <td>Composite <strong>84.621</strong> (+20.99 vs 63.630 control); Routing F1 <strong>0.958</strong> (0 FN); Hard task <strong>0.804</strong> (1.56× 8B ceiling); Cross-family NLL 3.587 → 2.004 with frozen <code>z_user</code>.</td>
+                <td>Composite <strong>84.621</strong> (+20.99 vs 63.630 control); Routing F1 <strong>0.958</strong> (0 FN); Hard task <strong>0.804</strong> (1.56× 8B ceiling); Cross-family NLL 3.587 → 2.004 with a frozen soul.</td>
               </tr>
               <tr>
                 <td>Stage B (Colab L4)</td>
@@ -1082,7 +1083,7 @@
       .join(" ");
     el.innerHTML = `
       <div style="display:flex; justify-content:space-between; font-size:11px; font-family:var(--mono); color:var(--text-faint);">
-        <span>SDFT loss curve (${curve.length} steps)</span>
+        <span>Training loss (${curve.length} steps)</span>
         <span>${curve[0].toFixed(2)} → <strong style="color:var(--green);">${curve[curve.length - 1].toFixed(2)}</strong></span>
       </div>
       <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%; height:70px;">
@@ -1101,7 +1102,7 @@
   // Navigation
   const titles = {
     chat: "Chat & A/B compare",
-    onboarding: "Profile-to-PEFT onboarding",
+    onboarding: "Onboarding wizard",
     ledger: "Fact ledger",
     sleep: "Sleep-time consolidation",
     soul: "Soul & cross-family portability",
@@ -1156,7 +1157,7 @@
     const sysInput = document.getElementById("sysPrompt");
     if (!sysInput.dataset.dirty) sysInput.value = st.profile.system_prompt;
     const sysWords = st.profile.system_prompt.trim().split(/\s+/).length;
-    document.getElementById("sysPill").textContent = `System line: ${sysWords} words (no .md dump)`;
+    document.getElementById("sysPill").textContent = `System line: ${sysWords} words`;
     document.getElementById("soulLora").textContent = `${(st.lora_bytes_bf16 / 1048576).toFixed(2)} MiB (rank ${st.lora_rank}, last ${st.adapted_layers} layers)`;
     document.getElementById("soulRouter").textContent = `${(st.router_bias_bytes_bf16 / 1024).toFixed(1)} KiB`;
     document.getElementById("chkRouterBias").checked = !!st.router_bias_enabled;
@@ -1208,7 +1209,12 @@
       }),
     });
     state.synth = data;
-    document.getElementById("obPairCount").textContent = `${data.pairs.length} calibration pairs`;
+    const tooFew = data.own_examples < data.min_own_examples && !document.getElementById("obIncludePack").checked;
+    document.getElementById("obPairCount").textContent = `${data.pairs.length} training examples (${data.own_examples} yours)`;
+    const ownWarning = document.getElementById("obOwnWarning");
+    ownWarning.textContent = `Paste at least ${data.min_own_examples} messages you wrote (found ${data.own_examples}), or load the Founder Voice preset.`;
+    ownWarning.style.display = tooFew ? "" : "none";
+    document.getElementById("btnBakeSoul").disabled = tooFew;
     document.getElementById("obSynthSummary").textContent = data.summary;
     document.getElementById("obTraits").innerHTML = data.voice_traits
       .map((t) => `<span class="trait-chip">${escapeHtml(t)}</span>`)
@@ -1235,7 +1241,7 @@
     if (!state.synth) return;
     const btn = document.getElementById("btnBakeSoul");
     btn.disabled = true;
-    btn.textContent = "Baking 1 KB z_user…";
+    btn.textContent = "Training soul…";
     try {
       const res = await api("/api/onboarding/imprint", {
         method: "POST",
@@ -1265,7 +1271,7 @@
       toast(`Error: ${e.message}`);
     } finally {
       btn.disabled = false;
-      btn.textContent = "Bake into 1 KB z_user →";
+      btn.textContent = "Train soul →";
     }
   });
 
@@ -1295,8 +1301,8 @@
     grid.className = res.compare_ab ? "ab-grid" : "ab-grid single";
 
     const cards = [];
-    if (res.base) cards.push({ label: "Base model (imprint OFF)", cls: "", data: res.base });
-    if (res.imprinted) cards.push({ label: `My Imprint (${kindLabel(state.status && state.status.imprint_kind)} ON)`, cls: "imprinted", data: res.imprinted });
+    if (res.base) cards.push({ label: "Base model", cls: "", data: res.base });
+    if (res.imprinted) cards.push({ label: `With your soul (${kindLabel(state.status && state.status.imprint_kind)})`, cls: "imprinted", data: res.imprinted });
 
     for (const c of cards) {
       const card = document.createElement("div");
@@ -1665,10 +1671,10 @@
       document.getElementById("benchSamplePrompt").textContent = `Unseen held-out prompt: "${qBase.prompt}"`;
       const cards = [
         { title: "Base Qwen3.6-35B (PorTAL OFF)", cls: "", text: qBase.output, score: qBase.rubric },
-        { title: "Imprinted Qwen3.6-35B (1 KB z_user)", cls: "imprinted", text: qImp.output, score: qImp.rubric },
+        { title: "Qwen3.6-35B with the 1 KB soul", cls: "imprinted", text: qImp.output, score: qImp.rubric },
       ];
       if (gImp) {
-        cards.push({ title: "Cross-Family Gemma-4-26B (frozen z_user)", cls: "imprinted", text: gImp.output, score: gImp.rubric });
+        cards.push({ title: "Gemma-4-26B with the same soul (frozen)", cls: "imprinted", text: gImp.output, score: gImp.rubric });
       }
       document.getElementById("benchSamplesGrid").innerHTML = cards
         .map(

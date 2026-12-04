@@ -79,4 +79,4 @@ User-JEPA
 : The research name for the cold-start predictor.
 
 z_user
-: The code and UI name for a trained soul.
+: The name of a trained soul in the code and in API responses.
