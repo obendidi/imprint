@@ -38,8 +38,9 @@ SOUL_FORMAT = "imprint-hub-soul/v1"
 SOUL_DIM = 256
 PERSONAS_PATH = Path(__file__).resolve().parents[2] / "benchmarks" / "personas.json"
 CALIBRATION_HELP = (
-    "Download the calibration bundle: gh release download v0.2.0-platonic -R obendidi/imprint "
-    "-p 'platonic-calibration-v0.2.0.tar.gz' -O - | tar -xz -C ~/.cache/imprint/platonic"
+    "Download the calibration bundle: mkdir -p ~/.cache/imprint/platonic && curl -fsSL "
+    "https://github.com/obendidi/imprint/releases/download/v0.2.0-platonic/platonic-calibration-v0.2.0.tar.gz "
+    "| tar -xz -C ~/.cache/imprint/platonic"
 )
 
 

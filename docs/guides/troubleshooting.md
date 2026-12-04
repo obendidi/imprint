@@ -7,7 +7,7 @@
 Model switches with 0 align steps and cold start need the hub calibration bundle. Download it:
 
 ```bash
-mkdir -p ~/.cache/imprint/platonic && gh release download v0.2.0-platonic -R obendidi/imprint -p 'platonic-calibration-v0.2.0.tar.gz' -O - | tar -xz -C ~/.cache/imprint/platonic
+mkdir -p ~/.cache/imprint/platonic && curl -fsSL https://github.com/obendidi/imprint/releases/download/v0.2.0-platonic/platonic-calibration-v0.2.0.tar.gz | tar -xz -C ~/.cache/imprint/platonic
 ```
 
 If you keep it elsewhere, set `IMPRINT_PLATONIC_DIR` to that folder. An empty `IMPRINT_PLATONIC_DIR` turns hub features off on purpose.

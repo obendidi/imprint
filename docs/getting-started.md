@@ -48,7 +48,7 @@ Then open <http://127.0.0.1:8765>. Settings such as the port, the model and the 
 The 0-step model switch, cold start and the research scripts use calibration data (24.6 MB) that is not stored in git. It is attached to the `v0.2.0-platonic` GitHub release:
 
 ```bash
-mkdir -p ~/.cache/imprint/platonic && gh release download v0.2.0-platonic -R obendidi/imprint -p 'platonic-calibration-v0.2.0.tar.gz' -O - | tar -xz -C ~/.cache/imprint/platonic
+mkdir -p ~/.cache/imprint/platonic && curl -fsSL https://github.com/obendidi/imprint/releases/download/v0.2.0-platonic/platonic-calibration-v0.2.0.tar.gz | tar -xz -C ~/.cache/imprint/platonic
 ```
 
 To keep it elsewhere, extract it to another folder and set `IMPRINT_PLATONIC_DIR` to that path. Without it, those features return an error that says what is missing; everything else works.
