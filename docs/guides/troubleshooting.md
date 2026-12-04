@@ -38,7 +38,7 @@ The new soul made your examples less likely or drifted too far from the base mod
 
 ## The reply loops or repeats a token
 
-With a hub soul on Gemma-4 at temperature 0 (the chat default), some souls make the model repeat a token, a list or a `<|channel>thought` marker. This is a known issue without a fix yet. Try another soul, or pass a `temperature` above 0 through `POST /api/chat`. Whether sampling avoids the loop hasn't been tested.
+With a hub soul on Gemma-4 at temperature 0 (the chat default), some souls make the model repeat a token, a list or a `<|channel>thought` marker. Trained souls can loop too: 1 of 3 saved replies on Gemma-4 and 2 of 8 in llama.cpp. This is a known issue without a fix yet. Try another soul, or pass a `temperature` above 0 through `POST /api/chat`. Whether sampling avoids the loop hasn't been tested.
 
 ## The soul's reply doesn't sound like the soul
 

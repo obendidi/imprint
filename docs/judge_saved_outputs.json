@@ -1,0 +1,534 @@
+[
+  {
+    "setup": "Gemma-4, trained directly",
+    "arm": "base_minimal_prompt",
+    "saved_replies": 3,
+    "flagged": 0,
+    "checklist_mean_of_saved": 0.5833,
+    "replies": [
+      {
+        "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+        "checklist": 0.5,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.036,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+        "checklist": 0.75,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.031,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+        "checklist": 0.5,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.007,
+        "flagged": false,
+        "reasons": []
+      }
+    ]
+  },
+  {
+    "setup": "Gemma-4, trained directly",
+    "arm": "markdown_prompt_control",
+    "saved_replies": 3,
+    "flagged": 0,
+    "checklist_mean_of_saved": 1.0,
+    "replies": [
+      {
+        "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.09,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.0,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.066,
+        "flagged": false,
+        "reasons": []
+      }
+    ]
+  },
+  {
+    "setup": "Gemma-4, trained directly",
+    "arm": "shared_expert_portal",
+    "saved_replies": 3,
+    "flagged": 1,
+    "checklist_mean_of_saved": 0.9167,
+    "replies": [
+      {
+        "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.065,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+        "checklist": 0.75,
+        "max_line_repeats": 3,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.581,
+        "flagged": true,
+        "reasons": [
+          "a line repeats 3 times",
+          "58% of word triples repeat"
+        ]
+      },
+      {
+        "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.136,
+        "flagged": false,
+        "reasons": []
+      }
+    ]
+  },
+  {
+    "setup": "Qwen3.6",
+    "arm": "base_minimal_prompt",
+    "saved_replies": 3,
+    "flagged": 0,
+    "checklist_mean_of_saved": 0.6667,
+    "replies": [
+      {
+        "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+        "checklist": 0.75,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.066,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+        "checklist": 0.5,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.01,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+        "checklist": 0.75,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.081,
+        "flagged": false,
+        "reasons": []
+      }
+    ]
+  },
+  {
+    "setup": "Qwen3.6",
+    "arm": "markdown_prompt_control",
+    "saved_replies": 3,
+    "flagged": 0,
+    "checklist_mean_of_saved": 1.0,
+    "replies": [
+      {
+        "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.064,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.114,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.056,
+        "flagged": false,
+        "reasons": []
+      }
+    ]
+  },
+  {
+    "setup": "Qwen3.6",
+    "arm": "shared_expert_portal",
+    "saved_replies": 3,
+    "flagged": 0,
+    "checklist_mean_of_saved": 0.9167,
+    "replies": [
+      {
+        "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+        "checklist": 0.75,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.02,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.0,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.0,
+        "flagged": false,
+        "reasons": []
+      }
+    ]
+  },
+  {
+    "setup": "Qwen3.6",
+    "arm": "portal_plus_router_bias",
+    "saved_replies": 3,
+    "flagged": 0,
+    "checklist_mean_of_saved": 1.0,
+    "replies": [
+      {
+        "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.0,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.0,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.014,
+        "flagged": false,
+        "reasons": []
+      }
+    ]
+  },
+  {
+    "setup": "Gemma-4, moved from Qwen3.6",
+    "arm": "base_minimal_prompt",
+    "saved_replies": 3,
+    "flagged": 0,
+    "checklist_mean_of_saved": 0.5833,
+    "replies": [
+      {
+        "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+        "checklist": 0.5,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.036,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+        "checklist": 0.75,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.031,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+        "checklist": 0.5,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.007,
+        "flagged": false,
+        "reasons": []
+      }
+    ]
+  },
+  {
+    "setup": "Gemma-4, moved from Qwen3.6",
+    "arm": "markdown_prompt_control",
+    "saved_replies": 3,
+    "flagged": 0,
+    "checklist_mean_of_saved": 1.0,
+    "replies": [
+      {
+        "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.09,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.0,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.066,
+        "flagged": false,
+        "reasons": []
+      }
+    ]
+  },
+  {
+    "setup": "Gemma-4, moved from Qwen3.6",
+    "arm": "shared_expert_portal",
+    "saved_replies": 3,
+    "flagged": 1,
+    "checklist_mean_of_saved": 0.9167,
+    "replies": [
+      {
+        "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.113,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.0,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+        "checklist": 0.75,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.28,
+        "flagged": true,
+        "reasons": [
+          "28% of word triples repeat"
+        ]
+      }
+    ]
+  },
+  {
+    "setup": "llama.cpp export",
+    "arm": "base",
+    "saved_replies": 8,
+    "flagged": 0,
+    "checklist_mean_of_saved": 0.5,
+    "replies": [
+      {
+        "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+        "checklist": 0.75,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.05,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+        "checklist": 0.75,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.04,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+        "checklist": 0.5,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.021,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "How should I tell a candidate we are passing after their final interview?",
+        "checklist": 0.25,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.015,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Our Docker build takes 11 minutes because every change reinstalls Python packages. Fix?",
+        "checklist": 0.5,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.083,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we offer an annual 20% discount to our first 5 enterprise customers?",
+        "checklist": 0.25,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.008,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short note to our designer explaining we need to cut animations to hit Friday's launch.",
+        "checklist": 0.5,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.014,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we run daily standups for a 4-person remote engineering team?",
+        "checklist": 0.5,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.015,
+        "flagged": false,
+        "reasons": []
+      }
+    ]
+  },
+  {
+    "setup": "llama.cpp export",
+    "arm": "soul",
+    "saved_replies": 8,
+    "flagged": 2,
+    "checklist_mean_of_saved": 0.8438,
+    "replies": [
+      {
+        "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.091,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+        "checklist": 0.75,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.0,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+        "checklist": 0.75,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.013,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "How should I tell a candidate we are passing after their final interview?",
+        "checklist": 0.75,
+        "max_line_repeats": 4,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.078,
+        "flagged": true,
+        "reasons": [
+          "a line repeats 4 times"
+        ]
+      },
+      {
+        "prompt": "Our Docker build takes 11 minutes because every change reinstalls Python packages. Fix?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.014,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we offer an annual 20% discount to our first 5 enterprise customers?",
+        "checklist": 0.5,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 49,
+        "repeated_trigram_share": 0.548,
+        "flagged": true,
+        "reasons": [
+          "49 empty bullets in a row",
+          "55% of word triples repeat"
+        ]
+      },
+      {
+        "prompt": "Draft a short note to our designer explaining we need to cut animations to hit Friday's launch.",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.0,
+        "flagged": false,
+        "reasons": []
+      },
+      {
+        "prompt": "Should we run daily standups for a 4-person remote engineering team?",
+        "checklist": 1.0,
+        "max_line_repeats": 1,
+        "empty_bullet_run": 0,
+        "repeated_trigram_share": 0.0,
+        "flagged": false,
+        "reasons": []
+      }
+    ]
+  }
+]

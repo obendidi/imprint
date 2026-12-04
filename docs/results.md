@@ -31,6 +31,19 @@ One voice ("Founder Voice": conclusion first, short bullets, no filler, a `Next 
 
 Reproduce with `uv run python scripts/bench_moe.py`. Raw numbers: [MoE benchmark report](moe-benchmarks.md).
 
+## Loops the checklist misses
+
+The style checklist doesn't look for repetition, so a reply that loops can still score 0.75 or 1.00. `scripts/judge_saved_outputs.py` re-scores the saved replies with a loop check: a line repeated 3 or more times, 3 or more empty bullets in a row, or more than 25% repeated word triples. The MoE runs saved 3 of their 8 replies per arm; the llama.cpp run saved all 8.
+
+| Replies flagged | Base, 5-word prompt | 155-token profile | Soul |
+| :--- | :---: | :---: | :---: |
+| Qwen3.6 | 0 of 3 | 0 of 3 | 0 of 3 |
+| Gemma-4, soul moved from Qwen3.6 | 0 of 3 | 0 of 3 | 1 of 3 |
+| Gemma-4, soul trained directly | 0 of 3 | 0 of 3 | 1 of 3 |
+| llama.cpp export | 0 of 8 | not run | 2 of 8 |
+
+The flagged replies repeat a line three times, repeat one sentence pattern until the token limit, repeat `Next step:` four times, or print 49 empty bullets. Soul replies also invent figures the question didn't give, such as "10x throughput", which no check here catches. `scripts/bench_moe.py` now saves all 8 replies per arm, each with its loop flag. Raw output: [`docs/judge_saved_outputs.json`](https://github.com/obendidi/imprint/blob/main/docs/judge_saved_outputs.json).
+
 ## Zero-training switch and cold start
 
 The research benchmark (`scripts/eval_platonic.py`) checks the hub on three model families: Qwen3.6, Gemma-4 and Llama-3.2. Its final check was a blind test, run once with no tuning: 4 personas the hub had never seen (a German checklist writer, a Socratic coach, a tactical SITREP writer, a Spanish essayist), 4 fresh prompts and 12 fresh facts.
@@ -71,7 +84,7 @@ Timings on the same machine:
 
 ## Outside Imprint
 
-The same trained soul, exported as a LoRA adapter and run in llama.cpp 1.1.0 on the same Mac (GGUF `Q4_K_M` base, 2026-12-04): style score 0.50 without the soul and 0.84 with it, general QA 5/6 and 6/6. Inside Imprint the soul reaches 0.94. Details: [Run a soul in llama.cpp](guides/llama-cpp.md).
+The same trained soul, exported as a LoRA adapter and run in llama.cpp 1.1.0 on the same Mac (GGUF `Q4_K_M` base, 2026-12-04): style score 0.50 without the soul and 0.84 with it, general QA 5/6 and 6/6. 2 of the 8 soul replies looped. Inside Imprint the soul reaches 0.94. Details: [Run a soul in llama.cpp](guides/llama-cpp.md).
 
 ## What these numbers don't show
 
