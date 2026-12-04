@@ -30,6 +30,7 @@ from imprint.corpus import (
     FULL_MD_PROFILE_PROMPT,
     GENERIC_QA,
 )
+from imprint.judge import loop_check
 from imprint.portal_mlx import attach_portal_to_mlx_model
 from imprint.sdft import (
     evaluate_examples_nll_and_kl,
@@ -95,7 +96,10 @@ def eval_arm(
         style_scores.append(sc)
         prompt_toks_list.append(p_toks)
         tok_s_list.append(c_toks / wall)
-        style_samples.append({"prompt": ex.prompt, "output": out, "rubric": sc})
+        check = loop_check(out)
+        style_samples.append(
+            {"prompt": ex.prompt, "output": out, "rubric": sc, "loop_flagged": check.flagged}
+        )
 
     qa_hits = 0
     for q, ans in GENERIC_QA:
@@ -118,7 +122,8 @@ def eval_arm(
         "generic_qa_acc": round(qa_hits / len(GENERIC_QA), 4),
         "mean_prompt_tokens": round(sum(prompt_toks_list) / len(prompt_toks_list), 1),
         "mean_decode_tok_s": round(sum(tok_s_list) / len(tok_s_list), 2),
-        "samples": style_samples[:3],
+        "loop_flagged": sum(s["loop_flagged"] for s in style_samples),
+        "samples": style_samples,
     }
 
 

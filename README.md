@@ -54,7 +54,7 @@ Imprint stores the voice you want as a **soul**: 256 numbers (1 KB) that adjust 
 - **Fix a reply and have it stick.** Edits queue up; *sleep consolidation* trains them into the soul and rolls back any update that scores worse.
 - **Keep facts separate.** Up to 3 relevant facts are added to each prompt. Delete one and it is gone from the next reply. → [Facts and memory](https://obendidi.github.io/imprint/guides/facts/)
 - **Move your soul to another model family.** Retraining only a thin per-model layer kept the style score at 0.91 on Gemma-4. Switching with 0 training steps is an early research feature. → [Switch models](https://obendidi.github.io/imprint/guides/switch-models/)
-- **Run your soul in llama.cpp.** Export a trained soul as a 1 MB standard adapter and run it wherever llama.cpp runs. Its style score was 0.84 there, against 0.94 in Imprint. → [Run a soul in llama.cpp](https://obendidi.github.io/imprint/guides/llama-cpp/)
+- **Run your soul in llama.cpp.** Export a trained soul as a 1 MB standard adapter and run it wherever llama.cpp runs. Its style score was 0.84 there, against 0.94 in Imprint, and 2 of its 8 test replies looped. → [Run a soul in llama.cpp](https://obendidi.github.io/imprint/guides/llama-cpp/)
 - **Start from 4 messages.** Paste 4 things a person or character wrote and get a starting soul in about 35 ms (the first call in a session takes about 13 s).
 - **Compare side by side.** Every chat shows the base model and the model with your soul, so you can see what the soul changes.
 
@@ -105,7 +105,7 @@ Measured on an Apple M4 Pro (48 GB), 4-bit MLX models, with `scripts/bench_moe.p
 | Prompt tokens per message | 40 | 155 | 40 |
 | Decode speed on Qwen3.6 | 85.2 tok/s | 67.0 tok/s | 67.4 tok/s |
 
-The style score is a 4-point checklist for this voice (no filler, conclusion first, short bullets, a `Next step:` line), not a human rating. For the "after moving" row, the Qwen3.6 soul stayed frozen and only a thin per-model layer was retrained; the "directly" row trained a soul on Gemma-4 itself (measured 2026-12-04).
+The style score is a 4-point checklist for this voice (no filler, conclusion first, short bullets, a `Next step:` line), not a human rating. For the "after moving" row, the Qwen3.6 soul stayed frozen and only a thin per-model layer was retrained; the "directly" row trained a soul on Gemma-4 itself (measured 2026-12-04). The checklist doesn't catch loops: an outside loop check flagged 1 of the 3 saved soul replies in each Gemma-4 row and none on Qwen3.6 or in the base and profile columns.
 
 **Switching with 0 training steps is early research.** The calibration hub moved the souls of 4 personas it had never seen onto Gemma-4 and Llama-3.2, and the steered model rated the right persona's real replies as the most likely 78% of the time (chance is 25%). That measures likelihood, not writing: in replies Gemma-4 generated after the switch, a per-persona format checklist scored 0.175 out of 1 (8 replies), and at temperature 0 some souls make it repeat itself.
 

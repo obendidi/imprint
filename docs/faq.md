@@ -42,7 +42,7 @@ Nothing beyond your own hardware. All results in these docs used $0 of cloud com
 
 ## Is it ready for daily use?
 
-It is a research prototype that runs end to end on one machine. Check the [known issues](status.md#known-issues) first: hub souls can loop at temperature 0, the app holds one voice at a time, and nothing has been rated by people yet.
+It is a research prototype that runs end to end on one machine. Check the [known issues](status.md#known-issues) first: souls can loop at temperature 0, the app holds one voice at a time, and nothing has been rated by people yet.
 
 ## Can I make a soul of someone else?
 

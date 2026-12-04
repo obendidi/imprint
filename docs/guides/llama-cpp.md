@@ -68,6 +68,7 @@ Measured on 2026-12-04 on an Apple M4 Pro (48 GB), llama.cpp 1.1.0 (build `b1277
 | Generation speed | 40.4 tok/s | 32.4 tok/s | 67.4 tok/s |
 
 - With the soul, 6 of 8 replies ended with a `Next step:` line (0 of 8 without it), and all 8 used bullets.
+- 2 of the 8 soul replies looped: one repeats `Next step:` four times, another prints 49 empty bullets. The checklist still scored them 0.75 and 0.50.
 - The base model scores the same in llama.cpp and in Imprint, so the test setup matches.
 - Speed here is reply tokens divided by request time, so it includes reading the prompt; the MLX figure is decoding speed alone.
 - The soul is weaker here than in Imprint. Likely causes, not tested: the base weights are quantized differently (GGUF `Q4_K_M` vs MLX 4-bit), and the adapter is stored in f16.
