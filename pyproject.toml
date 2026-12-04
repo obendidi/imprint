@@ -1,7 +1,7 @@
 [project]
 name = "imprint"
 version = "0.1.0"
-description = "Weight-level personal AI assistant using native MoE shared-expert PorTAL, sleep-time SDFT consolidation, and a clean fact ledger."
+description = "Local AI on Apple Silicon that learns your writing voice as a 1 KB soul, keeps facts in an editable ledger, and moves between open-weights models."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
