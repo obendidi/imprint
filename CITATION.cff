@@ -1,6 +1,7 @@
 cff-version: 1.2.0
 message: "If you use Imprint in your work, please cite it as below."
 type: software
+version: "0.3.0"
 title: "Imprint: a portable 1 KB soul for open-weights language models"
 authors:
   - family-names: "Bendidi"

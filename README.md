@@ -53,7 +53,7 @@ Imprint stores your style as a **soul**: 256 numbers (1 KB) that adjust the mode
 - **Teach it your voice** from a 3-question wizard, from text you already wrote, or by editing its replies. → [Teach it your voice](https://obendidi.github.io/imprint/guides/teach-your-voice/)
 - **Fix a reply and have it stick.** Edits queue up; *sleep consolidation* trains them into the soul and rolls back any update that scores worse.
 - **Keep facts separate.** Up to 3 relevant facts are added to each prompt. Delete one and it is gone from the next reply. → [Facts and memory](https://obendidi.github.io/imprint/guides/facts/)
-- **Switch models without retraining.** Move your soul from Qwen3.6 to Gemma-4 or Llama-3.2 with 0 training steps. → [Switch models](https://obendidi.github.io/imprint/guides/switch-models/)
+- **Move your soul to another model family.** Retraining only a thin per-model layer kept the style score at 0.91 on Gemma-4. Switching with 0 training steps is an early research feature. → [Switch models](https://obendidi.github.io/imprint/guides/switch-models/)
 - **Start from 4 messages.** Paste 4 things a person or character wrote and get a starting soul in about 35 ms (the first call in a session takes about 13 s).
 - **Compare side by side.** Every chat shows the base model and the model with your soul, so you can see what the soul changes.
 
@@ -73,7 +73,7 @@ Open <http://127.0.0.1:8765>. Preview mode shows every screen with sample replie
 
 To use a real model, run `uv run imprint`. The first chat downloads Qwen3.6-35B-A3B (20.4 GB) from Hugging Face; plan for 48 GB of memory. Model switches without training also need a 24.6 MB calibration bundle, and cold start a 1.1 GB text encoder: see [Getting started](https://obendidi.github.io/imprint/getting-started/).
 
-**Next:** [Getting started](https://obendidi.github.io/imprint/getting-started/) covers the full setup and a tour of the app.
+**Next:** [Your first soul](https://obendidi.github.io/imprint/tutorials/first-soul/) walks through the app, from describing your voice to checking what the soul changed.
 
 ## How it works
 
@@ -105,16 +105,16 @@ Measured on an Apple M4 Pro (48 GB), 4-bit MLX models, with `scripts/bench_moe.p
 
 The style score is a 4-point checklist for this voice (no filler, conclusion first, short bullets, a `Next step:` line), not a human rating. For the Gemma-4 row the soul stayed frozen and only a thin per-model layer was retrained.
 
-With **0 training steps**, the calibration hub moved the souls of 4 personas it had never seen onto Gemma-4 and Llama-3.2. The steered model picked the right persona's real replies 78% of the time; chance is 25%.
+**Switching with 0 training steps is early research.** The calibration hub moved the souls of 4 personas it had never seen onto Gemma-4 and Llama-3.2, and the steered model rated the right persona's real replies as the most likely 78% of the time (chance is 25%). That measures likelihood, not writing: in replies Gemma-4 generated after the switch, a per-persona format checklist scored 0.175 out of 1 (8 replies), and at temperature 0 some souls make it repeat itself.
 
-Method, raw numbers and caveats: [MoE benchmarks](https://obendidi.github.io/imprint/moe-benchmarks/) and [Platonic Soul results](https://obendidi.github.io/imprint/platonic-soul-results/).
+Method, raw numbers and caveats: [Results](https://obendidi.github.io/imprint/results/).
 
 ## Supported models
 
 | Model (4-bit MLX) | Download | Peak memory | Status |
 | :--- | ---: | ---: | :--- |
 | Qwen3.6-35B-A3B (default) | 20.4 GB | 29.2 GB | Benchmarked. The hub reads souls on it but can't steer it |
-| Gemma-4-26B-A4B | 15.6 GB | 21.8 GB | Benchmarked. The hub steers it with 0 training steps |
+| Gemma-4-26B-A4B | 15.6 GB | 21.8 GB | Benchmarked. The hub can also steer it with 0 training steps (early research) |
 | Llama-3.2-3B-Instruct | not measured | not measured | The hub steers it. Not in the model picker yet (API only) |
 | Qwen3-30B-A3B-2507, Qwen3-1.7B | 17.2 GB, 1.0 GB | not measured | In the model picker, not benchmarked |
 
