@@ -13,7 +13,11 @@ So Imprint keeps two rules:
 
 ## Add, find and delete facts
 
-In the *Fact ledger* tab, enter a category, a title and the content, then click *Add fact*. Delete a fact with its delete button. Through the API:
+In the *Fact ledger* tab, enter a category, a title and the content, then click *Add fact*. Delete a fact with its delete button.
+
+![The fact ledger with four stored facts](../assets/fact-ledger.png)
+
+Through the API:
 
 ```bash
 # add
@@ -42,8 +46,8 @@ Because the match is by keyword:
 
 ## Turning the ledger off
 
-`POST /api/chat` accepts `"use_ledger": false` to answer without facts, which is useful to check what the soul does on its own.
+Uncheck *Retrieve from Fact Ledger* in chat, or send `"use_ledger": false` to `POST /api/chat`, to answer without facts. Do this to check what the soul does on its own: in one local check, a retrieved fact in the prompt turned the trained voice's reply into a checklist, while the same question without the fact got the trained voice.
 
 ## Export
 
-*Download portable JSON* in *Soul & portability* (or `GET /api/export/soul`) returns your profile, all facts and all corrections as JSON. The soul's weights are in `data/imprints/`, not in this export.
+*Download soul + data (JSON)* in *Soul & portability* (or `GET /api/export/soul`) returns your profile, all facts, all corrections and the 1 KB hub soul as JSON. The trained adapter's weights stay in `data/imprints/` and are not in this export. See [Several voices and backups](voices.md).

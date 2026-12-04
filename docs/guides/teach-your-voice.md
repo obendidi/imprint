@@ -4,13 +4,21 @@
 
 ## 1. The onboarding wizard
 
-Best for a first soul.
+Best for a first soul. [Your first soul](../tutorials/first-soul.md) walks through it step by step.
+
+![Step 1 of the onboarding wizard](../assets/wizard.png)
 
 1. Open *Onboarding wizard*.
-2. Describe how you decide, how you format replies and what annoys you in AI answers ("Certainly!", emoji piles, vague adjectives). Paste a few messages you wrote. Or click *Load Founder Voice preset (36 pairs)* to try a ready-made voice.
-3. Click *Synthesize profile pack*. Imprint turns your answers into training pairs (a question and the reply you would want). Review them.
-4. Click *Bake into 1 KB z_user*. This runs a first consolidation and shows the loss curve.
+2. Describe how you decide, how you format replies and what annoys you in AI answers ("Certainly!", emoji piles, vague adjectives). Paste at least 4 messages you wrote, separated by `---`. Or click *Load Founder Voice preset (36 pairs)* to try a ready-made voice.
+3. Click *Synthesize profile pack* and check the number of pairs.
+4. Click *Bake into 1 KB z_user*. This runs a first consolidation and shows the loss curve. On an M4 Pro with Qwen3.6, 36 pairs trained in 89 s.
 5. Click *Test in A/B Chat* to compare the base model with your soul.
+
+Your answers and your messages are used differently:
+
+- **Each pasted message** becomes a training example, paired with a generic request such as "Write a concise status update matching how I communicate."
+- **Your answers** become a one-line style note. During training, the teacher copy of the model sees the note in its prompt; the soul learns to answer that way without it.
+- **If fewer than 4 messages** are long enough (15 characters), 8 Founder Voice examples are added, even with the Founder pack unchecked. The soul then leans toward that voice.
 
 ## 2. Import writing you already have
 
@@ -46,7 +54,9 @@ Duplicates are skipped. Imported samples go into the corrections queue; run a co
 
 Best for ongoing tuning.
 
-On any reply in *Chat & A/B compare*, click *Edit & teach weights* and write what you would have said. You can also add a pair by hand in *Sleep consolidation* with *Save pair*.
+On any reply in *Chat & A/B compare*, click *Edit & teach weights* and write what you would have said, then *Queue for sleep consolidation*. You can also add a pair by hand in *Sleep consolidation* with *Save pair*; its optional *Why* field becomes the style note the teacher sees for that pair.
+
+![Editing a reply to queue a correction](../assets/edit-reply.png)
 
 ## Run sleep consolidation
 
@@ -77,7 +87,7 @@ A kept run also refreshes your 1 KB hub soul from the same example replies, if t
 
 ## Tips
 
-- **Write the replies, not rules about them.** The soul learns only from example replies; descriptions in the wizard are turned into example pairs first.
+- **Write the replies, not rules about them.** Example replies carry most of the signal. Descriptions only reach training as a style note shown to the teacher.
 - **Keep examples consistent.** Mixed styles average into a blurry soul. Use separate data folders (`IMPRINT_DATA_DIR`) for separate voices.
 - **Keep facts out of examples.** Put names, dates and numbers in the [fact ledger](facts.md) instead, so they stay exact and deletable.
 - **Use `z_only` after the first soul.** It changes only the 256 numbers of the soul, the smallest update available.
