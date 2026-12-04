@@ -79,7 +79,7 @@ nav:
       - Your first soul: tutorials/first-soul.md
       - Build a character: tutorials/character.md
   - Guides:
-      - Teach it your voice: guides/teach-your-voice.md
+      - Teach it a voice: guides/teach-your-voice.md
       - Facts and memory: guides/facts.md
       - Switch models: guides/switch-models.md
       - Cold start: guides/cold-start.md

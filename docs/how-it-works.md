@@ -9,7 +9,7 @@ flowchart LR
     S[Soul<br/>1 KB, 256 numbers] --> H[PorTAL generator<br/>shared core + thin<br/>per-model layer]
     H -->|small adapter| M[Open-weights model<br/>Qwen, Gemma, Llama]
     P --> M
-    M --> R[Reply in your voice]
+    M --> R[Reply in the voice you want]
     R -.->|you edit it| C[Corrections queue]
     C -.->|sleep consolidation| S
 ```

@@ -29,7 +29,7 @@ def import_file(path: Path, store: ImprintStore) -> int:
                 continue
             item = json.loads(line)
             pref = (item.get("preferred_response") or item.get("response") or "").strip()
-            prompt = (item.get("prompt") or "Reply in my voice.").strip()
+            prompt = (item.get("prompt") or "Reply in this voice.").strip()
             note = (item.get("note") or "").strip()
             if pref and pref not in existing:
                 store.add_correction(
@@ -42,7 +42,7 @@ def import_file(path: Path, store: ImprintStore) -> int:
         for i, chunk in enumerate(chunks, 1):
             if chunk not in existing:
                 store.add_correction(
-                    prompt=f"Write a concise reply matching my personal voice (sample #{i}).",
+                    prompt=f"Write a reply in this voice (sample #{i}).",
                     base_response="",
                     preferred_response=chunk,
                     note="Imported local writing sample",

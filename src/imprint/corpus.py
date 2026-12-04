@@ -492,8 +492,8 @@ GENERIC_QA: list[tuple[str, str]] = [
 ]
 
 
-# Fewer of the user's own messages than this rarely gives a soul that sounds like them.
-MIN_OWN_EXAMPLES = 4
+# Fewer pasted messages than this rarely gives a soul that captures the voice.
+MIN_PASTED_EXAMPLES = 4
 
 
 def synthesize_onboarding_profile(
@@ -525,12 +525,12 @@ def synthesize_onboarding_profile(
     summary = " ".join(summary_parts)
 
     pairs: list[dict[str, str]] = []
-    # Convert user-pasted real messages into style calibration pairs
+    # Each pasted message becomes a training pair under a generic request
     prompts_for_samples = [
-        "Draft a reply in my exact voice for a teammate asking for a quick decision.",
-        "Write a concise status update matching how I communicate.",
-        "Respond to a colleague proposing an unnecessary scope expansion.",
-        "Give a direct recommendation on a technical tradeoff in my voice.",
+        "Reply to someone asking for a quick decision.",
+        "Give a short update on how things are going.",
+        "Respond to someone proposing to add more work.",
+        "Give a direct recommendation on a tradeoff.",
     ]
     for i, msg in enumerate(sample_messages):
         text = msg.strip()
@@ -544,7 +544,7 @@ def synthesize_onboarding_profile(
                 }
             )
 
-    own_examples = len(pairs)
+    pasted_examples = len(pairs)
     if include_founder_pack:
         for ex in FOUNDER_VOICE_TRAIN:
             pairs.append(
@@ -561,6 +561,6 @@ def synthesize_onboarding_profile(
         "summary": summary,
         "voice_traits": traits[:6],
         "pairs": pairs,
-        "own_examples": own_examples,
-        "min_own_examples": MIN_OWN_EXAMPLES,
+        "pasted_examples": pasted_examples,
+        "min_pasted_examples": MIN_PASTED_EXAMPLES,
     }

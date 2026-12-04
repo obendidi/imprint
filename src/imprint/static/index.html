@@ -653,11 +653,11 @@
 
       <div class="card" id="obStep1">
         <div class="card-head">
-          <h3>Step 1 — Tell Imprint how you write and decide</h3>
+          <h3>Step 1 — Describe the voice you want</h3>
           <button class="btn secondary sm" id="btnLoadFounderPreset">Load Founder Voice preset (36 pairs)</button>
         </div>
         <p class="muted">
-          Your messages become training examples, and your three answers become a short style note the model sees
+          The messages you paste become training examples, and the three answers become a short style note the model sees
           while training. The result is a 1 KB soul instead of a long prompt.
         </p>
         <div class="form-row">
@@ -681,8 +681,8 @@
           </div>
         </div>
         <div class="form-col">
-          <label class="field-label">Paste at least 4 messages you wrote, with a line containing only --- between them</label>
-          <textarea id="obSamples" rows="4" placeholder="Paste one or more short messages you actually wrote..."></textarea>
+          <label class="field-label">Paste at least 4 messages written in that voice, with a line containing only --- between them</label>
+          <textarea id="obSamples" rows="4" placeholder="Messages in the voice you want: your own replies, a character's lines, a brand's answers…"></textarea>
         </div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
           <label class="toggle">
@@ -878,7 +878,7 @@
         <div class="card">
           <h3>Your soul (1 KB)</h3>
           <p class="muted">
-            256 numbers (<code>1,024 bytes</code>) that place your voice in the shared hub space. It can be read on
+            256 numbers (<code>1,024 bytes</code>) that place the voice in the shared hub space. It can be read on
             Qwen3.6, Gemma-4 or Llama-3.2, and steers Gemma-4 and Llama-3.2 with zero training. Each consolidation
             refreshes it from your example replies; a cold start predicts it from up to 4 messages.
           </p>
@@ -1209,10 +1209,10 @@
       }),
     });
     state.synth = data;
-    const tooFew = data.own_examples < data.min_own_examples && !document.getElementById("obIncludePack").checked;
-    document.getElementById("obPairCount").textContent = `${data.pairs.length} training examples (${data.own_examples} yours)`;
+    const tooFew = data.pasted_examples < data.min_pasted_examples && !document.getElementById("obIncludePack").checked;
+    document.getElementById("obPairCount").textContent = `${data.pairs.length} training examples (${data.pasted_examples} pasted)`;
     const ownWarning = document.getElementById("obOwnWarning");
-    ownWarning.textContent = `Paste at least ${data.min_own_examples} messages you wrote (found ${data.own_examples}), or load the Founder Voice preset.`;
+    ownWarning.textContent = `Paste at least ${data.min_pasted_examples} messages in the voice you want (found ${data.pasted_examples}), or load the Founder Voice preset.`;
     ownWarning.style.display = tooFew ? "" : "none";
     document.getElementById("btnBakeSoul").disabled = tooFew;
     document.getElementById("obSynthSummary").textContent = data.summary;

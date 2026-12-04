@@ -43,7 +43,7 @@ With a hub soul on Gemma-4 at temperature 0 (the chat default), some souls make 
 ## The soul's reply doesn't sound like the soul
 
 - Uncheck *Use facts from the ledger* and ask again. In one local check, a retrieved fact in the prompt turned the trained voice into a checklist.
-- Check the soul was trained on your messages: if the *Add the 36-example Founder Voice preset* box was checked in the wizard, those examples were mixed in. See [Your first soul](../tutorials/first-soul.md#2-describe-your-voice-and-paste-your-messages).
+- Check the soul was trained on the messages you pasted: if the *Add the 36-example Founder Voice preset* box was checked in the wizard, those examples were mixed in. See [Your first soul](../tutorials/first-soul.md#2-describe-the-voice-and-paste-example-messages).
 - A hub soul after a 0-step switch changes the model's probabilities more than it changes the text. A trained soul is stronger.
 
 ## The first message takes minutes

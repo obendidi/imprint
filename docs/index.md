@@ -1,12 +1,12 @@
 # Imprint
 
-**Your AI's voice in a 1 KB file you own.** Imprint teaches an open-weights model how you write, keeps facts about you in a database you can edit, and keeps your voice when you switch models.
+**Your AI's voice in a 1 KB file you own.** Imprint makes an open-weights model reply in the voice you want, keeps facts in a database you can edit, and keeps that voice when you switch models.
 
 ![The same question answered by the base model (left) and by the same model with a soul loaded (right)](assets/demo.gif)
 
 <small>Recorded in the app on Qwen3.6-35B-A3B (4-bit) on an M4 Pro, fact ledger off. Real output, not preview mode.</small>
 
-**No AGENTS.md, no writing skill.** The whole system prompt is `You are a personal assistant.` The soul is learned from your own replies instead of written rules, to capture the subtleties you want your model to have that are hard to put in a skill or agent config.
+**No AGENTS.md, no writing skill.** The whole system prompt is `You are a personal assistant.` The soul is learned from example replies in that voice instead of written rules, to capture the subtleties you want your model to have that are hard to put in a skill or agent config.
 
 <div class="grid cards" markdown>
 
@@ -44,7 +44,7 @@ Imprint splits "knowing you" into three parts and keeps each in the place it wor
 
 | Part | What it holds | Where it lives | Why there |
 | :--- | :--- | :--- | :--- |
-| **Soul** | How you write and decide: tone, length, formatting, habits | A 1 KB vector (256 numbers) that generates a small weight adapter | Style is fuzzy and stable; weights hold it without costing prompt tokens |
+| **Soul** | How the model should write and decide: tone, length, formatting, habits | A 1 KB vector (256 numbers) that generates a small weight adapter | Style is fuzzy and stable; weights hold it without costing prompt tokens |
 | **Fact ledger** | Things that must be exact or deletable: names, dates, numbers, notes, screenshots | A local SQLite database, searched when you ask something | Facts change and must be citable; weights blur them and can't forget cleanly |
 | **Sleep consolidation** | Your corrections to the model's replies | A local training pass that updates the soul | You teach by editing replies, and an automatic check rolls back any update that makes things worse |
 
@@ -54,7 +54,7 @@ Think of the soul like a color profile for a monitor. Every screen shows colors 
 
 All numbers below were measured on an Apple M4 Pro (48 GB) with 4-bit MLX models and $0 of cloud compute. The "style score" is a 4-point checklist for one target voice: no filler, conclusion in the first line, short bullets, and an explicit `Next step:` line.
 
-- **Your voice without a long prompt.** On `Qwen3.6-35B-A3B`, a soul trained on 36 example replies raised the style score on 8 unseen questions from 0.50 to 0.94, using a 5-word system prompt. A hand-written 155-token profile scored 1.00. General knowledge checks stayed at 6/6.
+- **The voice you want without a long prompt.** On `Qwen3.6-35B-A3B`, a soul trained on 36 example replies raised the style score on 8 unseen questions from 0.50 to 0.94, using a 5-word system prompt. A hand-written 155-token profile scored 1.00. General knowledge checks stayed at 6/6.
 - **Survives a model change.** The same soul, kept frozen, raised the style score of `Gemma-4-26B-A4B` (a different model family) from 0.56 to 0.91. Only a thin per-model layer was retrained for this.
 - **Early research: no training at all on the new model.** The Platonic hub moves souls between model families with 0 training steps on your data. On 4 personas it had never seen, the steered model rated the right persona's real replies as the most likely 78% of the time (chance is 25%). In generated text the effect is weaker: a per-persona format checklist scored 0.175 out of 1 on Gemma-4 (8 replies).
 - **A starting soul from 4 messages.** Cold start estimates a new person's soul from 4 sample messages in about 35 ms on CPU.
