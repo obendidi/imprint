@@ -1,6 +1,6 @@
 # Install
 
-**Preview mode runs every screen with no model download. Real models need an Apple Silicon Mac with about 48 GB of memory and a 20 GB download.**
+**Preview mode runs every screen with no model download. Real models need, for now, an Apple Silicon Mac with about 48 GB of memory and a 20 GB download.**
 
 ## What you need
 
@@ -12,7 +12,7 @@
 | Replies | canned sample replies | real model output |
 | Tools | [`uv`](https://docs.astral.sh/uv/), Python 3.11+ | same |
 
-Imprint uses MLX, Apple's machine-learning library, so it runs on Apple Silicon only. Smaller models are listed in [Supported models](reference/models.md) but not benchmarked.
+This version runs models with MLX, Apple's machine-learning library, so it needs Apple Silicon. Nothing in the method depends on it: running souls in Ollama, vLLM or llama.cpp is on the [roadmap](roadmap.md). Smaller models are listed in [Supported models](reference/models.md) but not benchmarked.
 
 ## Install
 

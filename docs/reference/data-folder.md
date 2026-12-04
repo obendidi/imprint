@@ -1,6 +1,6 @@
 # Data folder
 
-**Everything Imprint learns about you stays in one folder on your Mac, set by `IMPRINT_DATA_DIR` (default `./data`).** Git ignores it. Copy it to back up a voice; move it away to start fresh.
+**Everything Imprint learns about you stays in one folder on your machine, set by `IMPRINT_DATA_DIR` (default `./data`).** Git ignores it. Copy it to back up a voice; move it away to start fresh.
 
 ## Files
 

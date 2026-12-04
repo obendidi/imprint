@@ -2,7 +2,7 @@
 
 ## Does it run on Linux, Windows or an NVIDIA GPU?
 
-No. Imprint is built on MLX, which runs on Apple Silicon only. Nothing in the method is Apple-specific, but the code would need a port to another framework.
+Not yet. This version runs models with MLX, which needs Apple Silicon. Nothing in the method depends on it: a trained soul becomes a standard LoRA adapter, and a hub soul becomes steering directions at 4 layers. Running both in standard runtimes such as Ollama, vLLM and llama.cpp is on the [roadmap](roadmap.md).
 
 ## Can I use it with Ollama, LM Studio or llama.cpp?
 
@@ -34,7 +34,7 @@ A character card is prompt text. A soul is loaded into the model, so it doesn't 
 
 ## What does it cost?
 
-Nothing to run beyond the Mac. All results in these docs used $0 of cloud compute.
+Nothing beyond your own hardware. All results in these docs used $0 of cloud compute.
 
 ## Is it ready for daily use?
 

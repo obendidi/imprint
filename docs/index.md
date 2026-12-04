@@ -1,6 +1,6 @@
 # Imprint
 
-**Your AI's voice in a 1 KB file you own.** Imprint teaches an open-weights model on your Mac how you write, keeps facts about you in a database you can edit, and keeps your voice when you switch models.
+**Your AI's voice in a 1 KB file you own.** Imprint teaches an open-weights model how you write, keeps facts about you in a database you can edit, and keeps your voice when you switch models.
 
 ![The same question answered by the base model (left) and by the same model with a soul loaded (right)](assets/demo.gif)
 
