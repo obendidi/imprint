@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Lint, tests and preview-mode quickstart
+    # MLX needs Apple Silicon.
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --extra dev
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+      - name: Preview-mode quickstart from the README
+        run: |
+          uv run python scripts/seed_demo.py
+          IMPRINT_ENGINE=mock uv run imprint > server.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8765/api/status > status.json && break
+            sleep 1
+          done
+          grep -q '"engine_mode":"mock"' status.json || { cat server.log; exit 1; }
+          curl -sf -o /dev/null http://127.0.0.1:8765/
+
+  docs:
+    name: Docs build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --only-group docs mkdocs build --strict -d _site
