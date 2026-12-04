@@ -2,15 +2,19 @@
 
 ## Does it run on Linux, Windows or an NVIDIA GPU?
 
-Not yet. This version runs models with MLX, which needs Apple Silicon. Nothing in the method depends on it: a trained soul becomes a standard LoRA adapter, and a hub soul becomes steering directions at 4 layers. Running both in standard runtimes such as Ollama, vLLM and llama.cpp is on the [roadmap](roadmap.md).
+Partly. Training a soul needs MLX, which needs Apple Silicon. A trained soul then becomes a standard LoRA adapter that runs in llama.cpp, which runs on Linux, Windows, NVIDIA GPUs and plain CPUs: see [Run a soul in llama.cpp](guides/llama-cpp.md). It was measured in llama.cpp on a Mac only. Hub souls can't leave Imprint yet.
 
 ## Can I use it with Ollama, LM Studio or llama.cpp?
 
-Not today. The soul works inside the model while it runs: the trained adapter changes some weights, and a hub soul adds directions to the model's internal state. Imprint loads the model itself to do that. Its Gemma-4 weights come from the `lmstudio-community` MLX release, but Imprint runs them, not LM Studio.
+- **llama.cpp:** yes, for trained souls. Export the soul, convert it to GGUF and pass it with `--lora`. See [Run a soul in llama.cpp](guides/llama-cpp.md).
+- **Ollama:** no. Ollama 0.40.17 refuses LoRA adapters ("LoRA adapters are no longer supported"), so a soul would have to be merged into a full copy of the model.
+- **LM Studio:** not tested.
+
+Hub souls work only inside Imprint for now: they add directions to the model's internal state, which these runtimes don't expose.
 
 ## Can a chat front-end like Open WebUI or SillyTavern use a soul?
 
-Not yet. Imprint's [HTTP API](reference/api.md) is its own, not OpenAI-compatible, so those apps can't connect to it. An OpenAI-compatible endpoint is on the [roadmap](roadmap.md).
+Probably, through llama.cpp: `llama-server` serves an OpenAI-compatible API with the soul applied ([guide](guides/llama-cpp.md)). This hasn't been tested with those apps. Imprint's own [HTTP API](reference/api.md) is not OpenAI-compatible.
 
 ## Is my data sent anywhere?
 

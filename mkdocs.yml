@@ -84,6 +84,7 @@ nav:
       - Switch models: guides/switch-models.md
       - Cold start: guides/cold-start.md
       - Several voices and backups: guides/voices.md
+      - Run a soul in llama.cpp: guides/llama-cpp.md
       - Run the benchmarks: guides/benchmarks.md
       - Troubleshooting: guides/troubleshooting.md
   - Concepts:

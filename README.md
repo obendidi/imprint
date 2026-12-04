@@ -54,6 +54,7 @@ Imprint stores your style as a **soul**: 256 numbers (1 KB) that adjust the mode
 - **Fix a reply and have it stick.** Edits queue up; *sleep consolidation* trains them into the soul and rolls back any update that scores worse.
 - **Keep facts separate.** Up to 3 relevant facts are added to each prompt. Delete one and it is gone from the next reply. → [Facts and memory](https://obendidi.github.io/imprint/guides/facts/)
 - **Move your soul to another model family.** Retraining only a thin per-model layer kept the style score at 0.91 on Gemma-4. Switching with 0 training steps is an early research feature. → [Switch models](https://obendidi.github.io/imprint/guides/switch-models/)
+- **Run your soul in llama.cpp.** Export a trained soul as a 1 MB standard adapter and run it wherever llama.cpp runs. Its style score was 0.84 there, against 0.94 in Imprint. → [Run a soul in llama.cpp](https://obendidi.github.io/imprint/guides/llama-cpp/)
 - **Start from 4 messages.** Paste 4 things a person or character wrote and get a starting soul in about 35 ms (the first call in a session takes about 13 s).
 - **Compare side by side.** Every chat shows the base model and the model with your soul, so you can see what the soul changes.
 
@@ -122,7 +123,7 @@ Method, raw numbers and caveats: [Results](https://obendidi.github.io/imprint/re
 
 Imprint is a research prototype, measured on one machine with small test sets. Before you rely on it:
 
-- This version runs models with MLX, so it needs Apple Silicon. Nothing in the method depends on it: running souls in Ollama, vLLM or llama.cpp is on the [roadmap](https://obendidi.github.io/imprint/roadmap/).
+- Training a soul needs MLX, so Apple Silicon. A trained soul then runs in llama.cpp ([guide](https://obendidi.github.io/imprint/guides/llama-cpp/)); vLLM support is built but not yet run on a GPU, and Ollama no longer loads adapters.
 - Souls moved by the hub can make Gemma-4 repeat itself at temperature 0 (1 of 8 test souls).
 - One voice per data folder. Use a separate `IMPRINT_DATA_DIR` for each voice or character.
 - Fictional characters, long sessions (100+ turns) and human ratings have not been tested.
