@@ -81,3 +81,51 @@ def test_markdown_quote_lines_do_not_count_as_repeats() -> None:
 
 def test_short_refrain_is_not_flagged() -> None:
     assert not loop_check("Words, words, words.").flagged
+
+
+def test_nearest_voice_picks_closest_centroid() -> None:
+    import numpy as np
+
+    from imprint.judge import nearest_voice
+
+    refs = {"a": np.array([[1.0, 0.0], [0.9, 0.1]]), "b": np.array([[0.0, 1.0], [0.1, 0.9]])}
+    replies = np.array([[0.8, 0.2], [0.3, 0.7]])
+    assert nearest_voice(replies, refs) == ["a", "b"]
+
+
+def test_pair_outcome_needs_both_orders_to_agree() -> None:
+    from imprint.judge import pair_outcome
+
+    assert pair_outcome(0.9, 0.2) == "win"
+    assert pair_outcome(0.1, 0.8) == "loss"
+    assert pair_outcome(0.9, 0.9) == "tie"  # the judge always picked A
+    assert pair_outcome(0.2, 0.3) == "tie"  # the judge always picked B
+
+
+def _rate_pairs_module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "rate_pairs", Path(__file__).resolve().parents[1] / "scripts" / "rate_pairs.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_cohen_kappa_matches_known_values() -> None:
+    module = _rate_pairs_module()
+    same = ["win", "loss", "tie", "win"]
+    assert module.cohen_kappa(same, same) == 1.0
+    # observed 0.5, expected 0.5 -> 0
+    assert module.cohen_kappa(["win", "win", "loss", "loss"], ["win", "loss", "win", "loss"]) == 0.0
+
+
+def test_rater_outcome_follows_the_tested_setup_across_sides() -> None:
+    module = _rate_pairs_module()
+    pair = {"id": "p001", "first": "soul_name", "a_arm": "name", "b_arm": "soul_name"}
+    assert module.rater_outcome(pair, "b") == "win"
+    assert module.rater_outcome(pair, "a") == "loss"
+    assert module.rater_outcome(pair, "equal") == "tie"
+    with pytest.raises(ValueError):
+        module.rater_outcome(pair, "B")

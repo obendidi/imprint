@@ -104,6 +104,7 @@ nav:
       - Results: results.md
       - MoE benchmark report: moe-benchmarks.md
       - Platonic Soul benchmark report: platonic-soul-results.md
+      - Roleplay benchmark: roleplay-benchmark.md
       - Limits and status: status.md
   - Project:
       - FAQ: faq.md

@@ -44,6 +44,21 @@ The style checklist doesn't look for repetition, so a reply that loops can still
 
 The flagged replies repeat a line three times, repeat one sentence pattern until the token limit, repeat `Next step:` four times, or print 49 empty bullets. Soul replies also invent figures the question didn't give, such as "10x throughput", which no check here catches. `scripts/bench_moe.py` now saves all 8 replies per arm, each with its loop flag. Raw output: [`docs/judge_saved_outputs.json`](https://github.com/obendidi/imprint/blob/main/docs/judge_saved_outputs.json).
 
+## Roleplay benchmark
+
+Souls trained on 32 real lines each for 8 famous book characters (Sherlock Holmes, Hamlet, Long John Silver, Scrooge, Lord Henry Wotton, Elizabeth Bennet, Marcus Aurelius, Socrates), on Qwen3.6, compared with prompt-only setups on 12 modern messages. Scored by a loop check, a style encoder, a judge model from another family (Gemma-4) and, on a blind sample of 120 pairs, two frontier models.
+
+| | Name prompt | Name prompt + 8 real lines | Soul + name prompt |
+| :--- | :---: | :---: | :---: |
+| Replies flagged as loops | 0 of 96 | 0 of 96 | 29 of 96 |
+| Style match (chance 12.5%, real lines 53%) | 24% | 32% | 47% |
+
+- When soul + name didn't loop, the two frontier models preferred it to the name prompt in 14 and 15 of 18 sampled pairs. When it looped, in 1 and 0 of 6.
+- A soul with no name in the prompt never beat the name prompt: the model already knows these characters from their names.
+- The frontier models agreed with each other on 85% of pairs and with the local judge on 59% and 60%.
+
+Full results, per-character numbers and caveats: [Roleplay benchmark](roleplay-benchmark.md).
+
 ## Zero-training switch and cold start
 
 The research benchmark (`scripts/eval_platonic.py`) checks the hub on three model families: Qwen3.6, Gemma-4 and Llama-3.2. Its final check was a blind test, run once with no tuning: 4 personas the hub had never seen (a German checklist writer, a Socratic coach, a tactical SITREP writer, a Spanish essayist), 4 fresh prompts and 12 fresh facts.
@@ -90,8 +105,8 @@ The same trained soul, exported as a LoRA adapter and run in llama.cpp 1.1.0 on 
 
 - **Small samples.** One voice with 8 test questions; 4 unseen personas with 4 prompts each.
 - **Likelihood is not text.** Persona identification and the nats table measure how likely the model finds real replies. On generated text after a 0-step switch, a per-persona format checklist scored 0.175 out of 1 on Gemma-4 (8 replies). The hub moves probabilities more than it changes what the model writes.
-- **No human ratings.** Nobody has rated whether replies sound like the person.
+- **No human ratings.** Nobody has rated whether replies sound like the person. On the roleplay benchmark, two frontier models stand in.
 - **One machine.** Everything ran on one M4 Pro.
-- **Not measured:** long conversations (100+ turns), fictional characters, group scenes, effects on safety refusals.
+- **Not measured:** long conversations (100+ turns), original (not famous) characters, group scenes, effects on safety refusals.
 
 The full list of limits and known issues is in [Limits and status](status.md).

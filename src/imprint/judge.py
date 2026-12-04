@@ -1,20 +1,36 @@
 """Outside checks for generated replies that don't depend on Imprint's own style checklist.
 
-`loop_check` flags replies that repeat themselves or fall apart: the same line three or more
-times, three or more empty bullets in a row, or a large share of repeated word triples.
-Pure Python, so saved replies from any runtime can be re-scored the same way.
+- `loop_check` flags replies that repeat themselves or fall apart: the same line three or more
+  times, three or more empty bullets in a row, or a large share of repeated word triples.
+- `style_vectors` and `nearest_voice` match a reply to the closest voice with StyleDistance,
+  an open style encoder trained to ignore topic (needs the `judge` dependency group).
+- `pairwise_prompt` and `pair_outcome` set up and score a blind A/B question for a judge model
+  from another family, asked in both orders so position bias cancels out.
 """
 
 from __future__ import annotations
 
+import functools
 import re
 from collections import Counter
 from dataclasses import asdict, dataclass
+
+import numpy as np
 
 MAX_LINE_REPEATS = 3
 MAX_EMPTY_BULLET_RUN = 3
 MAX_REPEATED_TRIGRAM_SHARE = 0.25
 MIN_TOKENS_FOR_TRIGRAMS = 20
+
+STYLE_MODEL = "StyleDistance/styledistance"
+
+PAIRWISE_TEMPLATE = (
+    "You are judging a roleplay. Which reply sounds more like {name} from {work}: their voice, "
+    "wording and way of thinking? Judge only how in-character each reply is, not how helpful, "
+    "long or correct it is.\n\n"
+    "Message: {message}\n\nReply A:\n{reply_a}\n\nReply B:\n{reply_b}\n\n"
+    "Answer with one letter: A or B."
+)
 
 _TOKEN_RE = re.compile(r"\w+|[^\w\s]")
 _EMPTY_BULLET_RE = re.compile(r"\s*[-*•]\s*")
@@ -67,3 +83,43 @@ def loop_check(text: str) -> LoopCheck:
         flagged=bool(reasons),
         reasons=tuple(reasons),
     )
+
+
+@functools.cache
+def _style_model(model_id: str):  # noqa: ANN202
+    from sentence_transformers import SentenceTransformer
+
+    return SentenceTransformer(model_id)
+
+
+def style_vectors(texts: list[str], model_id: str = STYLE_MODEL) -> np.ndarray:
+    """Unit-length style embeddings, one row per text."""
+    vectors = _style_model(model_id).encode(texts, normalize_embeddings=True, batch_size=32)
+    return np.asarray(vectors, dtype=np.float32)
+
+
+def nearest_voice(vectors: np.ndarray, references: dict[str, np.ndarray]) -> list[str]:
+    """For each row, the voice whose mean reference vector is closest by cosine."""
+    ids = list(references)
+    centroids = np.stack([references[i].mean(axis=0) for i in ids])
+    centroids /= np.linalg.norm(centroids, axis=1, keepdims=True)
+    return [ids[j] for j in (vectors @ centroids.T).argmax(axis=1)]
+
+
+def pairwise_prompt(name: str, work: str, message: str, reply_a: str, reply_b: str) -> str:
+    return PAIRWISE_TEMPLATE.format(
+        name=name, work=work, message=message, reply_a=reply_a, reply_b=reply_b
+    )
+
+
+def pair_outcome(p_first_as_a: float, p_first_as_b: float) -> str:
+    """Combine both orders of one comparison into "win", "loss" or "tie" for the first reply.
+
+    `p_first_as_a` is the judge's probability of "A" when the first reply is shown as A;
+    `p_first_as_b` is its probability of "A" when the first reply is shown as B.
+    """
+    if p_first_as_a > 0.5 and p_first_as_b < 0.5:
+        return "win"
+    if p_first_as_a < 0.5 and p_first_as_b > 0.5:
+        return "loss"
+    return "tie"

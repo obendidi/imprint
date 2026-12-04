@@ -31,6 +31,9 @@ dev = [
 docs = [
     "mkdocs-material>=9.6",
 ]
+judge = [
+    "sentence-transformers>=3.0",
+]
 
 [project.urls]
 Homepage = "https://obendidi.github.io/imprint/"

@@ -36,7 +36,7 @@ Other measurements from the same run:
 | Issue | Effect | Workaround |
 | :--- | :--- | :--- |
 | Greedy decoding with a hub soul can loop | At temperature 0 (the chat default), some souls make Gemma-4 repeat a token or a list. In local checks, 1 of 8 souls looped in one run, and persona U01 switched between fluent text and a `<|channel>thought` loop between runs | Not fixed. A non-zero `temperature` (API only) is untested |
-| Trained souls can loop too | A loop check on the saved benchmark replies flagged 1 of 3 soul replies on Gemma-4 (both setups), 2 of 8 in llama.cpp and 0 of 3 on Qwen3.6. See [Loops the checklist misses](results.md#loops-the-checklist-misses) | Not fixed |
+| Trained souls can loop too | A loop check on the saved benchmark replies flagged 1 of 3 soul replies on Gemma-4 (both setups), 2 of 8 in llama.cpp and 0 of 3 on Qwen3.6. In the [roleplay benchmark](roleplay-benchmark.md), 58 of 192 replies from character souls on Qwen3.6 looped. See [Loops the checklist misses](results.md#loops-the-checklist-misses) | Not fixed |
 | Qwen3.6 can't be steered by the hub | A cold start while Qwen3.6 is loaded saves the soul but doesn't apply it | Switch to Gemma-4 with 0 align steps; the saved soul is used |
 | Hub features need the calibration bundle | Without it, 0-step switches and cold start return an error that explains how to download it | See [Getting started](getting-started.md#calibration-data-for-the-hub) |
 | One active imprint per data folder | No per-message switching between voices | One `IMPRINT_DATA_DIR` per voice |
@@ -57,8 +57,8 @@ From [Platonic Soul results](platonic-soul-results.md) and [MoE benchmarks](moe-
 ## Not yet measured
 
 - Voice drift over long conversations (100+ turns).
-- Fictional characters, dialects and multi-character scenes.
-- Human ratings of whether replies sound like the person.
+- Original (not famous) characters and multi-character scenes. Famous book characters are in the [roleplay benchmark](roleplay-benchmark.md).
+- Human ratings of whether replies sound like the person. On the roleplay benchmark, two frontier models rate a blind sample instead.
 - Whether a strong soul changes the base model's safety refusals.
 - Models beyond the three calibrated families, and non-Apple hardware.
 

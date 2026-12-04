@@ -1,6 +1,6 @@
 # Run the benchmarks
 
-**Two scripts reproduce every number in these docs on your own Mac.** Both run locally with MLX and need the full model downloads.
+**These scripts reproduce every number in these docs on your own Mac.** They run locally with MLX and need the full model downloads.
 
 ## MoE voice benchmark
 
@@ -48,6 +48,48 @@ Two retrieval terms used there:
 
 - **Recall@3:** how often the right fact is in the top 3 results.
 - **MRR (mean reciprocal rank):** 1.0 if the right fact is always first, 0.5 if always second, and so on.
+
+## Roleplay benchmark
+
+This benchmark is scored by judges outside Imprint: a loop check, a style encoder, a judge model from another family, and two frontier models that rate a blind sample to check that judge.
+
+```bash
+uv run python scripts/build_roleplay_set.py        # optional: rebuild the character set
+uv run python scripts/bench_roleplay.py            # replies from Qwen3.6, about 26 min
+uv run --group judge python scripts/judge_roleplay.py docs/roleplay/generations_qwen36.json --pairwise
+```
+
+What it does:
+
+1. **Characters.** [`benchmarks/roleplay/characters.json`](https://github.com/obendidi/imprint/blob/main/benchmarks/roleplay/characters.json) holds 8 characters with real lines from public-domain books (Project Gutenberg):
+   - Sherlock Holmes
+   - Hamlet
+   - Long John Silver
+   - Ebenezer Scrooge
+   - Lord Henry Wotton
+   - Elizabeth Bennet
+   - Marcus Aurelius
+   - Socrates
+
+   Each has 32 training lines and 16 held-out reference lines. A local model wrote the message each training line answers.
+2. **Replies.** Every character answers the same 12 modern messages, so the topic doesn't differ between characters. Each message is answered in 5 setups:
+   - a generic assistant
+   - "You are <name>, from <work>" in the prompt
+   - the same plus 8 real lines in the prompt
+   - a soul trained on the 32 lines, with a 3-word prompt and no name
+   - the soul plus the name prompt
+3. **Scoring.** Three judges score the replies:
+   - **Loop check:** flags repeated lines, runs of empty bullets and heavy repetition.
+   - **Style match:** [StyleDistance](https://huggingface.co/StyleDistance/styledistance), an open encoder trained to ignore topic, picks the character whose held-out lines each reply is closest to. Real training lines go through the same test as a ceiling.
+   - **Pairwise judge:** Gemma-4 judges Qwen3.6's replies, and the other way round. It's asked which of two replies to the same message sounds more like the character, in both A/B orders; a side wins only when both orders agree.
+4. **Checking the judge.** `scripts/rate_pairs.py pairs` picks 120 of the judged pairs (3 per character for each comparison) and writes [`pairs_v2_blind.md`](https://github.com/obendidi/imprint/blob/main/benchmarks/roleplay/pairs_v2_blind.md), the instructions and pairs a rater sees, with no setup names. Raters answer A, B or equal and save their answers as `benchmarks/roleplay/ratings_v2_<rater>.json`. `scripts/rate_pairs.py score` reports how often each rater and the judge picked the tested setup, and how often each two of them agree.
+
+   ```bash
+   uv run python scripts/rate_pairs.py pairs docs/roleplay/judge_qwen36.json
+   uv run python scripts/rate_pairs.py score docs/roleplay/judge_qwen36.json benchmarks/roleplay/ratings_v2_*.json
+   ```
+
+The `judge` dependency group installs `sentence-transformers` and PyTorch for the style encoder. The default install doesn't need them.
 
 ## Tests and lint
 
