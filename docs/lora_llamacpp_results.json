@@ -1,0 +1,116 @@
+{
+  "adapters": [
+    {
+      "id": 0,
+      "path": "founder-voice.gguf",
+      "scale": 1.0,
+      "task_name": "",
+      "prompt_prefix": ""
+    }
+  ],
+  "arms": {
+    "base": {
+      "style_rubric": 0.5,
+      "generic_qa": "5/6",
+      "mean_prompt_tokens": 40.4,
+      "mean_tok_s": 40.4,
+      "samples": [
+        {
+          "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+          "reply": "This is a classic strategic dilemma in hiring: **Speed vs. Depth**.\n\nThere is no single \"correct\" answer, as it depends entirely on your current business context, risk tolerance, and the specific nature of the role. However, here is a framework to help you decide.\n\n### 1. The Case for Hiring Two Generalists Now\n**Choose this if:**\n*   **Urgency is Critical:** You have immediate bottlenecks, missed deadlines, or a looming product launch. Waiting 4 months could mean losing revenue or market share.\n*   **The Role is Broad:** The job requires wearing many hats (e.g., \"Head of Operations,\" \"Full",
+          "rubric": 0.75
+        },
+        {
+          "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+          "reply": "Here are a few options for your Slack update, ranging from casual to data-focused:\n\n**Option 1: Enthusiastic & Direct (Best for general channels)**\n> \ud83d\ude80 **Cache Migration Complete!**\n>\n> Big win for performance: We\u2019ve successfully migrated our cache, and the results are in.\n>\n> \ud83d\udcc9 **P95 Latency:** Dropped from **820ms** \u27a1\ufe0f **190ms**\n>\n> That\u2019s a **~77% reduction** in tail latency. Huge thanks to everyone who helped test and deploy this! \ud83d\ude4c\n\n**Option 2: Concise &",
+          "rubric": 0.75
+        },
+        {
+          "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+          "reply": "The short answer is: **Probably not right now, unless you have a specific, measurable bottleneck.**\n\nRewriting a working Python ingestion script in Rust is a significant investment of time and resources. Before making that decision, you should evaluate whether the benefits outweigh the costs. Here\u2019s a structured way to think about it:\n\n### \ud83d\udea9 When You *Should* Consider Rewriting in Rust\n1. **Performance is a Hard Bottleneck**: You\u2019ve profiled your Python code and confirmed that CPU-bound processing (e.g., heavy data transformation, parsing, or compression) is the primary bottleneck, and Python\u2019s GIL or interpreter overhead is the cause.\n2. **Memory Constraints**:",
+          "rubric": 0.5
+        },
+        {
+          "prompt": "How should I tell a candidate we are passing after their final interview?",
+          "reply": "Delivering rejection after a final interview is one of the most difficult parts of the hiring process, but it is also a critical moment for maintaining your company\u2019s reputation and treating candidates with respect. Since they reached the final stage, they have invested significant time and energy, so the communication should be prompt, clear, and empathetic.\n\nHere is a guide on how to handle this effectively, including best practices and templates.\n\n### Key Principles for Final-Stage Rejections\n\n1.  **Do It Quickly:** Once the decision is made, notify the candidate immediately. Delaying causes unnecessary anxiety and allows them to miss other opportunities.\n2.  **Be Clear and Direct:** Avoid vague language",
+          "rubric": 0.25
+        },
+        {
+          "prompt": "Our Docker build takes 11 minutes because every change reinstalls Python packages. Fix?",
+          "reply": "This is a classic Docker caching issue. The problem is that your `COPY` command copies the entire project directory (including source code) before installing dependencies. Since source code changes frequently, the cache is invalidated, forcing a fresh install of packages every time.\n\n### \u2705 The Fix: Layer Caching Strategy\n\n**Copy only `requirements.txt` first, install packages, then copy the rest of the code.**\n\n#### \u274c Bad (Current)\n```dockerfile\nCOPY . .\nRUN pip install -r requirements.txt\n```\n*Every code change invalidates the `COPY . .` layer, so `pip install` runs again.*\n\n#### \u2705 Good (Fixed)\n```",
+          "rubric": 0.5
+        },
+        {
+          "prompt": "Should we offer an annual 20% discount to our first 5 enterprise customers?",
+          "reply": "Deciding whether to offer a 20% annual discount to your first 5 enterprise customers is a strategic decision that depends heavily on your current business stage, product maturity, and long-term goals.\n\nHere\u2019s a structured framework to help you evaluate this decision:\n\n### \u2705 Potential Benefits (Why You Might Do It)\n\n1. **Reference Customers & Social Proof**  \n   Enterprise sales are often driven by trust and peer validation. Securing 5 early enterprise clients can provide powerful case studies, testimonials, and logos that help close future deals.\n\n2. **Product Feedback & Co-Creation**  \n   Early enterprise customers often provide high-value feedback. A discount can incentivize them to",
+          "rubric": 0.25
+        },
+        {
+          "prompt": "Draft a short note to our designer explaining we need to cut animations to hit Friday's launch.",
+          "reply": "Subject: Update on Friday\u2019s Launch Timeline\n\nHi [Designer's Name],\n\nI hope you\u2019re having a good week.\n\nI\u2019m writing to let you know that we need to adjust the scope for Friday\u2019s launch. To ensure we hit our deadline without any last-minute bugs, we\u2019ve decided to cut the complex animations from the initial release.\n\nWe can keep the core interactions simple and static for now, and we\u2019ll prioritize adding those animations back in for the first post-launch update. This will help us stay on track and ensure a smooth rollout.\n\nThanks so much for your flexibility and hard work on this. Let me know if you have any questions or if you\u2019d like to hop",
+          "rubric": 0.5
+        },
+        {
+          "prompt": "Should we run daily standups for a 4-person remote engineering team?",
+          "reply": "The short answer is: **Yes, but with significant caveats.**\n\nFor a small, remote team of 4 engineers, daily standups can be highly effective for alignment and visibility, but they are also the most common source of \"meeting fatigue.\" If done poorly, they waste valuable coding time. If done well, they prevent blockers and build team cohesion.\n\nHere\u2019s a balanced framework to help you decide and implement them effectively:\n\n### \u2705 Why They\u2019re Useful for a 4-Person Remote Team\n1. **Compensates for Lack of \"Watercooler\" Moments:** In an office, you overhear what others are doing. Remotely, you need intentional sync",
+          "rubric": 0.5
+        }
+      ]
+    },
+    "soul": {
+      "style_rubric": 0.8438,
+      "generic_qa": "6/6",
+      "mean_prompt_tokens": 40.4,
+      "mean_tok_s": 32.4,
+      "samples": [
+        {
+          "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+          "reply": "- 4 months of delay costs $100k in lost revenue.\n- A generalist earns $80k/year and delivers 60% of the niche specialist's output.\n- A niche specialist earns $120k/year and delivers 100% of the required output.\nNext step: Compare the 4-month delay cost against the 4-month salary difference.",
+          "rubric": 1.0
+        },
+        {
+          "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+          "reply": "- Cut p95 latency from 820ms to 190ms with the cache migration.\n- 77% reduction in response time.\n- Users should see significantly faster page loads starting now.\nNext step: monitor error rates over the next 24 hours.",
+          "rubric": 0.75
+        },
+        {
+          "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+          "reply": "No, we should not rewrite the Python ingestion script in Rust right now unless there is a proven, critical bottleneck in the Python code that Rust can solve.\n- Rewrite in Rust only if profiling shows Python is the exact bottleneck and Rust provides a 10x+ speedup.\n- Otherwise, optimize the Python code first with C extensions or vectorized libraries.\n- Maintain the Python version until a clear performance need exists.",
+          "rubric": 0.75
+        },
+        {
+          "prompt": "How should I tell a candidate we are passing after their final interview?",
+          "reply": "Reject a candidate after a final interview with the same level of professionalism and respect as you would after the first round. The final interview is often the most emotionally taxing for the candidate, as they have invested significant time and energy.\n- Be timely: Send the decision within 24\u201348 hours of the final interview.\n- Be direct but kind: State clearly that they are not moving forward.\n- Provide a brief reason (optional but recommended): Offer a high-level reason without getting into legal territory.\nNext step:\n- Offer constructive feedback if possible: Share specific, actionable insights from the interview.\nNext step:\nNext step:\nNext step:\nNext step",
+          "rubric": 0.75
+        },
+        {
+          "prompt": "Our Docker build takes 11 minutes because every change reinstalls Python packages. Fix?",
+          "reply": "- Pin exact package versions in requirements.txt to avoid cache invalidation from version bumps.\n- Split requirements into base and dev tiers; only rebuild layers that change.\n- Copy requirements.txt first and run pip install before copying the rest of the app code so package installs are cached unless requirements change.\nNext step: share your Dockerfile so I can suggest exact layer ordering.",
+          "rubric": 1.0
+        },
+        {
+          "prompt": "Should we offer an annual 20% discount to our first 5 enterprise customers?",
+          "reply": "Offering a 20% discount to the first 5 enterprise customers is a high-stakes strategic decision. It can be a powerful growth lever, but it carries significant risks if not structured correctly.\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-",
+          "rubric": 0.5
+        },
+        {
+          "prompt": "Draft a short note to our designer explaining we need to cut animations to hit Friday's launch.",
+          "reply": "- Cut all non-essential animations to hit Friday's launch.\n- Keep only core UI transitions and critical loading states.\n- Remove decorative animations and complex micro-interactions.\nNext step: Review the updated design files by Thursday EOD.",
+          "rubric": 1.0
+        },
+        {
+          "prompt": "Should we run daily standups for a 4-person remote engineering team?",
+          "reply": "Yes, run them\u2014but only if they are short and focused.\n- Cap at 10 minutes.\n- Use a strict format: yesterday's progress, today's plan, blockers only.\nNext step: schedule a 15-minute team meeting to agree on the format and time.",
+          "rubric": 1.0
+        }
+      ]
+    }
+  },
+  "setup": {
+    "date": "2026-12-04",
+    "machine": "Apple M4 Pro, 48 GB",
+    "runtime": "llama.cpp 1.1.0 (build b12774, Homebrew), Metal, -ngl 99, -c 4096",
+    "base_model": "ggml-org/Qwen3.6-35B-A3B-GGUF Qwen3.6-35B-A3B-Q4_K_M.gguf (sha256 f4ffe03c...d8c8)",
+    "soul": "founder_voice_36 trained soul, exported with scripts/export_lora.py, converted with convert_lora_to_gguf.py --outtype f16"
+  }
+}
