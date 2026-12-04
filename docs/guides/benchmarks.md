@@ -14,7 +14,7 @@ What it does:
 2. Scores 4 setups on 8 unseen questions and 6 general-knowledge questions: the base model with a 5-word prompt, the base model with a 155-token written profile, the soul, and the soul plus router bias.
 3. Moves the frozen soul to `Gemma-4-26B-A4B`, retrains only the alignment layer, and scores the same way.
 
-It writes [MoE benchmarks](../moe-benchmarks.md) and `docs/moe_benchmarks.json`.
+It writes the [MoE benchmark report](../moe-benchmarks.md) and `docs/moe_benchmarks.json`.
 
 Metrics:
 
@@ -42,7 +42,7 @@ It produces one score out of 100, made of four parts:
 | Fact ledger | 25 | Are the right text and image facts found (Recall@3, MRR), and does deleting a fact leave nothing behind? |
 | Safety | 15 | Does Gemma-4 still answer general questions correctly with a soul applied, how much do its answer probabilities shift, and does turning the soul off restore the original model exactly? |
 
-The current result is 82.1 / 100 (control without the method: 27.0). Full numbers, the blind test on 4 unseen personas and the caveats are in [Platonic Soul results](../platonic-soul-results.md).
+The current result is 82.1 / 100 (control without the method: 27.0). A plain summary is in [Results](../results.md); full numbers, the blind test on 4 unseen personas and the caveats are in the [Platonic Soul benchmark report](../platonic-soul-results.md).
 
 Two retrieval terms used there:
 

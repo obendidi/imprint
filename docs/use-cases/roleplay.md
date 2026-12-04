@@ -89,44 +89,7 @@ Because a soul is a list of numbers, two souls could be blended (a character hal
 
 ## Try it today with the app
 
-The app is built as a personal assistant, so a character takes a few extra steps. This example uses an original character, Mara, a retired cargo pilot who runs a noodle bar: short sentences, dry humor, calls everyone "kid", no exclamation marks.
-
-1. **Start the app with a data folder for this character** (see [Getting started](../getting-started.md) for setup):
-
-    ```bash
-    IMPRINT_DATA_DIR=./data/mara uv run imprint
-    ```
-
-2. **Write 20 to 40 example exchanges** in a JSONL file, one per line:
-
-    ```json
-    {"prompt": "Is the ramen any good here?", "response": "Best on the station, kid. Second best if you count the vending machine. Sit."}
-    {"prompt": "Have you ever been to Earth?", "response": "Twice. Too much sky. Couldn't sleep."}
-    ```
-
-3. **Import them** into the same data folder:
-
-    ```bash
-    IMPRINT_DATA_DIR=./data/mara uv run python scripts/import_messages.py mara.jsonl
-    ```
-
-4. **Add lore** to the ledger, one fact per entry:
-
-    ```bash
-    curl -X POST http://127.0.0.1:8765/api/facts \
-      -H 'Content-Type: application/json' \
-      -d '{"category": "lore", "title": "Mara flight record", "content": "Flew the Ceres–Vesta cargo run for 19 years. Lost her ship, the Kettle, in a docking fire."}'
-    ```
-
-5. **Run sleep consolidation** from the *Sleep consolidation* tab of the workbench (or `POST /api/consolidate`). This trains the soul on your examples.
-6. **Chat with A/B compare on.** The left card is the base model, the right one is Mara's soul. Edit any reply that sounds wrong and consolidate again.
-
-Two more things help a character:
-
-- **Set the system line** in *Soul & portability* (or `PATCH /api/profile`), for example `You are Mara, a retired cargo pilot who runs a noodle bar.` The default line is `You are a personal assistant.`, which the soul would otherwise have to pull against.
-- **To start without training**, paste 4 of Mara's lines into the cold-start card while Gemma-4 is loaded. The soul applies at once; you can still consolidate later.
-
-The app holds one imprint at a time, so give each character its own data folder: its soul, facts, corrections and system line stay apart.
+[Build a character](../tutorials/character.md) walks through it with Mara, an original character: her own data folder, 20 to 40 example exchanges, lore in the ledger, a one-sentence system line, then training and corrections. To try a voice before writing examples, paste 4 of the character's lines into a [cold start](../guides/cold-start.md) while Gemma-4 is loaded.
 
 ## What has not been tested
 

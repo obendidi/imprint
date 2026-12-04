@@ -53,14 +53,6 @@ A hub switch to a model the hub can't steer returns HTTP 409 with the reason, an
 
 The hub moves the model's probabilities more than it shows in generated text, and greedy decoding can loop for some souls. See [Known issues](../status.md#known-issues).
 
-## Supported models
+## Which models
 
-| Model | Size on disk (4-bit) | Hub | In the picker |
-| :--- | :---: | :--- | :---: |
-| `mlx-community/Qwen3.6-35B-A3B-4bit` | 20.4 GB | Souls can be read on it, not steered | yes (default) |
-| `lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit` | 15.6 GB | Read and steered | yes (default target) |
-| `mlx-community/Llama-3.2-3B-Instruct-4bit` | 1.7 GB | Read and steered | no, use the API |
-| `mlx-community/Qwen3-30B-A3B-Instruct-2507-4bit` | 17.2 GB | Not calibrated; alignment retraining only (not benchmarked) | yes |
-| `mlx-community/Qwen3-1.7B-4bit` | 1.0 GB | Not calibrated; alignment retraining only (not benchmarked) | yes |
-
-Set the model loaded at start with `IMPRINT_MODEL` and the default switch target with `IMPRINT_PORT_TARGET_MODEL` (see [API and settings](../reference/api.md)).
+Hub switches with 0 align steps go to Gemma-4 or Llama-3.2. Switches with align steps above 0 work for every listed model. Sizes, memory and status for each are in [Supported models](../reference/models.md).
