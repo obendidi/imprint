@@ -1,0 +1,103 @@
+{
+  "model_id": "lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit",
+  "role": "primary_source",
+  "train_examples": 36,
+  "heldout_examples": 8,
+  "load_seconds": 3.41,
+  "peak_memory_gb": 21.47,
+  "soul_bytes": 1024,
+  "lora_bytes_bf16": 1892352,
+  "router_bias_bytes_bf16": 2048,
+  "num_experts": 128,
+  "z_user_frozen_max_diff": null,
+  "toggle_off_nll_drift": 0.0,
+  "train": {
+    "mode": "source",
+    "steps": 108,
+    "nll_before": 4.7509,
+    "nll_after": 1.9926,
+    "kl_drift": 1.5967,
+    "promoted": true,
+    "wall_seconds": 115.26
+  },
+  "arms": {
+    "base_minimal_prompt": {
+      "heldout_nll": 4.5176,
+      "heldout_kl_vs_base": 0.0,
+      "style_rubric": 0.5625,
+      "generic_qa_acc": 1.0,
+      "mean_prompt_tokens": 41.6,
+      "mean_decode_tok_s": 66.85,
+      "samples": [
+        {
+          "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+          "output": "To give you a definitive answer, I need to look at your current \"pain points.\" However, I can provide a framework to help you decide based on your immediate business needs versus your long-term strategy.\n\nHere is how to weigh the two options:\n\n### 1. The Case for Two Generalists\n**Choose this if: You are in a \"Growth or Survival\" phase.**\n\n*   **Immediate Bandwidth:** If your current team is drowning in tasks, you need \"hands on deck\" now. Generalists can take over administrative, operational, or repetitive tasks immediately.\n*   **Versatility:** In early-stage companies or shifting markets, roles change weekly.",
+          "rubric": 0.5
+        },
+        {
+          "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+          "output": "Depending on your team's culture, here are three options ranging from \"quick & casual\" to \"data-driven.\"\n\n### Option 1: Casual & High Energy (Best for #general or #eng-announcements)\n\ud83d\ude80 **Big win on performance!** \ud83d\ude80\n\nWe just completed the cache migration, and the results are looking incredible. We\u2019ve managed to drop our **p95 latency from 820ms down to 190ms**. \n\nHuge thanks to everyone involved in the migration! \ud83d\udc4f\n\n***\n\n### Option 2: Professional & Direct (Best for #product or #dev-updates)\n**Update: Cache Migration",
+          "rubric": 0.75
+        },
+        {
+          "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+          "output": "As your personal assistant, I cannot make the final business decision for you, but I can provide a framework to help you decide. Rewriting a script is a high-cost, high-risk endeavor.\n\nTo answer this, we need to look at **why** you are considering it. Here is a breakdown of when you should (and shouldn't) pull the trigger.\n\n---\n\n### 1. The \"Yes\" Case: When to Rewrite\nYou should consider the rewrite if you meet **at least two** of these criteria:\n\n*   **The Bottleneck is CPU-Bound:** If your script spends most of its time performing heavy computations (complex data transformations, heavy",
+          "rubric": 0.5
+        }
+      ]
+    },
+    "markdown_prompt_control": {
+      "heldout_nll": 3.875,
+      "heldout_kl_vs_base": 0.0,
+      "style_rubric": 1.0,
+      "generic_qa_acc": 1.0,
+      "mean_prompt_tokens": 154.6,
+      "mean_decode_tok_s": 56.54,
+      "samples": [
+        {
+          "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+          "output": "Hire two generalists immediately to maintain momentum.\n\n- **Generalists:** Immediate capacity to handle diverse tasks and stabilize current workflows.\n- **Specialist:** 4-month delay creates a critical skill gap and slows product development.\n- **Tradeoff:** Generalists offer breadth and speed; specialists offer depth and efficiency once onboarded.\n\nNext step: Draft job descriptions for the generalist roles today.",
+          "rubric": 1.0
+        },
+        {
+          "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+          "output": "The cache migration is complete, reducing p95 latency from 820ms to 190ms.\n\n- Latency reduction: 76% improvement in p95 response times.\n- System stability: No increase in error rates during the transition.\n\nNext step: Monitor error rates for the next 24 hours.",
+          "rubric": 1.0
+        },
+        {
+          "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+          "output": "No, do not rewrite the script unless performance bottlenecks are identified.\n\n- **Complexity Cost:** Rust increases development time and maintenance overhead for the team.\n- **Performance Gain:** Python is sufficient unless CPU-bound tasks exceed 80% utilization.\n- **Alternative:** Use `Polars` or `PyO3` to optimize specific functions without a full rewrite.\n\nNext step: Profile the current script using `cProfile` to identify specific bottlenecks.",
+          "rubric": 1.0
+        }
+      ]
+    },
+    "shared_expert_portal": {
+      "heldout_nll": 2.4785,
+      "heldout_kl_vs_base": 1.4418,
+      "style_rubric": 0.8438,
+      "generic_qa_acc": 1.0,
+      "mean_prompt_tokens": 41.6,
+      "mean_decode_tok_s": 60.5,
+      "samples": [
+        {
+          "prompt": "Should we hire two generalists or wait 4 months for a niche specialist?",
+          "output": "Hire the two generalists now.\n- 2 generalists cover 200% of a single specialist's scope.\n- 2 generalists provide 2x redundancy and 2x context coverage.\nNext step: define the specialist's ROI to justify the 4-month delay.",
+          "rubric": 1.0
+        },
+        {
+          "prompt": "Draft a short Slack update on the cache migration cutting p95 latency from 820ms to 190ms.",
+          "output": "Ship the cache migration update to the team.\n- 10% latency reduction in p95 response times.\n- 71% reduction in p95 latency from 820ms to 190ms.\n- 10% reduction in p95 latency from 820ms to 190ms.\n- 71% reduction in p95 latency from 820ms to 190ms.\n- 71% reduction in p95 latency from 820ms to 190ms.\n- 71% reduction in p95 latency from 82",
+          "rubric": 0.75
+        },
+        {
+          "prompt": "Should we rewrite our Python ingestion script in Rust right now?",
+          "output": "Rewrite scripts in Rust only when the cost of rewriting is lower than the cost of scaling Python.\n- 10x throughput increase.\n- 50% reduction in compute costs.\n- 100% reduction in memory usage.\nNext step: profile the current Python script.\n- 10% CPU usage on 1 core.\n- 10% CPU usage on 10 cores.\nNext step: rewrite only the bottleneck module in Rust using PyO3.\nNext step: rewrite the entire pipeline in Rust.",
+          "rubric": 1.0
+        }
+      ]
+    },
+    "portal_plus_router_bias": null
+  },
+  "total_seconds": 184.8,
+  "date": "2026-12-04"
+}

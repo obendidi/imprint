@@ -72,7 +72,7 @@ IMPRINT_ENGINE=mock uv run imprint    # preview mode: canned replies, no downloa
 
 Open <http://127.0.0.1:8765>. Preview mode shows every screen with sample replies; its scores mean nothing.
 
-To use a real model, run `uv run imprint`. The first chat downloads Qwen3.6-35B-A3B (20.4 GB) from Hugging Face; plan for 48 GB of memory. Model switches without training also need a 24.6 MB calibration bundle, and cold start a 1.1 GB text encoder: see [Getting started](https://obendidi.github.io/imprint/getting-started/).
+To use a real model, run `uv run imprint`. The first chat downloads Qwen3.6-35B-A3B (20.4 GB) from Hugging Face; plan for 48 GB of memory. With less, start on Gemma-4 (21.5 GB peak while training): see [Install](https://obendidi.github.io/imprint/getting-started/#with-less-memory-start-on-gemma-4). Model switches without training also need a 24.6 MB calibration bundle, and cold start a 1.1 GB text encoder: see [Getting started](https://obendidi.github.io/imprint/getting-started/).
 
 **Next:** [Your first soul](https://obendidi.github.io/imprint/tutorials/first-soul/) walks through the app, from describing your voice to checking what the soul changed.
 
@@ -100,11 +100,12 @@ Measured on an Apple M4 Pro (48 GB), 4-bit MLX models, with `scripts/bench_moe.p
 | :--- | :---: | :---: | :---: |
 | Style score on Qwen3.6 | 0.50 | 1.00 | 0.94 |
 | Style score after moving to Gemma-4 | 0.56 | 1.00 | 0.91 |
+| Style score, soul trained directly on Gemma-4 | 0.56 | 1.00 | 0.84 |
 | General questions right (Qwen3.6) | 5/6 | 6/6 | 6/6 |
 | Prompt tokens per message | 40 | 155 | 40 |
 | Decode speed on Qwen3.6 | 85.2 tok/s | 67.0 tok/s | 67.4 tok/s |
 
-The style score is a 4-point checklist for this voice (no filler, conclusion first, short bullets, a `Next step:` line), not a human rating. For the Gemma-4 row the soul stayed frozen and only a thin per-model layer was retrained.
+The style score is a 4-point checklist for this voice (no filler, conclusion first, short bullets, a `Next step:` line), not a human rating. For the "after moving" row, the Qwen3.6 soul stayed frozen and only a thin per-model layer was retrained; the "directly" row trained a soul on Gemma-4 itself (measured 2026-12-04).
 
 **Switching with 0 training steps is early research.** The calibration hub moved the souls of 4 personas it had never seen onto Gemma-4 and Llama-3.2, and the steered model rated the right persona's real replies as the most likely 78% of the time (chance is 25%). That measures likelihood, not writing: in replies Gemma-4 generated after the switch, a per-persona format checklist scored 0.175 out of 1 (8 replies), and at temperature 0 some souls make it repeat itself.
 
