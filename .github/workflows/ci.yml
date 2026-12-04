@@ -15,8 +15,8 @@ concurrency:
 jobs:
   app:
     name: Lint, tests and preview-mode quickstart
-    # MLX needs Apple Silicon.
-    runs-on: macos-14
+    # MLX needs Apple Silicon; macos-latest runs on arm64.
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
