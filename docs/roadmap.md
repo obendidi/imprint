@@ -14,8 +14,6 @@
 
 ## Proposed
 
-8. In the wizard, ask for at least 4 messages and say when Founder Voice examples are added.
-9. Use the docs' words in the app: "soul" instead of `z_user`, and no "Profile-to-PEFT" labels.
-10. Add an OpenAI-compatible chat endpoint to Imprint itself. For trained souls, llama.cpp's server already offers one.
-11. List Llama-3.2-3B in the model picker; today it is reachable only through the API.
-12. Record the calibration bundle version in the soul file, and add a soul import.
+8. Add an OpenAI-compatible chat endpoint to Imprint itself. For trained souls, llama.cpp's server already offers one.
+9. List Llama-3.2-3B in the model picker; today it is reachable only through the API.
+10. Record the calibration bundle version in the soul file, and add a soul import.

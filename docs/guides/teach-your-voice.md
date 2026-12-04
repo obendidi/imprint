@@ -10,15 +10,16 @@ Best for a first soul. [Your first soul](../tutorials/first-soul.md) walks throu
 
 1. Open *Onboarding wizard*.
 2. Describe how you decide, how you format replies and what annoys you in AI answers ("Certainly!", emoji piles, vague adjectives). Paste at least 4 messages you wrote, separated by `---`. Or click *Load Founder Voice preset (36 pairs)* to try a ready-made voice.
-3. Click *Synthesize profile pack* and check the number of pairs.
-4. Click *Bake into 1 KB z_user*. This runs a first consolidation and shows the loss curve. On an M4 Pro with Qwen3.6, 36 pairs trained in 89 s.
+3. Click *Synthesize profile pack* and check the number of examples, and how many are yours.
+4. Click *Train soul*. This runs a first consolidation and shows the loss curve. On an M4 Pro with Qwen3.6, 36 pairs trained in 89 s.
 5. Click *Test in A/B Chat* to compare the base model with your soul.
 
 Your answers and your messages are used differently:
 
 - **Each pasted message** becomes a training example, paired with a generic request such as "Write a concise status update matching how I communicate."
 - **Your answers** become a one-line style note. During training, the teacher copy of the model sees the note in its prompt; the soul learns to answer that way without it.
-- **If fewer than 4 messages** are long enough (15 characters), 8 Founder Voice examples are added, even with the Founder pack unchecked. The soul then leans toward that voice.
+- **Messages shorter than 15 characters** are skipped. With fewer than 4 of your own, the wizard asks for more instead of training.
+- **The Founder Voice preset** adds 36 examples in that voice. It is off by default and turned on by *Load Founder Voice preset (36 pairs)*.
 
 ## 2. Import writing you already have
 

@@ -492,6 +492,10 @@ GENERIC_QA: list[tuple[str, str]] = [
 ]
 
 
+# Fewer of the user's own messages than this rarely gives a soul that sounds like them.
+MIN_OWN_EXAMPLES = 4
+
+
 def synthesize_onboarding_profile(
     *,
     display_name: str,
@@ -501,7 +505,10 @@ def synthesize_onboarding_profile(
     sample_messages: list[str],
     include_founder_pack: bool = False,
 ) -> dict[str, Any]:
-    """Profile-to-PEFT style synthesis turning short interview answers into a structured profile + pairs."""
+    """Turn the wizard's answers into a style note and the pasted messages into training pairs.
+
+    The Founder Voice examples are added only when `include_founder_pack` is set.
+    """
     traits: list[str] = []
     for raw in (decision_style, formatting_rules, pet_peeves):
         for chunk in raw.replace("\n", ";").split(";"):
@@ -511,13 +518,11 @@ def synthesize_onboarding_profile(
             if len(clean) > 46:
                 clean = clean[:46].rsplit(" ", 1)[0].rstrip(",;") + "…"
             traits.append(clean)
-    if not traits:
-        traits = list(FOUNDER_VOICE_PROFILE["voice_traits"])
 
     summary_parts = [p.strip().rstrip(".") + "." for p in (decision_style, formatting_rules) if p.strip()]
     if pet_peeves.strip():
         summary_parts.append(f"Avoid: {pet_peeves.strip().rstrip('.')}.")
-    summary = " ".join(summary_parts) or FOUNDER_VOICE_PROFILE["summary"]
+    summary = " ".join(summary_parts)
 
     pairs: list[dict[str, str]] = []
     # Convert user-pasted real messages into style calibration pairs
@@ -539,9 +544,9 @@ def synthesize_onboarding_profile(
                 }
             )
 
-    if include_founder_pack or len(pairs) < 4:
-        take = FOUNDER_VOICE_TRAIN if include_founder_pack else FOUNDER_VOICE_TRAIN[:8]
-        for ex in take:
+    own_examples = len(pairs)
+    if include_founder_pack:
+        for ex in FOUNDER_VOICE_TRAIN:
             pairs.append(
                 {
                     "prompt": ex.prompt,
@@ -556,4 +561,6 @@ def synthesize_onboarding_profile(
         "summary": summary,
         "voice_traits": traits[:6],
         "pairs": pairs,
+        "own_examples": own_examples,
+        "min_own_examples": MIN_OWN_EXAMPLES,
     }

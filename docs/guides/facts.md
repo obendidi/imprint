@@ -46,7 +46,7 @@ Because the match is by keyword:
 
 ## Turning the ledger off
 
-Uncheck *Retrieve from Fact Ledger* in chat, or send `"use_ledger": false` to `POST /api/chat`, to answer without facts. Do this to check what the soul does on its own: in one local check, a retrieved fact in the prompt turned the trained voice's reply into a checklist, while the same question without the fact got the trained voice.
+Uncheck *Use facts from the ledger* in chat, or send `"use_ledger": false` to `POST /api/chat`, to answer without facts. Do this to check what the soul does on its own: in one local check, a retrieved fact in the prompt turned the trained voice's reply into a checklist, while the same question without the fact got the trained voice.
 
 ## Export
 
