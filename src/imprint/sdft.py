@@ -20,14 +20,10 @@ import mlx.nn as nn
 import mlx.optimizers as optim
 import numpy as np
 
+from imprint.corpus import TrainingExample
 from imprint.portal_mlx import PorTALHandle
 
-
-@dataclass
-class TrainingExample:
-    prompt: str
-    preferred_response: str
-    style_hint: str = ""
+__all__ = ["TrainingExample"]
 
 
 @dataclass

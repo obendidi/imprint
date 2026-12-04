@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import gc
 import json
-import re
 import time
 from pathlib import Path
 from typing import Any
@@ -36,39 +35,10 @@ from imprint.sdft import (
     evaluate_examples_nll_and_kl,
     run_sdft_consolidation,
 )
+from imprint.style_rubric import score_style_rubric
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MINIMAL_SYS = "You are a personal assistant."
-
-FLUFF_RE = re.compile(
-    r"\b(certainly|sure!|great question|happy to help|wonderful|thrilled|delighted|simply|seamlessly|significantly)\b",
-    re.IGNORECASE,
-)
-
-
-def score_style_rubric(text: str) -> float:
-    """Deterministic 4-point rubric measuring learned voice habits (0.0 to 1.0)."""
-    clean = text.strip()
-    if not clean:
-        return 0.0
-    lines = [ln.strip() for ln in clean.splitlines() if ln.strip()]
-    score = 0.0
-    # 1. No pleasantry / AI fluff
-    if not FLUFF_RE.search(clean):
-        score += 0.25
-    # 2. Explicit "Next step:" line
-    if re.search(r"next step\s*:", clean, re.IGNORECASE):
-        score += 0.25
-    # 3. Concise bullet structure
-    if any(ln.startswith(("-", "•", "*")) for ln in lines):
-        score += 0.25
-    # 4. Tight length (<= 115 words) and conclusion on line 1 (<= 28 words)
-    words = clean.split()
-    first_words = lines[0].split() if lines else []
-    if 12 <= len(words) <= 115 and len(first_words) <= 28:
-        score += 0.25
-    return score
-
 
 def gen_once(
     model: Any, tokenizer: Any, sys_prompt: str, user_prompt: str, max_tokens: int = 140
