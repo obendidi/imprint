@@ -2,7 +2,7 @@
 
 **A character in Imprint is a soul for how they talk and a set of ledger facts for what they know, kept in their own data folder.** This tutorial builds Mara, an original character: a retired cargo pilot who runs a noodle bar. She talks in short sentences with dry humor, calls everyone "kid" and never uses exclamation marks.
 
-Status: <span class="status status--built">Built</span>. Every step below works today. The [roleplay benchmark](../roleplay-benchmark.md) measured famous book characters, not original ones; see [what has not been tested](../use-cases/roleplay.md#what-has-not-been-tested).
+Status: <span class="status status--built">Built</span>. Every step below works today. The [roleplay benchmark](../roleplay-benchmark.md#original-characters) measured 8 original characters like Mara: a soul carries their voice, but 8 of their lines in the prompt still do better; see [what has not been tested](../use-cases/roleplay.md#what-has-not-been-tested).
 
 You need Imprint installed ([Install](../getting-started.md)). Preview mode runs every step, but only a real model shows whether the voice comes through.
 

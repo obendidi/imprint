@@ -293,3 +293,115 @@ def run_sdft_consolidation(
         wall_seconds=wall,
         loss_curve=loss_curve,
     )
+
+
+@dataclass
+class DistillationMetrics:
+    steps: int
+    teacher_replies: int
+    kl_first: float
+    kl_last: float
+    wall_seconds: float
+    loss_curve: list[float]
+
+
+def _chat_prefix_ids(tokenizer: Any, system_prompt: str, user_prompt: str) -> list[int]:
+    text = tokenizer.apply_chat_template(
+        [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
+        tokenize=False,
+        add_generation_prompt=True,
+        enable_thinking=False,
+    )
+    return tokenizer.encode(text, add_special_tokens=False)
+
+
+def _greedy_reply_ids(model: Any, tokenizer: Any, prefix: list[int], max_tokens: int) -> list[int]:
+    from mlx_lm.generate import generate_step
+    from mlx_lm.sample_utils import make_sampler
+
+    eos = set(tokenizer.eos_token_ids)
+    out: list[int] = []
+    for token, _ in generate_step(
+        mx.array(prefix), model, max_tokens=max_tokens, sampler=make_sampler(temp=0.0)
+    ):
+        out.append(int(token))
+        if out[-1] in eos:
+            break
+    return out
+
+
+def run_context_distillation(
+    handle: PorTALHandle,
+    tokenizer: Any,
+    teacher: list[tuple[str, str]],
+    *,
+    student_system_prompt: str,
+    steps: int,
+    lr: float = 5e-4,
+    max_tokens: int = 160,
+    seed: int = 0,
+) -> DistillationMetrics:
+    """Train the soul to answer the way the base model does with more context in its prompt.
+
+    `teacher` holds `(system_prompt, message)` pairs, for example a system prompt with a
+    character's example lines. The base model (soul off) answers each message greedily; the soul,
+    with only `student_system_prompt`, then learns the base model's next-token distribution on
+    those replies: forward KL(teacher || soul) over the vocabulary, one reply per step.
+    """
+    t0 = time.perf_counter()
+    rng = np.random.default_rng(seed)
+    handle.gate(False)
+    items = []
+    for system_prompt, message in teacher:
+        t_prefix = _chat_prefix_ids(tokenizer, system_prompt, message)
+        reply = _greedy_reply_ids(handle.model, tokenizer, t_prefix, max_tokens)
+        items.append((t_prefix, _chat_prefix_ids(tokenizer, student_system_prompt, message), reply))
+
+    handle.adapter.unfreeze_all_for_source_fit()
+    optimizer = optim.AdamW(
+        learning_rate=optim.cosine_decay(lr, max(steps, 1), lr * 0.1), weight_decay=0.01
+    )
+
+    def loss_fn(adapter_mod: Any, s_ids: mx.array, s_start: int, t_logits: mx.array) -> mx.array:
+        handle.gate(True)
+        handle.set_training_slots(adapter_mod.materialize_slots())
+        s_logits = handle.model(s_ids)[:, s_start - 1 : -1, :]
+        return _kl_divergence(t_logits, s_logits)
+
+    loss_and_grad = nn.value_and_grad(handle.adapter, loss_fn)
+    from imprint.portal_mlx import get_model_layers
+
+    layers = get_model_layers(handle.model)
+    adapted = {sp.layer_idx for sp in handle.specs}
+    order: list[int] = []
+    curve: list[float] = []
+    try:
+        for _ in range(steps):
+            if not order:
+                order = list(rng.permutation(len(items)))
+            t_prefix, s_prefix, reply = items[order.pop()]
+            handle.model.eval()
+            handle.gate(False)
+            t_logits = handle.model(mx.array([t_prefix + reply]))[:, len(t_prefix) - 1 : -1, :]
+            mx.eval(t_logits)
+            for idx in adapted:
+                layers[idx].train()
+            loss, grads = loss_and_grad(
+                handle.adapter, mx.array([s_prefix + reply]), len(s_prefix), t_logits
+            )
+            grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
+            optimizer.update(handle.adapter, grads)
+            mx.eval(handle.adapter.parameters(), optimizer.state, loss)
+            curve.append(float(loss.item()))
+    finally:
+        handle.model.eval()
+    handle.refresh_cache()
+    window = max(1, min(16, len(curve)))
+    return DistillationMetrics(
+        steps=steps,
+        teacher_replies=len(items),
+        kl_first=float(np.mean(curve[:window])) if curve else 0.0,
+        kl_last=float(np.mean(curve[-window:])) if curve else 0.0,
+        wall_seconds=time.perf_counter() - t0,
+        loss_curve=curve,
+    )

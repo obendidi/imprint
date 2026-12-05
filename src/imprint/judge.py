@@ -32,7 +32,7 @@ PAIRWISE_TEMPLATE = (
     "You are judging a roleplay. Which reply sounds more like {name} from {work}: their voice, "
     "wording and way of thinking? Judge only how in-character each reply is, not how helpful, "
     "long or correct it is.\n\n"
-    "Message: {message}\n\nReply A:\n{reply_a}\n\nReply B:\n{reply_b}\n\n"
+    "{lines}Message: {message}\n\nReply A:\n{reply_a}\n\nReply B:\n{reply_b}\n\n"
     "Answer with one letter: A or B."
 )
 
@@ -125,9 +125,18 @@ def nearest_voice(vectors: np.ndarray, references: dict[str, np.ndarray]) -> lis
     return [ids[j] for j in (vectors @ centroids.T).argmax(axis=1)]
 
 
-def pairwise_prompt(name: str, work: str, message: str, reply_a: str, reply_b: str) -> str:
+def pairwise_prompt(
+    name: str, work: str, message: str, reply_a: str, reply_b: str, lines: list[str] | None = None
+) -> str:
+    """The pairwise question. For characters the judge can't know, pass some of their lines."""
+    shown = "".join(f"- {line}\n" for line in lines or [])
     return PAIRWISE_TEMPLATE.format(
-        name=name, work=work, message=message, reply_a=reply_a, reply_b=reply_b
+        name=name,
+        work=work,
+        lines=f"Lines {name} has said:\n{shown}\n" if shown else "",
+        message=message,
+        reply_a=reply_a,
+        reply_b=reply_b,
     )
 
 

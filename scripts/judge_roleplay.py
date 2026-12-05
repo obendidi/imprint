@@ -6,7 +6,8 @@
    is closest to. Real training lines are scored the same way as a ceiling.
 3. Pairwise (--pairwise): a judge model from another family answers "which reply sounds more
    like <character>?" for pairs of arms on the same message, in both orders. A side wins only
-   when both orders agree.
+   when both orders agree. For original characters, which the judge can't know, the question
+   also shows 4 of their held-out reference lines.
 
     uv run --group judge python scripts/judge_roleplay.py docs/roleplay/generations_qwen36.json
     uv run --group judge python scripts/judge_roleplay.py docs/roleplay/generations_qwen36.json --pairwise
@@ -38,6 +39,7 @@ JUDGES = {
     "mlx-community/Qwen3.6-35B-A3B-4bit": "lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit",
     "lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit": "mlx-community/Qwen3.6-35B-A3B-4bit",
 }
+JUDGE_LINES = 4  # reference lines shown to the judge for original characters
 # (first, second): the first arm is the one being tested.
 COMPARISONS = [
     ("soul", "assistant"),
@@ -112,17 +114,22 @@ def pairwise_scores(data: dict, generations: list[dict], judge_id: str) -> dict[
                 continue
             other = replies[(cid, idx, second)]
             c = chars[cid]
+            lines = c["reference"][:JUDGE_LINES] if c.get("kind") == "original" else None
             p_ab = _p_a(
                 model,
                 tokenizer,
-                pairwise_prompt(c["name"], c["work"], g["prompt"], g["reply"], other["reply"]),
+                pairwise_prompt(
+                    c["name"], c["work"], g["prompt"], g["reply"], other["reply"], lines
+                ),
                 token_a,
                 token_b,
             )
             p_ba = _p_a(
                 model,
                 tokenizer,
-                pairwise_prompt(c["name"], c["work"], g["prompt"], other["reply"], g["reply"]),
+                pairwise_prompt(
+                    c["name"], c["work"], g["prompt"], other["reply"], g["reply"], lines
+                ),
                 token_a,
                 token_b,
             )
@@ -158,10 +165,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Score roleplay replies with outside judges.")
     parser.add_argument("generations", type=Path)
     parser.add_argument("--pairwise", action="store_true", help="also run the pairwise judge")
+    parser.add_argument("--dataset", type=Path, default=DATASET, help="character file")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
 
-    data = json.loads(DATASET.read_text())
+    data = json.loads(args.dataset.read_text())
     report_in = json.loads(args.generations.read_text())
     generations = report_in["generations"]
     train_lines = {c["id"]: [p["reply"] for p in c["train"]] for c in data["characters"]}

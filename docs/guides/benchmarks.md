@@ -59,9 +59,22 @@ uv run python scripts/bench_roleplay.py --out docs/roleplay/generations_qwen36_k
 uv run --group judge python scripts/judge_roleplay.py docs/roleplay/generations_qwen36_kl03.json --pairwise
 ```
 
+The same scripts run the original characters, with either training recipe:
+
+```bash
+D=benchmarks/roleplay/originals.json
+uv run python scripts/bench_roleplay.py --dataset $D --out docs/roleplay/generations_qwen36_originals.json
+uv run python scripts/bench_roleplay.py --dataset $D --recipe ctx_distill --steps 288 \
+    --out docs/roleplay/generations_qwen36_originals_distill.json   # about 2 h 10 min
+uv run --group judge python scripts/judge_roleplay.py docs/roleplay/generations_qwen36_originals_distill.json \
+    --dataset $D --pairwise
+uv run python scripts/judge_head_to_head.py docs/roleplay/generations_qwen36_originals_distill.json \
+    docs/roleplay/generations_qwen36_originals.json --dataset $D --out docs/roleplay/headtohead_qwen36_originals.json
+```
+
 What it does:
 
-1. **Characters.** [`benchmarks/roleplay/characters.json`](https://github.com/obendidi/imprint/blob/main/benchmarks/roleplay/characters.json) holds 8 characters with real lines from public-domain books (Project Gutenberg):
+1. **Characters.** [`benchmarks/roleplay/characters.json`](https://github.com/obendidi/imprint/blob/main/benchmarks/roleplay/characters.json) holds 8 famous characters with real lines from public-domain books (Project Gutenberg); [`originals.json`](https://github.com/obendidi/imprint/blob/main/benchmarks/roleplay/originals.json) holds 8 original characters written for the benchmark. The famous ones:
    - Sherlock Holmes
    - Hamlet
    - Long John Silver
@@ -83,7 +96,7 @@ What it does:
    - **Loop check:** flags repeated lines, runs of empty bullets and heavy repetition.
    - **Copy check:** the share of a reply's 6-word sequences that appear word for word in the character's training lines. Over 25% counts as reciting.
    - **Style match:** [StyleDistance](https://huggingface.co/StyleDistance/styledistance), an open encoder trained to ignore topic, picks the character whose held-out lines each reply is closest to. Real training lines go through the same test as a ceiling.
-   - **Pairwise judge:** Gemma-4 judges Qwen3.6's replies, and the other way round. It's asked which of two replies to the same message sounds more like the character, in both A/B orders; a side wins only when both orders agree.
+   - **Pairwise judge:** Gemma-4 judges Qwen3.6's replies, and the other way round. It's asked which of two replies to the same message sounds more like the character, in both A/B orders; a side wins only when both orders agree. For original characters, the question also shows 4 of their reference lines.
 4. **Checking the judge.** `scripts/rate_pairs.py pairs` picks 120 of the judged pairs (3 per character for each comparison) and writes [`pairs_v2_blind.md`](https://github.com/obendidi/imprint/blob/main/benchmarks/roleplay/pairs_v2_blind.md), the instructions and pairs a rater sees, with no setup names. Raters answer A, B or equal and save their answers as `benchmarks/roleplay/ratings_v2_<rater>.json`. `scripts/rate_pairs.py score` reports how often each rater and the judge picked the tested setup, and how often each two of them agree.
 
    ```bash

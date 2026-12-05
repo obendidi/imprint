@@ -1,6 +1,6 @@
 # Roleplay benchmark
 
-**On 8 famous characters, souls trained on 32 real lines from each character's book carry the character's style, and with the current training settings 6% of their replies loop, down from 30% in the first run. A soul used with the character's name beat the name prompt alone in 57% of blind comparisons by a judge model from another family, up from 43%. With no name, the soul lost 95 of 96 comparisons to a prompt holding 8 of the character's real lines.** That last gap is the next problem: the soul doesn't yet do what 8 example lines in the prompt do.
+**On 8 famous characters, souls trained on 32 real lines from each character's book carry the character's style, and with the current training settings 6% of their replies loop, down from 30% in the first run. A soul used with the character's name beat the name prompt alone in 57% of blind comparisons by a judge model from another family, up from 43%. With no name, the soul lost 95 of 96 comparisons to a prompt holding 8 of the character's real lines.** The same gap shows on 8 original characters the model can't recognize. Training the soul with context distillation, which teaches it to answer the way the model does with lines in its prompt, beat the standard soul in 89 of 96 head-to-head comparisons and never looped, but still lost to the 8-line prompt in 92 of 96.
 
 Measured on an Apple M4 Pro (48 GB) with `Qwen3.6-35B-A3B` (4-bit MLX), greedy decoding, replies capped at 160 tokens. Current run (2026-12-05, KL weight 0.3): [replies](https://github.com/obendidi/imprint/blob/main/docs/roleplay/generations_qwen36_kl03.json) and [judge scores](https://github.com/obendidi/imprint/blob/main/docs/roleplay/judge_qwen36_kl03.json). First run (2026-12-04, KL weight 0.03): [replies](https://github.com/obendidi/imprint/blob/main/docs/roleplay/generations_qwen36.json), [judge scores](https://github.com/obendidi/imprint/blob/main/docs/roleplay/judge_qwen36.json) and [frontier ratings](https://github.com/obendidi/imprint/blob/main/docs/roleplay/raters_qwen36.json). How to rerun it: [Run the benchmarks](guides/benchmarks.md#roleplay-benchmark).
 
@@ -105,14 +105,57 @@ The fix costs some voice when there is no name: soul vs assistant fell from 81% 
 
 The 8-lines prompt shows what the soul should do. Context distillation trains the soul to answer the way the model does with lines in its prompt, so the prompt can be dropped: the base model, given 8 random real lines and an instruction not to quote them, answers 48 everyday messages (none of them test messages) twice. The soul, with only "Reply to the user.", learns to match the base model's next-token probabilities on those replies.
 
-On the 4 development characters (one run): no loops, no copied lines, soul vs assistant 95%, soul + name vs name 56%. Soul vs 8 lines with no name rose only from 0–1% to 8%, and the distillation loss was still falling when training stopped. Training takes about 7.5 minutes per character, against 1.5. This is the next experiment; see the [roadmap](roadmap.md). The development runs are reproducible with `scripts/lab_soul_loops.py`; numbers for every variant are in [`lab_dev_qwen36.json`](https://github.com/obendidi/imprint/blob/main/docs/roleplay/lab_dev_qwen36.json).
+On the 4 development characters (one run each):
+
+| Context distillation | 96 steps (1 pass) | 288 steps (3 passes) |
+| :--- | :---: | :---: |
+| Looped replies (of 96) | 0 | 2 |
+| Soul vs assistant | 95% | 100% |
+| Soul vs 8 lines, no name | 8% | 12% |
+| Soul + name vs name | 56% | 65% |
+| General QA (4 souls) | 20/24 | 18/24 |
+| Training time per character | 7.5 minutes | 13 minutes |
+
+Neither copied the training lines. Longer training helped, so the original characters below use 288 steps. The development runs are reproducible with `scripts/lab_soul_loops.py`; numbers for every variant are in [`lab_dev_qwen36.json`](https://github.com/obendidi/imprint/blob/main/docs/roleplay/lab_dev_qwen36.json).
+
+## Original characters
+
+Famous characters let the model lean on what it already knows. To measure the case a soul is built for, 8 original characters were written for this benchmark: a lighthouse keeper, an antiquarian bookseller, a teenage chess player who collects insects, a stage illusionist, a village herbalist, a street vendor with his own slang, a retired astronomer and a school headmistress. Claude Fable 5.2 wrote their lines from character concepts set for it. Each has 32 training lines, with the message each answers, and 16 held-out reference lines: [`originals.json`](https://github.com/obendidi/imprint/blob/main/benchmarks/roleplay/originals.json). The name prompt gives their name and setting ("You are Wenna Trask, from the Saltmarsh Light on the island of Keld. Stay in character."), which says nothing about how they talk. The judge can't know them either, so its question also shows 4 of each character's reference lines.
+
+Two ways of training the soul, on the same 12 test messages (2026-12-05):
+
+- **Standard:** 96 steps on the 32 lines with a KL weight of 0.3, 84 to 109 seconds per character.
+- **Context distillation:** 288 steps on the base model's replies to 48 everyday messages given 8 random lines, 12 to 14 minutes per character.
+
+| Original characters | Standard soul | Distilled soul |
+| :--- | :---: | :---: |
+| Looped replies, soul and soul + name | 4 of 192 | 0 of 192 |
+| Soul vs assistant | 80% | 98% |
+| Soul vs name prompt | 2% | 23% |
+| Soul vs 8 lines, no name | 0% | 2% |
+| Soul + name vs name | 76% | 80% |
+| Soul + name vs name + 8 lines | 30% | 40% |
+| General QA (8 souls) | 40 of 48 | 40 of 48 |
+
+Head to head, the judge preferred the distilled soul to the standard one in 89 of 96 comparisons with no name (5 losses, 2 ties), and in 48 to 29 with the name (19 ties). The same question, from the lighthouse keeper's two souls with no name:
+
+> **What do you make of people who stare at their phones all day?**
+>
+> *Standard:* "I don't judge them. I see a complex mix of habit, necessity, and human nature. Some people stare at their phones because they're working on it…"
+>
+> *Distilled:* "They’re just keeping the light on. If you’ve got the wick trimmed, you can burn as long as you like. But if the oil runs out, well, that’s on you. I don’t judge the lamp; I just watch the flame."
+
+The prompts with 8 lines never looped, and recited less than for famous characters: 16 of 96 replies with no name, 22 of 96 with the name. No soul reply recited. The style encoder didn't separate the setups well here: 8 lines with no name matched 38% (real lines 63%), the souls 17% to 25%.
+
+Raw data: [standard](https://github.com/obendidi/imprint/blob/main/docs/roleplay/judge_qwen36_originals.json) and [distilled](https://github.com/obendidi/imprint/blob/main/docs/roleplay/judge_qwen36_originals_distill.json) judge scores, their replies (`generations_qwen36_originals*.json`) and the [head-to-head](https://github.com/obendidi/imprint/blob/main/docs/roleplay/headtohead_qwen36_originals.json).
 
 ## What this shows
 
 - **The soul carries style.** Soul + name matched the right character as often as the characters' own real lines do (53%) and beat both prompt baselines with the judge.
 - **For famous characters, the name is a strong baseline.** The model already knows how Sherlock Holmes talks. A soul with no name never beat the name prompt.
 - **Loops came from training too hard.** Loops fell as the KL weight rose or the steps were halved, and a KL weight of 0.3 cut them from 30% to 6% of soul replies.
-- **The soul doesn't yet replace example lines in the prompt.** With no name, 8 real lines in the prompt beat the soul in 95 of 96 comparisons. Half of those replies recite the lines, but in the development runs the prompt still won every comparison on its replies that copied under 10%: from the lines alone, the model recognizes these characters (Hamlet's reply mentions Polonius and the arras). Original characters would remove that advantage but are not measured yet.
+- **Context distillation is the better way to train a soul.** On original characters it carried the voice with no name, where the standard soul often answered like the assistant, won 89 of 96 head-to-head comparisons, and never looped.
+- **The soul doesn't yet replace example lines in the prompt.** With no name, 8 real lines in the prompt beat the soul in 95 of 96 comparisons for famous characters and 92 to 96 of 96 for original ones. For famous characters the prompt also recites the lines and lets the model recognize who it is (Hamlet's reply mentions Polonius and the arras); for original characters neither explains it. The distillation loss still averaged 0.5 to 0.8 nats per token at the end, so the soul hadn't matched its teacher.
 
 ## Checking the judge
 
@@ -155,7 +198,8 @@ The Gemma-4 judge stays as the local judge, since it runs offline on every reply
 ## Limits
 
 - One model (Qwen3.6), greedy decoding, 12 messages per character. One run per setting; training on the GPU isn't deterministic, and judge win rates varied by about 10 points between runs of the same settings.
-- The fixes were compared on 4 development characters and confirmed on all 8. Context distillation ran only on the development characters.
+- The fixes were compared on 4 development characters and confirmed on all 8. Context distillation ran on the development characters and the 8 original characters, not on all 8 famous ones.
+- The original characters' lines were written by a language model from set concepts, and the judge saw 4 of their reference lines, which it didn't for famous characters.
 - No person rated the replies. Two frontier models stand in on a 120-pair sample of the first run, each rating each pair once in one order; they saw one real line per character, which the judge didn't. The current run has only the local judge.
 - Training messages were written by a local model, not taken from the books.
-- Famous characters favor the name prompt. Original characters, whose voice the model can't know from a name, are the case a soul is built for and are not measured here.
+- Famous characters favor the name prompt; original characters remove that, but there are only 8 of them.

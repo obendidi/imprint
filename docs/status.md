@@ -57,7 +57,7 @@ From [Platonic Soul results](platonic-soul-results.md) and [MoE benchmarks](moe-
 ## Not yet measured
 
 - Voice drift over long conversations (100+ turns).
-- Original (not famous) characters and multi-character scenes. Famous book characters are in the [roleplay benchmark](roleplay-benchmark.md).
+- Multi-character scenes. Famous and original characters are in the [roleplay benchmark](roleplay-benchmark.md).
 - Human ratings of whether replies sound like the person. On the roleplay benchmark, two frontier models rate a blind sample instead.
 - Whether a strong soul changes the base model's safety refusals.
 - Models beyond the three calibrated families, and non-Apple hardware.

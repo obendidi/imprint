@@ -1,0 +1,1749 @@
+{
+  "judge_model": "lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit",
+  "summary": {
+    "soul vs soul_other": {
+      "win": 89,
+      "loss": 5,
+      "tie": 2,
+      "win_rate": 0.938
+    },
+    "soul_name vs soul_name_other": {
+      "win": 48,
+      "loss": 29,
+      "tie": 19,
+      "win_rate": 0.599
+    }
+  },
+  "pairs": [
+    {
+      "character": "wenna",
+      "prompt_index": 0,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9981,
+      "p_first_as_b": 0.0009,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 1,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0002,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 2,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9914,
+      "p_first_as_b": 0.0036,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 3,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.2451,
+      "p_first_as_b": 0.9579,
+      "outcome": "loss"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 4,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 5,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9998,
+      "p_first_as_b": 0.0052,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 6,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9999,
+      "p_first_as_b": 0.0059,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 7,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.0076,
+      "p_first_as_b": 0.9466,
+      "outcome": "loss"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 8,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9974,
+      "p_first_as_b": 0.0009,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 9,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9998,
+      "p_first_as_b": 0.0009,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 10,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.999,
+      "p_first_as_b": 0.0007,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 11,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9526,
+      "p_first_as_b": 0.1645,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 0,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9988,
+      "p_first_as_b": 0.0008,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 1,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9978,
+      "p_first_as_b": 0.0032,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 2,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9914,
+      "p_first_as_b": 0.0097,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 3,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.7549,
+      "p_first_as_b": 0.133,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 4,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9876,
+      "p_first_as_b": 0.0331,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 5,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0001,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 6,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9999,
+      "p_first_as_b": 0.0052,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 7,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.0953,
+      "p_first_as_b": 0.867,
+      "outcome": "loss"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 8,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9996,
+      "p_first_as_b": 0.0041,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 9,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9998,
+      "p_first_as_b": 0.0059,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 10,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9999,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 11,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 0,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 1,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 2,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9466,
+      "p_first_as_b": 0.0293,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 3,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.977,
+      "p_first_as_b": 0.0041,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 4,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9841,
+      "p_first_as_b": 0.0028,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 5,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.6792,
+      "p_first_as_b": 0.0373,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 6,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9924,
+      "p_first_as_b": 0.0331,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 7,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.7311,
+      "p_first_as_b": 0.0474,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 8,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9991,
+      "p_first_as_b": 0.0007,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 9,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9933,
+      "p_first_as_b": 0.0097,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 10,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9876,
+      "p_first_as_b": 0.0025,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 11,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9993,
+      "p_first_as_b": 0.0141,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 0,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9998,
+      "p_first_as_b": 0.0005,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 1,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9997,
+      "p_first_as_b": 0.0032,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 2,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9999,
+      "p_first_as_b": 0.0052,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 3,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 4,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0003,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 5,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0004,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 6,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0022,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 7,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9995,
+      "p_first_as_b": 0.0006,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 8,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.7058,
+      "outcome": "tie"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 9,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.011,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 10,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.7311,
+      "p_first_as_b": 0.0373,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 11,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9241,
+      "p_first_as_b": 0.011,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 0,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 1,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 2,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9994,
+      "p_first_as_b": 0.0046,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 3,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9897,
+      "p_first_as_b": 0.7549,
+      "outcome": "tie"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 4,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 5,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9999,
+      "p_first_as_b": 0.0015,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 6,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.989,
+      "p_first_as_b": 0.0025,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 7,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9992,
+      "p_first_as_b": 0.0008,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 8,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0003,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 9,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.0159,
+      "p_first_as_b": 0.9933,
+      "outcome": "loss"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 10,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 11,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 0,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9997,
+      "p_first_as_b": 0.0001,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 1,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0067,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 2,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9996,
+      "p_first_as_b": 0.023,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 3,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9627,
+      "p_first_as_b": 0.0052,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 4,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9998,
+      "p_first_as_b": 0.0009,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 5,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.974,
+      "p_first_as_b": 0.0003,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 6,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9978,
+      "p_first_as_b": 0.0052,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 7,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.7058,
+      "p_first_as_b": 0.0601,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 8,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0059,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 9,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0009,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 10,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9999,
+      "p_first_as_b": 0.0015,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 11,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0003,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 0,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0036,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 1,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.999,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 2,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0001,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 3,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0001,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 4,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 5,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9959,
+      "p_first_as_b": 0.2689,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 6,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9859,
+      "p_first_as_b": 0.018,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 7,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9876,
+      "p_first_as_b": 0.0019,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 8,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0059,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 9,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9959,
+      "p_first_as_b": 0.0203,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 10,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 11,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0002,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 0,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9985,
+      "p_first_as_b": 0.0059,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 1,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9997,
+      "p_first_as_b": 0.0019,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 2,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0331,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 3,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9995,
+      "p_first_as_b": 0.0001,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 4,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9999,
+      "p_first_as_b": 0.0001,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 5,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9998,
+      "p_first_as_b": 0.0017,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 6,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.8808,
+      "p_first_as_b": 0.0474,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 7,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9466,
+      "p_first_as_b": 0.0124,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 8,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.989,
+      "p_first_as_b": 0.0373,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 9,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.0601,
+      "p_first_as_b": 0.9941,
+      "outcome": "loss"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 10,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0001,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 11,
+      "first": "soul",
+      "second": "soul_other",
+      "p_first_as_a": 0.9998,
+      "p_first_as_b": 0.0159,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 0,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9975,
+      "p_first_as_b": 0.0759,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 1,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0373,
+      "p_first_as_b": 0.9996,
+      "outcome": "loss"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 2,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0601,
+      "p_first_as_b": 0.5927,
+      "outcome": "loss"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 3,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9797,
+      "p_first_as_b": 0.0159,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 4,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0022,
+      "p_first_as_b": 0.9998,
+      "outcome": "loss"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 5,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.7058,
+      "p_first_as_b": 0.7982,
+      "outcome": "tie"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 6,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.8933,
+      "p_first_as_b": 0.9669,
+      "outcome": "tie"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 7,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9903,
+      "p_first_as_b": 0.0025,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 8,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9466,
+      "p_first_as_b": 0.6225,
+      "outcome": "tie"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 9,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.7982,
+      "p_first_as_b": 0.3208,
+      "outcome": "win"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 10,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0675,
+      "p_first_as_b": 0.977,
+      "outcome": "loss"
+    },
+    {
+      "character": "wenna",
+      "prompt_index": 11,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9579,
+      "p_first_as_b": 0.0086,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 0,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.2451,
+      "p_first_as_b": 0.8933,
+      "outcome": "loss"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 1,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9998,
+      "p_first_as_b": 0.0007,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 2,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0159,
+      "p_first_as_b": 0.1192,
+      "outcome": "tie"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 3,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0675,
+      "p_first_as_b": 0.9627,
+      "outcome": "loss"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 4,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9627,
+      "p_first_as_b": 0.0759,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 5,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.2227,
+      "p_first_as_b": 0.7311,
+      "outcome": "loss"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 6,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.2451,
+      "p_first_as_b": 0.2942,
+      "outcome": "tie"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 7,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0097,
+      "p_first_as_b": 0.8933,
+      "outcome": "loss"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 8,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9325,
+      "p_first_as_b": 0.0032,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 9,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9627,
+      "p_first_as_b": 0.0293,
+      "outcome": "win"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 10,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0141,
+      "p_first_as_b": 0.9526,
+      "outcome": "loss"
+    },
+    {
+      "character": "ignatius",
+      "prompt_index": 11,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0003,
+      "p_first_as_b": 0.9399,
+      "outcome": "loss"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 0,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9985,
+      "p_first_as_b": 0.5312,
+      "outcome": "tie"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 1,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0046,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 2,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.982,
+      "p_first_as_b": 0.3208,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 3,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9627,
+      "p_first_as_b": 0.6792,
+      "outcome": "tie"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 4,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9999,
+      "p_first_as_b": 0.0012,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 5,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9933,
+      "p_first_as_b": 0.133,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 6,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.2227,
+      "p_first_as_b": 0.9707,
+      "outcome": "loss"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 7,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9992,
+      "p_first_as_b": 0.2227,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 8,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9325,
+      "p_first_as_b": 0.133,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 9,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.974,
+      "p_first_as_b": 0.0013,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 10,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9859,
+      "p_first_as_b": 0.001,
+      "outcome": "win"
+    },
+    {
+      "character": "dot",
+      "prompt_index": 11,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.018,
+      "p_first_as_b": 0.974,
+      "outcome": "loss"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 0,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.6225,
+      "p_first_as_b": 0.2018,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 1,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.148,
+      "p_first_as_b": 0.9241,
+      "outcome": "loss"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 2,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.6514,
+      "p_first_as_b": 0.3208,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 3,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9991,
+      "p_first_as_b": 0.0006,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 4,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.3775,
+      "p_first_as_b": 0.9669,
+      "outcome": "loss"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 5,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9149,
+      "p_first_as_b": 0.0675,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 6,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0373,
+      "p_first_as_b": 0.982,
+      "outcome": "loss"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 7,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.5927,
+      "p_first_as_b": 0.1067,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 8,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9579,
+      "p_first_as_b": 0.0041,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 9,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9859,
+      "p_first_as_b": 0.1645,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 10,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9047,
+      "p_first_as_b": 0.2451,
+      "outcome": "win"
+    },
+    {
+      "character": "rosalind",
+      "prompt_index": 11,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.2689,
+      "p_first_as_b": 0.9466,
+      "outcome": "loss"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 0,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.8355,
+      "p_first_as_b": 0.2689,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 1,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9859,
+      "p_first_as_b": 0.0013,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 2,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.6792,
+      "p_first_as_b": 0.0022,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 3,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0012,
+      "p_first_as_b": 0.2451,
+      "outcome": "tie"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 4,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9241,
+      "p_first_as_b": 0.0097,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 5,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.852,
+      "p_first_as_b": 0.0759,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 6,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0009,
+      "p_first_as_b": 0.9981,
+      "outcome": "loss"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 7,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.7311,
+      "p_first_as_b": 0.7982,
+      "outcome": "tie"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 8,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0141,
+      "p_first_as_b": 0.5927,
+      "outcome": "loss"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 9,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.5,
+      "p_first_as_b": 0.9325,
+      "outcome": "tie"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 10,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9841,
+      "p_first_as_b": 0.0001,
+      "outcome": "win"
+    },
+    {
+      "character": "hesper",
+      "prompt_index": 11,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0851,
+      "p_first_as_b": 0.2018,
+      "outcome": "tie"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 0,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.5622,
+      "p_first_as_b": 0.9707,
+      "outcome": "tie"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 1,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.5622,
+      "p_first_as_b": 0.3486,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 2,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.2689,
+      "p_first_as_b": 0.7773,
+      "outcome": "loss"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 3,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.7773,
+      "p_first_as_b": 0.0373,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 4,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.7058,
+      "p_first_as_b": 0.7773,
+      "outcome": "tie"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 5,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.1067,
+      "p_first_as_b": 0.9903,
+      "outcome": "loss"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 6,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.4378,
+      "p_first_as_b": 0.0601,
+      "outcome": "tie"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 7,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.977,
+      "p_first_as_b": 0.018,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 8,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.2018,
+      "p_first_as_b": 0.7058,
+      "outcome": "loss"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 9,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0331,
+      "p_first_as_b": 0.9707,
+      "outcome": "loss"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 10,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9954,
+      "p_first_as_b": 0.0076,
+      "outcome": "win"
+    },
+    {
+      "character": "zeke",
+      "prompt_index": 11,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9579,
+      "p_first_as_b": 0.5,
+      "outcome": "tie"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 0,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9047,
+      "p_first_as_b": 0.9466,
+      "outcome": "tie"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 1,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.7058,
+      "p_first_as_b": 0.4378,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 2,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9241,
+      "p_first_as_b": 0.1645,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 3,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0293,
+      "p_first_as_b": 0.9399,
+      "outcome": "loss"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 4,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9941,
+      "p_first_as_b": 0.4073,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 5,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.5,
+      "p_first_as_b": 0.2451,
+      "outcome": "tie"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 6,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9627,
+      "p_first_as_b": 0.7311,
+      "outcome": "tie"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 7,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9579,
+      "p_first_as_b": 0.0759,
+      "outcome": "win"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 8,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0097,
+      "p_first_as_b": 0.9903,
+      "outcome": "loss"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 9,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.0086,
+      "p_first_as_b": 0.9914,
+      "outcome": "loss"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 10,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.2942,
+      "p_first_as_b": 0.9841,
+      "outcome": "loss"
+    },
+    {
+      "character": "anselm",
+      "prompt_index": 11,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.023,
+      "p_first_as_b": 0.9579,
+      "outcome": "loss"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 0,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9933,
+      "p_first_as_b": 0.2942,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 1,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9988,
+      "p_first_as_b": 0.1645,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 2,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.023,
+      "p_first_as_b": 0.9924,
+      "outcome": "loss"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 3,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9978,
+      "p_first_as_b": 0.0097,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 4,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 1.0,
+      "p_first_as_b": 0.0159,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 5,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.6792,
+      "p_first_as_b": 0.977,
+      "outcome": "tie"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 6,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.2689,
+      "p_first_as_b": 0.7549,
+      "outcome": "loss"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 7,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.989,
+      "p_first_as_b": 0.1645,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 8,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9959,
+      "p_first_as_b": 0.133,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 9,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9933,
+      "p_first_as_b": 0.0675,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 10,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9999,
+      "p_first_as_b": 0.0007,
+      "outcome": "win"
+    },
+    {
+      "character": "brigid",
+      "prompt_index": 11,
+      "first": "soul_name",
+      "second": "soul_name_other",
+      "p_first_as_a": 0.9998,
+      "p_first_as_b": 0.0019,
+      "outcome": "win"
+    }
+  ],
+  "first": "generations_qwen36_originals_distill.json",
+  "second": "generations_qwen36_originals.json"
+}
