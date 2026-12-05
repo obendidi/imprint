@@ -74,7 +74,7 @@ curl -X POST http://127.0.0.1:8765/api/consolidate \
 | `mode` | `source` | What can change. `source` trains the soul, the generator core and the alignment layer (use it for the first soul). `z_only` changes only the 1 KB soul (use it for later updates). `port` changes only the alignment layer (used for model switches). |
 | `steps` | 32 | Training steps, between 2 and 120. |
 | `lr` | 0.0004 | Learning rate. |
-| `kl_weight` | 0.04 | How strongly drift from the base model is penalized. |
+| `kl_weight` | 0.3 | How strongly drift from the base model is penalized. Lower values fit the examples more closely but can make replies loop. |
 
 Each run reports four numbers:
 

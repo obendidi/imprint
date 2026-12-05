@@ -79,7 +79,7 @@ class BaseImprintEngine:
         mode: str = "source",
         steps: int = 32,
         lr: float = 4e-4,
-        kl_weight: float = 0.04,
+        kl_weight: float = 0.3,
     ) -> dict[str, Any]:
         raise NotImplementedError
 
@@ -348,7 +348,7 @@ class MLXImprintEngine(BaseImprintEngine):
         mode: str = "source",
         steps: int = 32,
         lr: float = 4e-4,
-        kl_weight: float = 0.04,
+        kl_weight: float = 0.3,
     ) -> dict[str, Any]:
         self.ensure_loaded()
         from imprint.sdft import TrainingExample, run_sdft_consolidation
@@ -646,7 +646,7 @@ class MockImprintEngine(BaseImprintEngine):
         mode: str = "source",
         steps: int = 32,
         lr: float = 4e-4,
-        kl_weight: float = 0.04,
+        kl_weight: float = 0.3,
     ) -> dict[str, Any]:
         corrections = self.store.list_corrections()
         if not corrections:

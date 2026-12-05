@@ -4,7 +4,7 @@
 
 ## Open
 
-1. Make a soul do what example lines in the prompt do. In the [roleplay benchmark](roleplay-benchmark.md), a prompt holding 8 of a character's real lines beat the soul with no name in 95 of 96 comparisons. Context distillation, which trains the soul to answer the way the model does with lines in its prompt, raised soul vs assistant from 70–81% to 95% on 4 development characters with no loops, but only reached 8% against the 8-line prompt. Next: train longer, then test on original characters the model can't recognize from their lines. Then decide the app's KL weight: 0.3 stopped the loops in the app's settings (12 of 96 replies to 1) but weakened the voice with no name (72% to 63% against the assistant).
+1. Make a soul do what example lines in the prompt do. In the [roleplay benchmark](roleplay-benchmark.md), a prompt holding 8 of a character's real lines beat the soul with no name in 95 of 96 comparisons. Context distillation, which trains the soul to answer the way the model does with lines in its prompt, raised soul vs assistant from 70–81% to 95% on 4 development characters with no loops, but only reached 8% against the 8-line prompt. Next: train longer, then test on original characters the model can't recognize from their lines.
 2. Make hub-steered generation reliable at temperature 0, or default hub chats to sampling.
 3. Switch souls per message, so one conversation can hold several voices or characters.
 4. Bring the multimodal fact ledger (image facts, embedding search) from the research pipeline into the app.

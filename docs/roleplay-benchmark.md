@@ -99,7 +99,7 @@ Training only on its own replies made 2 of the 4 souls collapse. A KL weight of 
 
 The fix costs some voice when there is no name: soul vs assistant fell from 81% to 70%, mostly to ties. Without a name, many replies fall back to the assistant voice, such as "I am an artificial intelligence, so I do not have feelings".
 
-**The app's training settings loop too.** The app trains for 32 steps at a learning rate of 4e-4 and a KL weight of 0.04. On the development characters that looped in 12 of 96 replies; with a KL weight of 0.3, in 1 of 96, with soul vs assistant at 63% against 72%. The app's default is unchanged for now.
+**The app's training settings looped too.** The app trains for 32 steps at a learning rate of 4e-4. With its old KL weight of 0.04, souls for the development characters looped in 12 of 96 replies; with 0.3, in 1 of 96, with soul vs assistant at 63% against 72% (within the run-to-run spread). The app now defaults to 0.3. Its training adds a self-distillation term when the profile has a style summary, which these runs didn't use.
 
 ### Context distillation
 
