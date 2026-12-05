@@ -1,6 +1,7 @@
 """Score roleplay benchmark replies with outside judges.
 
-1. Loop check on every reply.
+1. Loop check and copy check on every reply. The copy check measures how much of a reply
+   repeats the character's training lines word for word.
 2. Style match: StyleDistance picks, for each reply, the character whose held-out real lines it
    is closest to. Real training lines are scored the same way as a ceiling.
 3. Pairwise (--pairwise): a judge model from another family answers "which reply sounds more
@@ -21,7 +22,15 @@ from typing import Any
 
 import numpy as np
 
-from imprint.judge import loop_check, nearest_voice, pair_outcome, pairwise_prompt, style_vectors
+from imprint.judge import (
+    MAX_COPIED_SHARE,
+    copied_share,
+    loop_check,
+    nearest_voice,
+    pair_outcome,
+    pairwise_prompt,
+    style_vectors,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATASET = REPO_ROOT / "benchmarks" / "roleplay" / "characters.json"
@@ -32,6 +41,7 @@ JUDGES = {
 # (first, second): the first arm is the one being tested.
 COMPARISONS = [
     ("soul", "assistant"),
+    ("soul", "examples"),
     ("soul", "name"),
     ("soul_name", "name"),
     ("soul_name", "name_examples"),
@@ -154,22 +164,30 @@ def main() -> None:
     data = json.loads(DATASET.read_text())
     report_in = json.loads(args.generations.read_text())
     generations = report_in["generations"]
+    train_lines = {c["id"]: [p["reply"] for p in c["train"]] for c in data["characters"]}
     for g in generations:
         g["loop"] = loop_check(g["reply"]).to_dict()
+        g["copied_share"] = round(copied_share(g["reply"], train_lines[g["character"]]), 3)
 
     loops: dict[str, list[bool]] = defaultdict(list)
+    copies: dict[str, list[float]] = defaultdict(list)
     for g in generations:
         loops[g["arm"]].append(g["loop"]["flagged"])
+        copies[g["arm"]].append(g["copied_share"])
     result: dict[str, Any] = {
         "generations_file": args.generations.name,
         "model_id": report_in["model_id"],
         "loop_flagged_by_arm": {a: f"{sum(v)}/{len(v)}" for a, v in loops.items()},
+        "copied_share_by_arm": {a: round(float(np.mean(v)), 3) for a, v in copies.items()},
+        "recited_by_arm": {
+            a: f"{sum(x > MAX_COPIED_SHARE for x in v)}/{len(v)}" for a, v in copies.items()
+        },
         "style": style_scores(data, generations),
     }
     if args.pairwise:
         result["pairwise"] = pairwise_scores(data, generations, JUDGES[report_in["model_id"]])
     result["replies"] = [
-        {k: g[k] for k in ("character", "prompt_index", "arm", "style_match")}
+        {k: g[k] for k in ("character", "prompt_index", "arm", "style_match", "copied_share")}
         | {"loop_flagged": g["loop"]["flagged"]}
         for g in generations
     ]

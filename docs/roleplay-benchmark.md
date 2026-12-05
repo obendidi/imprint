@@ -1,8 +1,8 @@
 # Roleplay benchmark
 
-**On 8 famous characters, souls trained on 32 real lines from each character's book made replies match the character's style better than prompts did, but 30% of soul replies looped. When a reply from the soul plus the character's name didn't loop, two frontier models rating blind pairs preferred it to the name prompt alone in 14 and 15 of 18 pairs; when it looped, they preferred it in 1 and 0 of 6.** For characters this famous, the model already knows the voice from the name, and a soul with no name lost every comparison against it. The local judge model agreed on the direction but was more cautious. Fixing the loops is the next step.
+**On 8 famous characters, souls trained on 32 real lines from each character's book carry the character's style, and with the current training settings 6% of their replies loop, down from 30% in the first run. A soul used with the character's name beat the name prompt alone in 57% of blind comparisons by a judge model from another family, up from 43%. With no name, the soul lost 95 of 96 comparisons to a prompt holding 8 of the character's real lines.** That last gap is the next problem: the soul doesn't yet do what 8 example lines in the prompt do.
 
-Measured on 2026-12-04 on an Apple M4 Pro (48 GB) with `Qwen3.6-35B-A3B` (4-bit MLX), greedy decoding, replies capped at 160 tokens. Raw data: [replies](https://github.com/obendidi/imprint/blob/main/docs/roleplay/generations_qwen36.json), [judge scores](https://github.com/obendidi/imprint/blob/main/docs/roleplay/judge_qwen36.json) and [frontier ratings](https://github.com/obendidi/imprint/blob/main/docs/roleplay/raters_qwen36.json) (rated 2026-12-05). How to rerun it: [Run the benchmarks](guides/benchmarks.md#roleplay-benchmark).
+Measured on an Apple M4 Pro (48 GB) with `Qwen3.6-35B-A3B` (4-bit MLX), greedy decoding, replies capped at 160 tokens. Current run (2026-12-05, KL weight 0.3): [replies](https://github.com/obendidi/imprint/blob/main/docs/roleplay/generations_qwen36_kl03.json) and [judge scores](https://github.com/obendidi/imprint/blob/main/docs/roleplay/judge_qwen36_kl03.json). First run (2026-12-04, KL weight 0.03): [replies](https://github.com/obendidi/imprint/blob/main/docs/roleplay/generations_qwen36.json), [judge scores](https://github.com/obendidi/imprint/blob/main/docs/roleplay/judge_qwen36.json) and [frontier ratings](https://github.com/obendidi/imprint/blob/main/docs/roleplay/raters_qwen36.json). How to rerun it: [Run the benchmarks](guides/benchmarks.md#roleplay-benchmark).
 
 ## Setup
 
@@ -28,51 +28,95 @@ Characters and lines come from public-domain books on Project Gutenberg:
 | Assistant | "You are a helpful assistant." | Off |
 | Name | "You are Sherlock Holmes, from The Adventures of Sherlock Holmes. Stay in character." | Off |
 | Name + 8 lines | The name prompt plus 8 of the training lines | Off |
+| 8 lines, no name | "Reply to the user." plus "Reply in the same voice as these lines you have said:" and 8 of the training lines | Off |
 | Soul | "Reply to the user." | On |
 | Soul + name | The name prompt | On |
 
-Each soul trained for 96 steps (3 passes over 32 lines) in 75 to 106 seconds. Every soul passed the consolidation gate. Training made the training lines more likely (NLL down by 0.8 to 1.2) and moved the model's outputs by a KL drift of 0.55 to 1.09. General questions stayed at 5/6 for 6 souls, 6/6 for Hamlet and 4/6 for Socrates, against 5/6 for the base model.
+The 8 lines with no name are the prompt-only way to give a model a voice it can't know from a name, so they are the baseline that matters for original characters.
+
+Each soul trained for 96 steps (3 passes over 32 lines) in 75 to 106 seconds, with a KL weight of 0.3: each step's loss includes how far the soul moves the model's predictions from the base model's on that line. Every soul passed the consolidation gate. Training made the training lines more likely (NLL down by 0.8 to 1.2) and moved the model's outputs by a KL drift of 0.35 to 0.66. Every soul answered 5 of 6 general questions, like the base model.
 
 ## Results
 
-| Setup | Replies flagged as loops | Style match (chance 12.5%, real lines 53%) |
-| :--- | :---: | :---: |
-| Assistant | 0 of 96 | 12.5% |
-| Name | 0 of 96 | 24.0% |
-| Name + 8 lines | 0 of 96 | 32.3% |
-| Soul | 29 of 96 | 30.2% |
-| Soul + name | 29 of 96 | **46.9%** |
+| Setup | Replies flagged as loops | Replies that recite the lines | Style match (chance 12.5%, real lines 53%) |
+| :--- | :---: | :---: | :---: |
+| Assistant | 0 of 96 | 0 of 96 | 12.5% |
+| Name | 0 of 96 | 0 of 96 | 24.0% |
+| Name + 8 lines | 0 of 96 | 3 of 96 | 32.3% |
+| 8 lines, no name | 0 of 96 | 51 of 96 | 53.1% |
+| Soul | 11 of 96 | 0 of 96 | 30.2% |
+| Soul + name | 1 of 96 | 0 of 96 | 53.1% |
 
-**Style match:** StyleDistance, an open style encoder trained to ignore topic, picks which of the 8 characters' held-out lines each reply is closest to. On the characters' own real training lines it picks right 53% of the time; that is the ceiling here, since some voices (Elizabeth Bennet, Lord Henry, Scrooge) sit close together. Leaving out the replies that looped, soul + name still matched 44.8%.
+**Loops:** a reply is flagged when a line repeats 3 or more times, 3 or more empty bullets come in a row, or more than 25% of its word triples repeat.
+
+**Reciting:** a reply recites when more than 25% of its 6-word sequences appear word for word in the character's training lines. The souls copy none; the prompt with 8 lines and no name often answers by stitching those lines together.
+
+**Style match:** StyleDistance, an open style encoder trained to ignore topic, picks which of the 8 characters' held-out lines each reply is closest to. On the characters' own real training lines it picks right 53% of the time; that is the ceiling here, since some voices (Elizabeth Bennet, Lord Henry, Scrooge) sit close together. Copied lines count as a match too, so the 8-lines score is partly recitation.
 
 **Pairwise judge:** Gemma-4-26B-A4B saw two replies to the same message and answered which one sounds more like the character, in both A/B orders. A side wins only when both orders agree; otherwise the comparison counts as a tie. Win rate counts a tie as half.
 
 | Comparison (96 each) | Win | Tie | Loss | Win rate |
 | :--- | :---: | :---: | :---: | :---: |
-| Soul vs assistant | 65 | 26 | 5 | 81% |
-| Soul vs name | 0 | 3 | 93 | 2% |
-| Soul + name vs name | 31 | 20 | 45 | 43% |
-| Soul + name vs name + 8 lines | 33 | 21 | 42 | 45% |
+| Soul vs assistant | 45 | 45 | 6 | 70% |
+| Soul vs 8 lines, no name | 0 | 1 | 95 | 1% |
+| Soul vs name | 0 | 0 | 96 | 0% |
+| Soul + name vs name | 37 | 35 | 24 | 57% |
+| Soul + name vs name + 8 lines | 41 | 26 | 29 | 56% |
 | Name + 8 lines vs name | 34 | 29 | 33 | 51% |
 
-The loops decide most of the soul's losses:
+By character, soul + name beat the name prompt for Holmes (6 wins, 1 loss), Long John Silver (7 wins, 3 losses), Socrates (6 wins, 2 losses) and Elizabeth Bennet (6 wins, 3 losses), and was even or behind for Hamlet, Lord Henry, Scrooge and Marcus Aurelius.
 
-| Soul + name reply | vs name | vs name + 8 lines |
+## Fixing the loops
+
+In the first run, with a KL weight of 0.03, 58 of 192 soul replies looped (30%), and a looped soul + name reply won only 14% of its comparisons. The loops came from training the soul too hard on short lines: the lines average 42 words, and once a reply ran past that length, the soul repeated itself until the token limit.
+
+Several fixes were tried on 4 development characters (Silver, Hamlet, Lord Henry, Socrates; 96 soul replies per change), then the chosen one was rerun on all 8. Training on the GPU isn't deterministic: three runs of the old settings gave 37 to 41 looped replies, and judge win rates varied by about 10 points.
+
+| Change (development characters) | Looped (of 96) | Soul vs assistant | Soul + name vs name |
+| :--- | :---: | :---: | :---: |
+| First-run settings (3 runs) | 37 to 41 | 70% to 81% | 40% to 41% |
+| KL weight ×3 (0.09) | 25 | 77% | 53% |
+| **KL weight ×10 (0.3), chosen** | **5** | 73% | 60% |
+| KL weight ×30 (0.9) | 0 | 60% | 64% |
+| Half the steps | 10 | 63% | 53% |
+| End-of-reply token weighted ×8 | 15 | 91% | 39% |
+| Also train on the soul's own sampled replies (on-policy), scored by the model with 8 lines in its prompt | 19 | 77% | 59% |
+| Train only on the soul's own replies | 60 | not judged | not judged |
+| Context distillation (see below) | 0 | 95% | 56% |
+
+Training only on its own replies made 2 of the 4 souls collapse. A KL weight of 0.3 removed most loops without changing how well the soul fits the real lines (NLL on the training lines within 0.13 of the first run), and the result held on the 4 characters not used to choose it:
+
+| | First run (KL 0.03) | Current (KL 0.3) |
 | :--- | :---: | :---: |
-| Didn't loop (67) | 55% (29 win, 16 tie, 22 loss) | 60% (32 win, 16 tie, 19 loss) |
-| Looped (29) | 14% (2 win, 4 tie, 23 loss) | 12% (1 win, 5 tie, 23 loss) |
+| Looped soul replies, all 8 characters | 58 of 192 | 12 of 192 |
+| Looped soul replies, 4 held-out characters | 21 of 96 | 5 of 96 |
+| Soul + name vs name | 43% | 57% |
+| Soul + name vs name, held-out characters | 46% | 56% |
+| Soul + name vs name + 8 lines | 45% | 56% |
+| Soul + name style match | 46.9% | 53.1% |
+| Soul vs assistant | 81% | 70% |
+| KL drift | 0.55 to 1.09 | 0.35 to 0.66 |
 
-By character, soul + name beat the name prompt clearly for Socrates (10 wins, 1 loss), Marcus Aurelius (7 wins, 2 losses) and Elizabeth Bennet (5 wins, 1 loss). It lost for Long John Silver and Scrooge (1 win, 10 losses each) and Hamlet (2 wins, 8 losses). Silver's soul looped in 10 of 12 replies and Hamlet's in 7.
+The fix costs some voice when there is no name: soul vs assistant fell from 81% to 70%, mostly to ties. Without a name, many replies fall back to the assistant voice, such as "I am an artificial intelligence, so I do not have feelings".
+
+**The app's training settings loop too.** The app trains for 32 steps at a learning rate of 4e-4 and a KL weight of 0.04. On the development characters that looped in 12 of 96 replies; with a KL weight of 0.3, in 1 of 96, with soul vs assistant at 63% against 72%. The app's default is unchanged for now.
+
+### Context distillation
+
+The 8-lines prompt shows what the soul should do. Context distillation trains the soul to answer the way the model does with lines in its prompt, so the prompt can be dropped: the base model, given 8 random real lines and an instruction not to quote them, answers 48 everyday messages (none of them test messages) twice. The soul, with only "Reply to the user.", learns to match the base model's next-token probabilities on those replies.
+
+On the 4 development characters (one run): no loops, no copied lines, soul vs assistant 95%, soul + name vs name 56%. Soul vs 8 lines with no name rose only from 0–1% to 8%, and the distillation loss was still falling when training stopped. Training takes about 7.5 minutes per character, against 1.5. This is the next experiment; see the [roadmap](roadmap.md). The development runs are reproducible with `scripts/lab_soul_loops.py`; numbers for every variant are in [`lab_dev_qwen36.json`](https://github.com/obendidi/imprint/blob/main/docs/roleplay/lab_dev_qwen36.json).
 
 ## What this shows
 
-- **The soul carries style.** With no name in the prompt, the soul alone beat a generic assistant 81% of the time with the judge and matched the right character 30% of the time with the style encoder, against 12.5% for the assistant. The frontier raters often found both replies generic, but never preferred the assistant.
-- **For famous characters, the name is a strong baseline.** The model already knows how Sherlock Holmes talks. A soul with no name never beat the name prompt, and putting 8 real lines in the prompt helped little: 51% against the name alone with the judge on all pairs, 58% and 67% with the frontier models on 24.
-- **Loops are the main failure.** 30% of soul replies repeated a sentence or a line until the token limit; no prompt-only reply did. Without the loops, soul + name beat both prompt baselines with every rater, and by a wide margin with the frontier models. A likely cause is the training recipe: it trains on fixed target text and checks for drift only on the training lines. See [roadmap](roadmap.md).
+- **The soul carries style.** Soul + name matched the right character as often as the characters' own real lines do (53%) and beat both prompt baselines with the judge.
+- **For famous characters, the name is a strong baseline.** The model already knows how Sherlock Holmes talks. A soul with no name never beat the name prompt.
+- **Loops came from training too hard.** Loops fell as the KL weight rose or the steps were halved, and a KL weight of 0.3 cut them from 30% to 6% of soul replies.
+- **The soul doesn't yet replace example lines in the prompt.** With no name, 8 real lines in the prompt beat the soul in 95 of 96 comparisons. Half of those replies recite the lines, but in the development runs the prompt still won every comparison on its replies that copied under 10%: from the lines alone, the model recognizes these characters (Hamlet's reply mentions Polonius and the arras). Original characters would remove that advantage but are not measured yet.
 
 ## Checking the judge
 
-Two frontier models rated a blind sample of 120 of the judged pairs, 3 per character for each comparison: Claude Fable 5.2 (Anthropic) and Gemini 4 Neon (Google). They got the judge's question plus one real line by the character, and answered A, B or equal. They didn't see which setup wrote which reply, and each rated every pair once, in one random order. What they saw: [`pairs_v2_blind.md`](https://github.com/obendidi/imprint/blob/main/benchmarks/roleplay/pairs_v2_blind.md). Their answers, with a short reason for each, are in `benchmarks/roleplay/ratings_v2_*.json`.
+This check ran on the first run's replies (KL weight 0.03), before the fix. Two frontier models rated a blind sample of 120 of the judged pairs, 3 per character for each comparison: Claude Fable 5.2 (Anthropic) and Gemini 4 Neon (Google). They got the judge's question plus one real line by the character, and answered A, B or equal. They didn't see which setup wrote which reply, and each rated every pair once, in one random order. What they saw: [`pairs_v2_blind.md`](https://github.com/obendidi/imprint/blob/main/benchmarks/roleplay/pairs_v2_blind.md). Their answers, with a short reason for each, are in `benchmarks/roleplay/ratings_v2_*.json`.
 
 | Raters | Same verdict | Cohen's kappa |
 | :--- | :---: | :---: |
@@ -110,7 +154,8 @@ The Gemma-4 judge stays as the local judge, since it runs offline on every reply
 
 ## Limits
 
-- One model (Qwen3.6), one run, greedy decoding, 12 messages per character.
-- No person rated the replies. Two frontier models stand in on a 120-pair sample, each rating each pair once in one order; they saw one real line per character, which the judge didn't.
+- One model (Qwen3.6), greedy decoding, 12 messages per character. One run per setting; training on the GPU isn't deterministic, and judge win rates varied by about 10 points between runs of the same settings.
+- The fixes were compared on 4 development characters and confirmed on all 8. Context distillation ran only on the development characters.
+- No person rated the replies. Two frontier models stand in on a 120-pair sample of the first run, each rating each pair once in one order; they saw one real line per character, which the judge didn't. The current run has only the local judge.
 - Training messages were written by a local model, not taken from the books.
 - Famous characters favor the name prompt. Original characters, whose voice the model can't know from a name, are the case a soul is built for and are not measured here.

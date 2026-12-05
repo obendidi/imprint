@@ -13,3 +13,4 @@ data/
 *.pt
 .DS_Store
 benchmarks/visual_notes/
+runs/

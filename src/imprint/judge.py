@@ -2,6 +2,8 @@
 
 - `loop_check` flags replies that repeat themselves or fall apart: the same line three or more
   times, three or more empty bullets in a row, or a large share of repeated word triples.
+- `copied_share` measures how much of a reply repeats known lines word for word, so a reply
+  that recites its examples can't pass for one written in their voice.
 - `style_vectors` and `nearest_voice` match a reply to the closest voice with StyleDistance,
   an open style encoder trained to ignore topic (needs the `judge` dependency group).
 - `pairwise_prompt` and `pair_outcome` set up and score a blind A/B question for a judge model
@@ -21,6 +23,8 @@ MAX_LINE_REPEATS = 3
 MAX_EMPTY_BULLET_RUN = 3
 MAX_REPEATED_TRIGRAM_SHARE = 0.25
 MIN_TOKENS_FOR_TRIGRAMS = 20
+COPY_NGRAM = 6
+MAX_COPIED_SHARE = 0.25
 
 STYLE_MODEL = "StyleDistance/styledistance"
 
@@ -35,6 +39,7 @@ PAIRWISE_TEMPLATE = (
 _TOKEN_RE = re.compile(r"\w+|[^\w\s]")
 _EMPTY_BULLET_RE = re.compile(r"\s*[-*•]\s*")
 _HAS_WORD_RE = re.compile(r"\w")
+_WORD_RE = re.compile(r"\w+")
 
 
 @dataclass(frozen=True)
@@ -83,6 +88,20 @@ def loop_check(text: str) -> LoopCheck:
         flagged=bool(reasons),
         reasons=tuple(reasons),
     )
+
+
+def _word_ngrams(text: str, n: int) -> set[tuple[str, ...]]:
+    words = _WORD_RE.findall(text.lower())
+    return {tuple(words[i : i + n]) for i in range(len(words) - n + 1)}
+
+
+def copied_share(text: str, known: list[str], n: int = COPY_NGRAM) -> float:
+    """Share of the reply's word n-grams that appear word for word in the `known` lines."""
+    grams = _word_ngrams(text, n)
+    if not grams:
+        return 0.0
+    known_grams = set().union(*(_word_ngrams(k, n) for k in known))
+    return len(grams & known_grams) / len(grams)
 
 
 @functools.cache

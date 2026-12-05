@@ -2,7 +2,7 @@
 
 **For roleplay, Imprint splits a character into two small, separate things: a 1 KB soul for how they talk, and a ledger for what they know.** That addresses three standing problems with AI characters: they drift out of voice in long sessions, their descriptions eat the context window, and they change personality when you switch models.
 
-Status: <span class="status status--built">Built</span>. The pieces exist and were measured on writing personas. The [roleplay benchmark](../roleplay-benchmark.md) tested trained souls on 8 famous book characters: they carried the character's style, but 30% of their replies looped. This page separates what was measured from what is an idea.
+Status: <span class="status status--built">Built</span>. The pieces exist and were measured on writing personas. The [roleplay benchmark](../roleplay-benchmark.md) tested trained souls on 8 famous book characters: with the character's name, they beat the name prompt alone, and 6% of soul replies looped. Without the name, 8 real lines in the prompt beat the soul. This page separates what was measured from what is an idea.
 
 ## How AI roleplay works today
 
@@ -95,12 +95,12 @@ Because a soul is a list of numbers, two souls could be blended (a character hal
 
 Be careful with claims beyond the measured results. These are open:
 
-- **Original characters.** The [roleplay benchmark](../roleplay-benchmark.md) trained souls on 8 famous book characters. When a reply from the soul plus the character's name didn't loop, two frontier models rating blind pairs preferred it to the name prompt in 14 and 15 of 18 pairs, but 30% of soul replies looped. For famous characters the model already knows the voice from the name; original characters, the case a soul is built for, are untested.
+- **Original characters.** The [roleplay benchmark](../roleplay-benchmark.md) trained souls on 8 famous book characters. Soul + name beat the name prompt in 57% of judged comparisons, but with no name, a prompt with 8 of the character's real lines beat the soul in 95 of 96. For famous characters the model recognizes the voice from the name, and often from the lines; original characters, the case a soul is built for, are untested.
 - **Moving a character soul.** The hub's calibration and test personas are writing styles and formats (a formal memo, a Socratic coach, a tactical SITREP, a Spanish essayist), not characters with a backstory, a dialect or an archaic way of speaking. A hub calibrated on character voices may work better for roleplay.
 - **Long sessions.** No test has run 100+ turns to measure voice drift with a soul versus a card.
 - **Group scenes.** Several characters in one conversation have not been tried.
 - **Generated text after a 0-step move.** The 78% identification is measured on how likely the model finds each persona's real replies. On Gemma's generated text after a 0-step move, a per-persona format checklist scored 0.175 out of 1 (8 replies), so the voice shows up only partly in what the model writes.
-- **Greedy decoding loops.** With a hub soul on Gemma-4 at temperature 0 (the chat default), some souls make the model repeat a token or a list. This happened for 2 of 8 training personas in the research runs and for 1 of 8 souls in the app check. Trained character souls on Qwen3.6 looped in 58 of 192 replies in the roleplay benchmark. Whether sampling avoids it is untested.
+- **Greedy decoding loops.** With a hub soul on Gemma-4 at temperature 0 (the chat default), some souls make the model repeat a token or a list. This happened for 2 of 8 training personas in the research runs and for 1 of 8 souls in the app check. Trained character souls on Qwen3.6 looped in 58 of 192 replies in the roleplay benchmark with a KL weight of 0.03, and in 12 of 192 with 0.3. Whether sampling avoids it is untested.
 - **Safety behavior.** The safety checks measure factual QA. Whether a strong character soul changes the base model's refusals has not been measured.
 
 ## Consent
