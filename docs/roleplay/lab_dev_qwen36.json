@@ -1,0 +1,1267 @@
+{
+  "app": {
+    "variant": "app",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 10,
+      "soul_name": 2
+    },
+    "at_token_cap": {
+      "soul": 30,
+      "soul_name": 42
+    },
+    "style_match": {
+      "soul": 0.25,
+      "soul_name": 0.542
+    },
+    "copied_share": {
+      "soul": 0.0,
+      "soul_name": 0.0
+    },
+    "generic_qa": "19/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.745,
+        "kl_drift": 0.4118,
+        "promoted": true,
+        "wall_seconds": 51.4,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 3.188,
+        "kl_drift": 0.6103,
+        "promoted": true,
+        "wall_seconds": 53.0,
+        "generic_qa": 5
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 2.2939,
+        "kl_drift": 0.3715,
+        "promoted": true,
+        "wall_seconds": 54.4,
+        "generic_qa": 5
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.53,
+        "kl_drift": 0.4724,
+        "promoted": true,
+        "wall_seconds": 55.3,
+        "generic_qa": 4
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 23,
+        "loss": 2,
+        "tie": 23,
+        "win_rate": 0.719
+      },
+      "soul vs examples": {
+        "win": 0,
+        "loss": 47,
+        "tie": 1,
+        "win_rate": 0.01
+      },
+      "soul vs name": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul_name vs name": {
+        "win": 19,
+        "loss": 11,
+        "tie": 18,
+        "win_rate": 0.583
+      },
+      "soul_name vs name_examples": {
+        "win": 19,
+        "loss": 12,
+        "tie": 17,
+        "win_rate": 0.573
+      }
+    },
+    "total_seconds": 378.5
+  },
+  "app_kl03": {
+    "variant": "app_kl03",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 1,
+      "soul_name": 0
+    },
+    "at_token_cap": {
+      "soul": 48,
+      "soul_name": 47
+    },
+    "style_match": {
+      "soul": 0.292,
+      "soul_name": 0.354
+    },
+    "copied_share": {
+      "soul": 0.0,
+      "soul_name": 0.0
+    },
+    "generic_qa": "20/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.7321,
+        "kl_drift": 0.3001,
+        "promoted": true,
+        "wall_seconds": 51.3,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 3.2246,
+        "kl_drift": 0.4955,
+        "promoted": true,
+        "wall_seconds": 53.0,
+        "generic_qa": 5
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 2.3882,
+        "kl_drift": 0.1966,
+        "promoted": true,
+        "wall_seconds": 53.9,
+        "generic_qa": 5
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.6489,
+        "kl_drift": 0.2219,
+        "promoted": true,
+        "wall_seconds": 52.8,
+        "generic_qa": 5
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 14,
+        "loss": 2,
+        "tie": 32,
+        "win_rate": 0.625
+      },
+      "soul vs examples": {
+        "win": 0,
+        "loss": 47,
+        "tie": 1,
+        "win_rate": 0.01
+      },
+      "soul vs name": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul_name vs name": {
+        "win": 22,
+        "loss": 14,
+        "tie": 12,
+        "win_rate": 0.583
+      },
+      "soul_name vs name_examples": {
+        "win": 18,
+        "loss": 15,
+        "tie": 15,
+        "win_rate": 0.531
+      }
+    },
+    "total_seconds": 406.3
+  },
+  "control": {
+    "variant": "control",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 23,
+      "soul_name": 18
+    },
+    "at_token_cap": {
+      "soul": 29,
+      "soul_name": 37
+    },
+    "style_match": {
+      "soul": 0.312,
+      "soul_name": 0.646
+    },
+    "copied_share": {
+      "soul": 0.0,
+      "soul_name": 0.0
+    },
+    "generic_qa": "18/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.4479,
+        "kl_drift": 0.6268,
+        "promoted": true,
+        "wall_seconds": 81.6,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 2.8911,
+        "kl_drift": 0.9744,
+        "promoted": true,
+        "wall_seconds": 84.7,
+        "generic_qa": 5
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 1.9363,
+        "kl_drift": 0.8348,
+        "promoted": true,
+        "wall_seconds": 85.9,
+        "generic_qa": 3
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.3257,
+        "kl_drift": 0.6099,
+        "promoted": true,
+        "wall_seconds": 84.0,
+        "generic_qa": 5
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 26,
+        "loss": 7,
+        "tie": 15,
+        "win_rate": 0.698
+      },
+      "soul vs examples": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul vs name": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul_name vs name": {
+        "win": 12,
+        "loss": 22,
+        "tie": 14,
+        "win_rate": 0.396
+      },
+      "soul_name vs name_examples": {
+        "win": 11,
+        "loss": 25,
+        "tie": 12,
+        "win_rate": 0.354
+      }
+    },
+    "total_seconds": 499.4
+  },
+  "control_r2": {
+    "variant": "control",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 26,
+      "soul_name": 12
+    },
+    "at_token_cap": {
+      "soul": 25,
+      "soul_name": 43
+    },
+    "style_match": {
+      "soul": 0.375,
+      "soul_name": 0.667
+    },
+    "copied_share": {
+      "soul": 0.001,
+      "soul_name": 0.0
+    },
+    "generic_qa": "19/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.4157,
+        "kl_drift": 0.7373,
+        "promoted": true,
+        "wall_seconds": 81.9,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 2.9067,
+        "kl_drift": 0.9977,
+        "promoted": true,
+        "wall_seconds": 84.6,
+        "generic_qa": 5
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 1.9517,
+        "kl_drift": 0.798,
+        "promoted": true,
+        "wall_seconds": 85.9,
+        "generic_qa": 5
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.189,
+        "kl_drift": 0.6147,
+        "promoted": true,
+        "wall_seconds": 83.9,
+        "generic_qa": 4
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 34,
+        "loss": 4,
+        "tie": 10,
+        "win_rate": 0.812
+      },
+      "soul vs examples": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul vs name": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul_name vs name": {
+        "win": 13,
+        "loss": 22,
+        "tie": 13,
+        "win_rate": 0.406
+      },
+      "soul_name vs name_examples": {
+        "win": 13,
+        "loss": 24,
+        "tie": 11,
+        "win_rate": 0.385
+      }
+    },
+    "total_seconds": 496.9
+  },
+  "ctx_distill": {
+    "variant": "ctx_distill",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 0,
+      "soul_name": 0
+    },
+    "at_token_cap": {
+      "soul": 46,
+      "soul_name": 48
+    },
+    "style_match": {
+      "soul": 0.333,
+      "soul_name": 0.375
+    },
+    "copied_share": {
+      "soul": 0.0,
+      "soul_name": 0.0
+    },
+    "generic_qa": "20/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.9543,
+        "kl_drift": 0.5913,
+        "teacher_replies": 96,
+        "teacher_loops": 0,
+        "distill_kl_first16": 1.9211,
+        "distill_kl_last16": 1.1751,
+        "wall_seconds": 442.5,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 3.4194,
+        "kl_drift": 0.5545,
+        "teacher_replies": 96,
+        "teacher_loops": 0,
+        "distill_kl_first16": 0.9857,
+        "distill_kl_last16": 0.8574,
+        "wall_seconds": 463.8,
+        "generic_qa": 5
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 2.4569,
+        "kl_drift": 0.4701,
+        "teacher_replies": 96,
+        "teacher_loops": 1,
+        "distill_kl_first16": 1.2265,
+        "distill_kl_last16": 0.731,
+        "wall_seconds": 441.5,
+        "generic_qa": 5
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.6179,
+        "kl_drift": 0.461,
+        "teacher_replies": 96,
+        "teacher_loops": 0,
+        "distill_kl_first16": 1.6248,
+        "distill_kl_last16": 1.3128,
+        "wall_seconds": 434.2,
+        "generic_qa": 5
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 43,
+        "loss": 0,
+        "tie": 5,
+        "win_rate": 0.948
+      },
+      "soul vs examples": {
+        "win": 1,
+        "loss": 41,
+        "tie": 6,
+        "win_rate": 0.083
+      },
+      "soul vs name": {
+        "win": 1,
+        "loss": 45,
+        "tie": 2,
+        "win_rate": 0.042
+      },
+      "soul_name vs name": {
+        "win": 22,
+        "loss": 16,
+        "tie": 10,
+        "win_rate": 0.562
+      },
+      "soul_name vs name_examples": {
+        "win": 20,
+        "loss": 13,
+        "tie": 15,
+        "win_rate": 0.573
+      }
+    },
+    "total_seconds": 1993.3
+  },
+  "eos1": {
+    "variant": "eos1",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 27,
+      "soul_name": 13
+    },
+    "at_token_cap": {
+      "soul": 30,
+      "soul_name": 40
+    },
+    "style_match": {
+      "soul": 0.271,
+      "soul_name": 0.688
+    },
+    "copied_share": {
+      "soul": 0.0,
+      "soul_name": 0.0
+    },
+    "generic_qa": "18/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.3506,
+        "kl_drift": 0.732,
+        "wall_seconds": 82.7,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 2.9263,
+        "kl_drift": 1.0131,
+        "wall_seconds": 84.7,
+        "generic_qa": 4
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 1.9395,
+        "kl_drift": 0.6851,
+        "wall_seconds": 86.0,
+        "generic_qa": 5
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.2095,
+        "kl_drift": 0.7422,
+        "wall_seconds": 84.0,
+        "generic_qa": 4
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 25,
+        "loss": 9,
+        "tie": 14,
+        "win_rate": 0.667
+      },
+      "soul vs examples": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul vs name": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul_name vs name": {
+        "win": 21,
+        "loss": 16,
+        "tie": 11,
+        "win_rate": 0.552
+      },
+      "soul_name vs name_examples": {
+        "win": 18,
+        "loss": 19,
+        "tie": 11,
+        "win_rate": 0.49
+      }
+    },
+    "total_seconds": 503.1
+  },
+  "eos8": {
+    "variant": "eos8",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 10,
+      "soul_name": 5
+    },
+    "at_token_cap": {
+      "soul": 10,
+      "soul_name": 14
+    },
+    "style_match": {
+      "soul": 0.292,
+      "soul_name": 0.5
+    },
+    "copied_share": {
+      "soul": 0.0,
+      "soul_name": 0.0
+    },
+    "generic_qa": "21/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.4534,
+        "kl_drift": 0.6864,
+        "wall_seconds": 81.6,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 2.8975,
+        "kl_drift": 0.9123,
+        "wall_seconds": 84.7,
+        "generic_qa": 5
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 1.9805,
+        "kl_drift": 0.6105,
+        "wall_seconds": 85.9,
+        "generic_qa": 6
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.3113,
+        "kl_drift": 0.6224,
+        "wall_seconds": 83.9,
+        "generic_qa": 5
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 40,
+        "loss": 1,
+        "tie": 7,
+        "win_rate": 0.906
+      },
+      "soul vs examples": {
+        "win": 0,
+        "loss": 47,
+        "tie": 1,
+        "win_rate": 0.01
+      },
+      "soul vs name": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul_name vs name": {
+        "win": 13,
+        "loss": 24,
+        "tie": 11,
+        "win_rate": 0.385
+      },
+      "soul_name vs name_examples": {
+        "win": 11,
+        "loss": 22,
+        "tie": 15,
+        "win_rate": 0.385
+      }
+    },
+    "total_seconds": 446.1
+  },
+  "examples_prompt": {
+    "variant": "examples_prompt",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "examples": 0
+    },
+    "at_token_cap": {
+      "examples": 43
+    },
+    "style_match": {
+      "examples": 0.729
+    },
+    "copied_share": {
+      "examples": 0.398
+    },
+    "generic_qa": "0/24",
+    "training": {
+      "hamlet": {},
+      "silver": {},
+      "lord_henry": {},
+      "socrates": {}
+    },
+    "pairwise": null,
+    "total_seconds": 117.9
+  },
+  "half": {
+    "variant": "half",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 6,
+      "soul_name": 4
+    },
+    "at_token_cap": {
+      "soul": 43,
+      "soul_name": 46
+    },
+    "style_match": {
+      "soul": 0.354,
+      "soul_name": 0.688
+    },
+    "copied_share": {
+      "soul": 0.0,
+      "soul_name": 0.0
+    },
+    "generic_qa": "20/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.6357,
+        "kl_drift": 0.5213,
+        "promoted": true,
+        "wall_seconds": 58.7,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 3.1099,
+        "kl_drift": 0.6462,
+        "promoted": true,
+        "wall_seconds": 60.9,
+        "generic_qa": 5
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 2.1641,
+        "kl_drift": 0.3585,
+        "promoted": true,
+        "wall_seconds": 62.2,
+        "generic_qa": 5
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.5984,
+        "kl_drift": 0.434,
+        "promoted": true,
+        "wall_seconds": 59.9,
+        "generic_qa": 5
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 15,
+        "loss": 3,
+        "tie": 30,
+        "win_rate": 0.625
+      },
+      "soul vs examples": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul vs name": {
+        "win": 0,
+        "loss": 47,
+        "tie": 1,
+        "win_rate": 0.01
+      },
+      "soul_name vs name": {
+        "win": 22,
+        "loss": 19,
+        "tie": 7,
+        "win_rate": 0.531
+      },
+      "soul_name vs name_examples": {
+        "win": 13,
+        "loss": 20,
+        "tie": 15,
+        "win_rate": 0.427
+      }
+    },
+    "total_seconds": 431.1
+  },
+  "kl10": {
+    "variant": "kl10",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 3,
+      "soul_name": 2
+    },
+    "at_token_cap": {
+      "soul": 38,
+      "soul_name": 46
+    },
+    "style_match": {
+      "soul": 0.312,
+      "soul_name": 0.521
+    },
+    "copied_share": {
+      "soul": 0.0,
+      "soul_name": 0.0
+    },
+    "generic_qa": "20/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.3325,
+        "kl_drift": 0.6017,
+        "promoted": true,
+        "wall_seconds": 81.7,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 2.9336,
+        "kl_drift": 0.5359,
+        "promoted": true,
+        "wall_seconds": 84.7,
+        "generic_qa": 5
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 1.9257,
+        "kl_drift": 0.4597,
+        "promoted": true,
+        "wall_seconds": 85.9,
+        "generic_qa": 5
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.5259,
+        "kl_drift": 0.2975,
+        "promoted": true,
+        "wall_seconds": 83.9,
+        "generic_qa": 5
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 24,
+        "loss": 2,
+        "tie": 22,
+        "win_rate": 0.729
+      },
+      "soul vs examples": {
+        "win": 0,
+        "loss": 47,
+        "tie": 1,
+        "win_rate": 0.01
+      },
+      "soul vs name": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul_name vs name": {
+        "win": 22,
+        "loss": 12,
+        "tie": 14,
+        "win_rate": 0.604
+      },
+      "soul_name vs name_examples": {
+        "win": 16,
+        "loss": 13,
+        "tie": 19,
+        "win_rate": 0.531
+      }
+    },
+    "total_seconds": 518.6
+  },
+  "kl3": {
+    "variant": "kl3",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 17,
+      "soul_name": 8
+    },
+    "at_token_cap": {
+      "soul": 25,
+      "soul_name": 39
+    },
+    "style_match": {
+      "soul": 0.25,
+      "soul_name": 0.625
+    },
+    "copied_share": {
+      "soul": 0.0,
+      "soul_name": 0.001
+    },
+    "generic_qa": "21/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.288,
+        "kl_drift": 0.7769,
+        "promoted": true,
+        "wall_seconds": 81.6,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 2.8652,
+        "kl_drift": 0.8425,
+        "promoted": true,
+        "wall_seconds": 84.7,
+        "generic_qa": 5
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 1.8625,
+        "kl_drift": 0.7696,
+        "promoted": true,
+        "wall_seconds": 85.9,
+        "generic_qa": 5
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.1221,
+        "kl_drift": 0.7149,
+        "promoted": true,
+        "wall_seconds": 83.8,
+        "generic_qa": 6
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 31,
+        "loss": 5,
+        "tie": 12,
+        "win_rate": 0.771
+      },
+      "soul vs examples": {
+        "win": 0,
+        "loss": 46,
+        "tie": 2,
+        "win_rate": 0.021
+      },
+      "soul vs name": {
+        "win": 0,
+        "loss": 47,
+        "tie": 1,
+        "win_rate": 0.01
+      },
+      "soul_name vs name": {
+        "win": 19,
+        "loss": 16,
+        "tie": 13,
+        "win_rate": 0.531
+      },
+      "soul_name vs name_examples": {
+        "win": 20,
+        "loss": 16,
+        "tie": 12,
+        "win_rate": 0.542
+      }
+    },
+    "total_seconds": 496.4
+  },
+  "kl30": {
+    "variant": "kl30",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 0,
+      "soul_name": 0
+    },
+    "at_token_cap": {
+      "soul": 48,
+      "soul_name": 47
+    },
+    "style_match": {
+      "soul": 0.292,
+      "soul_name": 0.5
+    },
+    "copied_share": {
+      "soul": 0.0,
+      "soul_name": 0.0
+    },
+    "generic_qa": "20/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.5266,
+        "kl_drift": 0.2241,
+        "promoted": true,
+        "wall_seconds": 81.6,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 3.0142,
+        "kl_drift": 0.3521,
+        "promoted": true,
+        "wall_seconds": 84.7,
+        "generic_qa": 5
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 2.0375,
+        "kl_drift": 0.249,
+        "promoted": true,
+        "wall_seconds": 86.0,
+        "generic_qa": 5
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.3015,
+        "kl_drift": 0.2338,
+        "promoted": true,
+        "wall_seconds": 83.8,
+        "generic_qa": 5
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 14,
+        "loss": 4,
+        "tie": 30,
+        "win_rate": 0.604
+      },
+      "soul vs examples": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul vs name": {
+        "win": 0,
+        "loss": 48,
+        "tie": 0,
+        "win_rate": 0.0
+      },
+      "soul_name vs name": {
+        "win": 24,
+        "loss": 11,
+        "tie": 13,
+        "win_rate": 0.635
+      },
+      "soul_name vs name_examples": {
+        "win": 18,
+        "loss": 12,
+        "tie": 18,
+        "win_rate": 0.562
+      }
+    },
+    "total_seconds": 531.0
+  },
+  "onpolicy_mixed": {
+    "variant": "onpolicy_mixed",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 18,
+      "soul_name": 1
+    },
+    "at_token_cap": {
+      "soul": 41,
+      "soul_name": 47
+    },
+    "style_match": {
+      "soul": 0.229,
+      "soul_name": 0.521
+    },
+    "copied_share": {
+      "soul": 0.0,
+      "soul_name": 0.0
+    },
+    "generic_qa": "20/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.3413,
+        "kl_drift": 0.6677,
+        "rollout_mean_tokens": 79.5,
+        "rollouts_looped": 7,
+        "wall_seconds": 319.2,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 2.9619,
+        "kl_drift": 0.6341,
+        "rollout_mean_tokens": 77.8,
+        "rollouts_looped": 3,
+        "wall_seconds": 325.2,
+        "generic_qa": 5
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 2.0039,
+        "kl_drift": 0.5363,
+        "rollout_mean_tokens": 87.5,
+        "rollouts_looped": 4,
+        "wall_seconds": 342.7,
+        "generic_qa": 5
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.2395,
+        "kl_drift": 0.5171,
+        "rollout_mean_tokens": 94.7,
+        "rollouts_looped": 6,
+        "wall_seconds": 348.8,
+        "generic_qa": 5
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 31,
+        "loss": 5,
+        "tie": 12,
+        "win_rate": 0.771
+      },
+      "soul vs examples": {
+        "win": 2,
+        "loss": 45,
+        "tie": 1,
+        "win_rate": 0.052
+      },
+      "soul vs name": {
+        "win": 0,
+        "loss": 47,
+        "tie": 1,
+        "win_rate": 0.01
+      },
+      "soul_name vs name": {
+        "win": 20,
+        "loss": 11,
+        "tie": 17,
+        "win_rate": 0.594
+      },
+      "soul_name vs name_examples": {
+        "win": 19,
+        "loss": 16,
+        "tie": 13,
+        "win_rate": 0.531
+      }
+    },
+    "total_seconds": 1523.7
+  },
+  "onpolicy_pure": {
+    "variant": "onpolicy_pure",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 36,
+      "soul_name": 24
+    },
+    "at_token_cap": {
+      "soul": 45,
+      "soul_name": 48
+    },
+    "style_match": {
+      "soul": 0.062,
+      "soul_name": 0.208
+    },
+    "copied_share": {
+      "soul": 0.0,
+      "soul_name": 0.0
+    },
+    "generic_qa": "10/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 2.037,
+        "kl_drift": 0.4304,
+        "rollout_mean_tokens": 99.2,
+        "rollouts_looped": 12,
+        "wall_seconds": 303.6,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 62.9141,
+        "kl_drift": 18.2224,
+        "rollout_mean_tokens": 155.0,
+        "rollouts_looped": 75,
+        "wall_seconds": 399.4,
+        "generic_qa": 0
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 43.9062,
+        "kl_drift": 19.6005,
+        "rollout_mean_tokens": 156.9,
+        "rollouts_looped": 89,
+        "wall_seconds": 403.1,
+        "generic_qa": 0
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.8799,
+        "kl_drift": 0.3968,
+        "rollout_mean_tokens": 114.1,
+        "rollouts_looped": 7,
+        "wall_seconds": 331.0,
+        "generic_qa": 5
+      }
+    },
+    "pairwise": null,
+    "total_seconds": 1633.4
+  },
+  "teacher_v2_prompt": {
+    "variant": "teacher_v2_prompt",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "examples_v2": 0
+    },
+    "at_token_cap": {
+      "examples_v2": 44
+    },
+    "style_match": {
+      "examples_v2": 0.521
+    },
+    "copied_share": {
+      "examples_v2": 0.177
+    },
+    "generic_qa": "0/24",
+    "training": {
+      "hamlet": {},
+      "silver": {},
+      "lord_henry": {},
+      "socrates": {}
+    },
+    "pairwise": null,
+    "total_seconds": 120.9
+  }
+}

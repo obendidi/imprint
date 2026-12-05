@@ -48,14 +48,17 @@ The flagged replies repeat a line three times, repeat one sentence pattern until
 
 Souls trained on 32 real lines each for 8 famous book characters (Sherlock Holmes, Hamlet, Long John Silver, Scrooge, Lord Henry Wotton, Elizabeth Bennet, Marcus Aurelius, Socrates), on Qwen3.6, compared with prompt-only setups on 12 modern messages. Scored by a loop check, a style encoder, a judge model from another family (Gemma-4) and, on a blind sample of 120 pairs, two frontier models.
 
-| | Name prompt | Name prompt + 8 real lines | Soul + name prompt |
-| :--- | :---: | :---: | :---: |
-| Replies flagged as loops | 0 of 96 | 0 of 96 | 29 of 96 |
-| Style match (chance 12.5%, real lines 53%) | 24% | 32% | 47% |
+| | Name prompt | Name + 8 real lines | 8 real lines, no name | Soul | Soul + name |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Replies flagged as loops | 0 of 96 | 0 of 96 | 0 of 96 | 11 of 96 | 1 of 96 |
+| Replies that recite the lines | 0 of 96 | 3 of 96 | 51 of 96 | 0 of 96 | 0 of 96 |
+| Style match (chance 12.5%, real lines 53%) | 24% | 32% | 53% | 30% | 53% |
 
-- When soul + name didn't loop, the two frontier models preferred it to the name prompt in 14 and 15 of 18 sampled pairs. When it looped, in 1 and 0 of 6.
-- A soul with no name in the prompt never beat the name prompt: the model already knows these characters from their names.
-- The frontier models agreed with each other on 85% of pairs and with the local judge on 59% and 60%.
+Measured 2026-12-05 with a KL weight of 0.3. In the first run, with 0.03, 58 of the 192 soul replies looped.
+
+- Soul + name beat the name prompt in 57% of the judge's comparisons and name + 8 lines in 56%.
+- With no name, the soul never beat the name prompt, and the prompt with 8 real lines beat it in 95 of 96 comparisons. Half of that prompt's replies recite the lines, so the gap is partly copying, but not only.
+- On the first run's replies, the two frontier models agreed with each other on 85% of pairs and with the local judge on 59% and 60%.
 
 Full results, per-character numbers and caveats: [Roleplay benchmark](roleplay-benchmark.md).
 

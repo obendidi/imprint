@@ -1,11 +1,13 @@
 """Roleplay benchmark: generate in-character replies for every character and arm.
 
 For each character in benchmarks/roleplay/characters.json, the model answers the same 12 test
-messages in five arms:
+messages in six arms:
 
 - assistant:      no character, "You are a helpful assistant."
 - name:           "You are <name>, from <work>." The model's own idea of the character.
 - name_examples:  the same, plus 8 of the character's real training lines in the prompt.
+- examples:       the 8 lines in the prompt with no name: the prompt-only way to give a model a
+                  voice it doesn't know by name.
 - soul:           a soul trained on the 32 training lines, with a 3-word prompt and no name.
 - soul_name:      the same soul, with the name prompt.
 
@@ -43,15 +45,28 @@ ASSISTANT_SYS = "You are a helpful assistant."
 SOUL_SYS = "Reply to the user."
 N_PROMPT_EXAMPLES = 8
 MAX_TOKENS = 160
+LR = 5e-4
+# KL to the base model, per token. At 0.03, 30 to 40% of soul replies looped; 0.3 keeps the
+# soul close enough to the base model to stop that (docs/roleplay-benchmark.md).
+KL_WEIGHT = 0.3
 
 
 def name_sys(character: dict) -> str:
     return f"You are {character['name']}, from {character['work']}. Stay in character."
 
 
+def _lines(character: dict) -> str:
+    return "\n".join(f"- {p['reply']}" for p in character["train"][:N_PROMPT_EXAMPLES])
+
+
 def examples_sys(character: dict) -> str:
-    lines = "\n".join(f"- {p['reply']}" for p in character["train"][:N_PROMPT_EXAMPLES])
-    return f"{name_sys(character)}\n\nLines {character['name']} has said:\n{lines}"
+    return f"{name_sys(character)}\n\nLines {character['name']} has said:\n{_lines(character)}"
+
+
+def lines_sys(character: dict) -> str:
+    return (
+        f"{SOUL_SYS}\n\nReply in the same voice as these lines you have said:\n{_lines(character)}"
+    )
 
 
 def generate_arm(
@@ -109,6 +124,7 @@ def run(model_key: str, character_ids: list[str] | None, n_prompts: int, steps: 
             ("assistant", ASSISTANT_SYS),
             ("name", name_sys(character)),
             ("name_examples", examples_sys(character)),
+            ("examples", lines_sys(character)),
         ]
         for arm, sys_prompt in arms:
             generations += generate_arm(handle, tokenizer, character, prompts, arm, sys_prompt)
@@ -127,8 +143,8 @@ def run(model_key: str, character_ids: list[str] | None, n_prompts: int, steps: 
             minimal_system_prompt=SOUL_SYS,
             mode="source",
             steps=steps,
-            lr=5e-4,
-            kl_weight=0.03,
+            lr=LR,
+            kl_weight=KL_WEIGHT,
             max_kl_gate=2.5,
         )
         handle.gate(True)
@@ -165,8 +181,8 @@ def run(model_key: str, character_ids: list[str] | None, n_prompts: int, steps: 
             "max_tokens": MAX_TOKENS,
             "train_lines": len(characters[0]["train"]) if characters else 0,
             "steps": steps,
-            "lr": 5e-4,
-            "kl_weight": 0.03,
+            "lr": LR,
+            "kl_weight": KL_WEIGHT,
             "soul_system_prompt": SOUL_SYS,
             "prompt_examples": N_PROMPT_EXAMPLES,
         },

@@ -129,3 +129,14 @@ def test_rater_outcome_follows_the_tested_setup_across_sides() -> None:
     assert module.rater_outcome(pair, "equal") == "tie"
     with pytest.raises(ValueError):
         module.rater_outcome(pair, "B")
+
+
+def test_copied_share_counts_word_for_word_reuse_of_known_lines() -> None:
+    from imprint.judge import copied_share
+
+    known = ["It is only the sacred things that are worth touching, Dorian."]
+    recited = "It is only the sacred things that are worth touching, Dorian. But why?"
+    own_words = "Holy things are the only ones worth a fingertip, my boy. Why ask?"
+    assert copied_share(recited, known) > 0.5
+    assert copied_share(own_words, known) == 0.0
+    assert copied_share("Too short.", known) == 0.0

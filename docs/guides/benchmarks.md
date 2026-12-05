@@ -55,8 +55,8 @@ This benchmark is scored by judges outside Imprint: a loop check, a style encode
 
 ```bash
 uv run python scripts/build_roleplay_set.py        # optional: rebuild the character set
-uv run python scripts/bench_roleplay.py            # replies from Qwen3.6, about 26 min
-uv run --group judge python scripts/judge_roleplay.py docs/roleplay/generations_qwen36.json --pairwise
+uv run python scripts/bench_roleplay.py --out docs/roleplay/generations_qwen36_kl03.json  # about 31 min
+uv run --group judge python scripts/judge_roleplay.py docs/roleplay/generations_qwen36_kl03.json --pairwise
 ```
 
 What it does:
@@ -72,14 +72,16 @@ What it does:
    - Socrates
 
    Each has 32 training lines and 16 held-out reference lines. A local model wrote the message each training line answers.
-2. **Replies.** Every character answers the same 12 modern messages, so the topic doesn't differ between characters. Each message is answered in 5 setups:
+2. **Replies.** Every character answers the same 12 modern messages, so the topic doesn't differ between characters. Each message is answered in 6 setups:
    - a generic assistant
    - "You are <name>, from <work>" in the prompt
    - the same plus 8 real lines in the prompt
-   - a soul trained on the 32 lines, with a 3-word prompt and no name
+   - the 8 real lines with no name
+   - a soul trained on the 32 lines (KL weight 0.3), with a 3-word prompt and no name
    - the soul plus the name prompt
-3. **Scoring.** Three judges score the replies:
+3. **Scoring.** These checks score the replies:
    - **Loop check:** flags repeated lines, runs of empty bullets and heavy repetition.
+   - **Copy check:** the share of a reply's 6-word sequences that appear word for word in the character's training lines. Over 25% counts as reciting.
    - **Style match:** [StyleDistance](https://huggingface.co/StyleDistance/styledistance), an open encoder trained to ignore topic, picks the character whose held-out lines each reply is closest to. Real training lines go through the same test as a ceiling.
    - **Pairwise judge:** Gemma-4 judges Qwen3.6's replies, and the other way round. It's asked which of two replies to the same message sounds more like the character, in both A/B orders; a side wins only when both orders agree.
 4. **Checking the judge.** `scripts/rate_pairs.py pairs` picks 120 of the judged pairs (3 per character for each comparison) and writes [`pairs_v2_blind.md`](https://github.com/obendidi/imprint/blob/main/benchmarks/roleplay/pairs_v2_blind.md), the instructions and pairs a rater sees, with no setup names. Raters answer A, B or equal and save their answers as `benchmarks/roleplay/ratings_v2_<rater>.json`. `scripts/rate_pairs.py score` reports how often each rater and the judge picked the tested setup, and how often each two of them agree.
@@ -87,6 +89,14 @@ What it does:
    ```bash
    uv run python scripts/rate_pairs.py pairs docs/roleplay/judge_qwen36.json
    uv run python scripts/rate_pairs.py score docs/roleplay/judge_qwen36.json benchmarks/roleplay/ratings_v2_*.json
+   ```
+
+   The frontier ratings in the docs were made on the first run (`judge_qwen36.json`, KL weight 0.03).
+5. **Training experiments.** `scripts/lab_soul_loops.py` trains souls for 4 development characters with one training variant and prints loops, style match and general QA. It produced the comparisons in [Fixing the loops](../roleplay-benchmark.md#fixing-the-loops).
+
+   ```bash
+   uv run --group judge python scripts/lab_soul_loops.py --variant kl10
+   uv run --group judge python scripts/lab_soul_loops.py --variant ctx_distill
    ```
 
 The `judge` dependency group installs `sentence-transformers` and PyTorch for the style encoder. The default install doesn't need them.
