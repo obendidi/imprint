@@ -53,7 +53,7 @@ class ConsolidateRequest(BaseModel):
     mode: str = Field(default="source", pattern="^(source|z_only|port)$")
     steps: int = Field(default=32, ge=2, le=120)
     lr: float = Field(default=4e-4, gt=0.0, le=5e-2)
-    kl_weight: float = Field(default=0.04, ge=0.0, le=2.0)
+    kl_weight: float = Field(default=0.3, ge=0.0, le=2.0)
 
 
 class OnboardingSynthesizeRequest(BaseModel):
