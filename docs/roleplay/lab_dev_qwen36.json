@@ -481,6 +481,112 @@
     },
     "total_seconds": 1993.3
   },
+  "ctx_distill_288": {
+    "variant": "ctx_distill",
+    "characters": [
+      "silver",
+      "hamlet",
+      "lord_henry",
+      "socrates"
+    ],
+    "replies_per_arm": 48,
+    "loops": {
+      "soul": 2,
+      "soul_name": 0
+    },
+    "at_token_cap": {
+      "soul": 47,
+      "soul_name": 48
+    },
+    "style_match": {
+      "soul": 0.312,
+      "soul_name": 0.417
+    },
+    "copied_share": {
+      "soul": 0.01,
+      "soul_name": 0.002
+    },
+    "generic_qa": "18/24",
+    "training": {
+      "hamlet": {
+        "nll_before": 2.3522,
+        "nll_after": 1.9111,
+        "kl_drift": 0.9148,
+        "teacher_replies": 96,
+        "teacher_loops": 0,
+        "distill_kl_first16": 1.7607,
+        "distill_kl_last16": 0.9698,
+        "wall_seconds": 795.8,
+        "generic_qa": 5
+      },
+      "silver": {
+        "nll_before": 4.0596,
+        "nll_after": 3.2024,
+        "kl_drift": 0.8022,
+        "teacher_replies": 96,
+        "teacher_loops": 0,
+        "distill_kl_first16": 1.0889,
+        "distill_kl_last16": 0.5027,
+        "wall_seconds": 803.9,
+        "generic_qa": 5
+      },
+      "lord_henry": {
+        "nll_before": 2.8506,
+        "nll_after": 2.4133,
+        "kl_drift": 0.7536,
+        "teacher_replies": 96,
+        "teacher_loops": 1,
+        "distill_kl_first16": 1.2443,
+        "distill_kl_last16": 0.654,
+        "wall_seconds": 802.9,
+        "generic_qa": 5
+      },
+      "socrates": {
+        "nll_before": 3.1572,
+        "nll_after": 2.3806,
+        "kl_drift": 0.9128,
+        "teacher_replies": 96,
+        "teacher_loops": 0,
+        "distill_kl_first16": 1.6363,
+        "distill_kl_last16": 1.1093,
+        "wall_seconds": 786.9,
+        "generic_qa": 3
+      }
+    },
+    "pairwise": {
+      "soul vs assistant": {
+        "win": 48,
+        "loss": 0,
+        "tie": 0,
+        "win_rate": 1.0
+      },
+      "soul vs examples": {
+        "win": 0,
+        "loss": 37,
+        "tie": 11,
+        "win_rate": 0.115
+      },
+      "soul vs name": {
+        "win": 2,
+        "loss": 44,
+        "tie": 2,
+        "win_rate": 0.062
+      },
+      "soul_name vs name": {
+        "win": 21,
+        "loss": 7,
+        "tie": 20,
+        "win_rate": 0.646
+      },
+      "soul_name vs name_examples": {
+        "win": 17,
+        "loss": 13,
+        "tie": 18,
+        "win_rate": 0.542
+      }
+    },
+    "total_seconds": 3397.9
+  },
   "eos1": {
     "variant": "eos1",
     "characters": [

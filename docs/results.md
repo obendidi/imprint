@@ -59,6 +59,7 @@ Measured 2026-12-05 with a KL weight of 0.3. In the first run, with 0.03, 58 of 
 - Soul + name beat the name prompt in 57% of the judge's comparisons and name + 8 lines in 56%.
 - With no name, the soul never beat the name prompt, and the prompt with 8 real lines beat it in 95 of 96 comparisons. Half of that prompt's replies recite the lines, so the gap is partly copying, but not only.
 - On the first run's replies, the two frontier models agreed with each other on 85% of pairs and with the local judge on 59% and 60%.
+- On 8 original characters written for the benchmark, a soul trained with context distillation beat the standard soul in 89 of 96 head-to-head comparisons and never looped, but 8 of the character's lines in the prompt still beat it in 92 of 96.
 
 Full results, per-character numbers and caveats: [Roleplay benchmark](roleplay-benchmark.md).
 
@@ -110,6 +111,6 @@ The same trained soul, exported as a LoRA adapter and run in llama.cpp 1.1.0 on 
 - **Likelihood is not text.** Persona identification and the nats table measure how likely the model finds real replies. On generated text after a 0-step switch, a per-persona format checklist scored 0.175 out of 1 on Gemma-4 (8 replies). The hub moves probabilities more than it changes what the model writes.
 - **No human ratings.** Nobody has rated whether replies sound like the person. On the roleplay benchmark, two frontier models stand in.
 - **One machine.** Everything ran on one M4 Pro.
-- **Not measured:** long conversations (100+ turns), original (not famous) characters, group scenes, effects on safety refusals.
+- **Not measured:** long conversations (100+ turns), group scenes, effects on safety refusals.
 
 The full list of limits and known issues is in [Limits and status](status.md).

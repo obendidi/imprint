@@ -37,7 +37,15 @@ import mlx.optimizers as optim
 import mlx_lm
 import numpy as np
 from bench_moe import gen_once
-from bench_roleplay import MAX_TOKENS, MODELS, SOUL_SYS, generic_qa, name_sys
+from bench_roleplay import (
+    MAX_TOKENS,
+    MODELS,
+    SOUL_SYS,
+    distill_sys,
+    generic_qa,
+    name_sys,
+    train_soul,
+)
 from mlx_lm.generate import generate_step
 from mlx_lm.sample_utils import make_sampler
 
@@ -76,161 +84,9 @@ def teacher_sys(lines: list[str]) -> str:
     return f"{SOUL_SYS}\n\nReply in the same voice as these lines you have said:\n{joined}"
 
 
-# Everyday messages for distillation. None of them is one of the 12 test messages.
-DISTILL_PROMPTS = [
-    "How do you deal with a neighbor who plays loud music at night?",
-    "What's the best way to spend a birthday?",
-    "Do you believe people can really change?",
-    "My sister and I argued about politics. How do we make up?",
-    "What do you think about online dating?",
-    "How should I ask my boss for a raise?",
-    "Is it better to rent or to buy a home?",
-    "What do you do when you can't sleep?",
-    "Tell me about the best meal you've ever had.",
-    "Should children be allowed to play video games?",
-    "What advice would you give a new parent?",
-    "How do you pick a good book to read?",
-    "Is it rude to leave a party without saying goodbye?",
-    "What's your opinion on modern art?",
-    "How do you stay calm in traffic?",
-    "Describe the perfect holiday.",
-    "What should I do if I find a wallet on the street?",
-    "Why do people fall out of friendships?",
-    "Is ambition a good thing?",
-    "How do you handle criticism?",
-    "What do you think of people who are always late?",
-    "Give me advice on moving to a new city.",
-    "What makes a good teacher?",
-    "Should I tell my friend her partner is cheating?",
-    "What's the point of exercise?",
-    "How would you describe a perfect friend?",
-    "Is money the key to happiness?",
-    "What do you think of social media influencers?",
-    "How should I prepare for a long journey?",
-    "What's your view on keeping pets?",
-    "My coworker takes credit for my work. What do I do?",
-    "What would you say at a wedding toast?",
-    "How do you know when to give up on a plan?",
-    "Is it wise to lend things to strangers?",
-    "What's the best way to learn a new language?",
-    "Describe a storm at sea.",
-    "What do you think happens after we die?",
-    "How do you cheer up a friend who lost their job?",
-    "Should I go to university or start working?",
-    "What do you make of fashion trends?",
-    "How do you win an argument?",
-    "What's the most important lesson you've learned?",
-    "Is it ever acceptable to break a promise?",
-    "How would you spend a million pounds?",
-    "What do you think of people who gossip?",
-    "Give me your advice on writing a love letter.",
-    "What's the best way to apologize?",
-    "How do you feel about getting older?",
-]
-
-
-def teacher_sys_v2(lines: list[str]) -> str:
-    joined = "\n".join(f"- {line}" for line in lines)
-    return (
-        f"{SOUL_SYS}\n\nYou speak in the same voice as these lines you have said:\n{joined}\n\n"
-        "Answer the message in your own words and in this voice. Do not quote these lines."
-    )
-
-
-def _greedy_tokens(
-    handle: Any, tokenizer: Any, prefix: list[int], max_tokens: int, soul_on: bool
-) -> list[int]:
-    handle.gate(soul_on)
-    if soul_on:
-        handle.refresh_cache(inference_dtype=mx.bfloat16)
-    eos = set(tokenizer.eos_token_ids)
-    out: list[int] = []
-    for token, _ in generate_step(
-        mx.array(prefix), handle.model, max_tokens=max_tokens, sampler=make_sampler(temp=0.0)
-    ):
-        out.append(int(token))
-        if int(token) in eos:
-            break
-    return out
-
-
-def train_ctx_distill(
-    handle: Any, tokenizer: Any, character: dict, *, steps: int, draws: int = 2, seed: int = 0
-) -> dict:
-    """Context distillation. The teacher is the base model (soul off) with 8 random real lines
-    in its system prompt; it answers the distillation messages greedily. The soul, with only
-    the short system prompt, learns the teacher's next-token distribution on those replies
-    (forward KL(teacher || soul) over the vocabulary)."""
-    t0 = time.perf_counter()
-    rng = random.Random(seed)
-    lines = [p["reply"] for p in character["train"]]
-    examples = [
-        TrainingExample(prompt=p["prompt"], preferred_response=p["reply"])
-        for p in character["train"]
-    ]
-    nll_before, _ = evaluate_examples_nll_and_kl(
-        handle, tokenizer, examples, minimal_system_prompt=SOUL_SYS
-    )
-    items = []
-    for _ in range(draws):
-        for prompt in DISTILL_PROMPTS:
-            t_prefix = _prefix_ids(tokenizer, teacher_sys_v2(rng.sample(lines, N_DEMOS)), prompt)
-            reply = _greedy_tokens(handle, tokenizer, t_prefix, MAX_TOKENS, soul_on=False)
-            items.append((t_prefix, _prefix_ids(tokenizer, SOUL_SYS, prompt), reply))
-    teacher_loops = sum(loop_check(tokenizer.decode(r)).flagged for _, _, r in items)
-    t_gen = time.perf_counter() - t0
-    print(f"  {len(items)} teacher replies in {t_gen:.0f}s, {teacher_loops} looped", flush=True)
-
-    handle.adapter.unfreeze_all_for_source_fit()
-    optimizer = optim.AdamW(
-        learning_rate=optim.cosine_decay(LR, steps, LR * 0.1), weight_decay=0.01
-    )
-
-    def loss_fn(adapter_mod, s_ids, s_start, t_logits):
-        handle.gate(True)
-        handle.set_training_slots(adapter_mod.materialize_slots())
-        s_logits = handle.model(s_ids)[:, s_start - 1 : -1, :]
-        return _kl_divergence(t_logits, s_logits)
-
-    loss_and_grad = nn.value_and_grad(handle.adapter, loss_fn)
-    layers = get_model_layers(handle.model)
-    adapted = {sp.layer_idx for sp in handle.specs}
-    order = list(range(len(items)))
-    curve = []
-    for step in range(steps):
-        if step % len(order) == 0:
-            rng.shuffle(order)
-        t_prefix, s_prefix, reply = items[order[step % len(order)]]
-        handle.model.eval()
-        handle.gate(False)
-        t_logits = handle.model(mx.array([t_prefix + reply]))[:, len(t_prefix) - 1 : -1, :]
-        mx.eval(t_logits)
-        for idx in adapted:
-            layers[idx].train()
-        loss, grads = loss_and_grad(
-            handle.adapter, mx.array([s_prefix + reply]), len(s_prefix), t_logits
-        )
-        grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
-        optimizer.update(handle.adapter, grads)
-        mx.eval(handle.adapter.parameters(), optimizer.state, loss)
-        curve.append(float(loss.item()))
-        if step % 16 == 15:
-            print(f"  step {step + 1}: kl {np.mean(curve[-16:]):.3f}", flush=True)
-    handle.model.eval()
-    handle.refresh_cache()
-    nll_after, kl = evaluate_examples_nll_and_kl(
-        handle, tokenizer, examples, minimal_system_prompt=SOUL_SYS
-    )
-    return {
-        "nll_before": round(nll_before, 4),
-        "nll_after": round(nll_after, 4),
-        "kl_drift": round(kl, 4),
-        "teacher_replies": len(items),
-        "teacher_loops": teacher_loops,
-        "distill_kl_first16": round(float(np.mean(curve[:16])), 4),
-        "distill_kl_last16": round(float(np.mean(curve[-16:])), 4),
-        "wall_seconds": round(time.perf_counter() - t0, 1),
-    }
+def train_ctx_distill(handle: Any, tokenizer: Any, character: dict, *, steps: int) -> dict:
+    """Context distillation, as in bench_roleplay.py --recipe ctx_distill."""
+    return train_soul(handle, tokenizer, character, "ctx_distill", steps)
 
 
 def rollout(
@@ -522,7 +378,7 @@ def main() -> None:
             # Prompt-only baselines with no name: 8 real lines in the prompt, soul off.
             training[c["id"]] = {}
             handle.gate(False)
-            make = teacher_sys if args.variant == "examples_prompt" else teacher_sys_v2
+            make = teacher_sys if args.variant == "examples_prompt" else distill_sys
             arm = "examples" if args.variant == "examples_prompt" else "examples_v2"
             arms = ((arm, make([p["reply"] for p in c["train"][:N_DEMOS]])),)
         else:

@@ -10,7 +10,7 @@ import mlx.nn as nn
 import numpy as np
 
 from imprint.portal_mlx import attach_portal_to_mlx_model
-from imprint.sdft import TrainingExample, run_sdft_consolidation
+from imprint.sdft import TrainingExample, run_context_distillation, run_sdft_consolidation
 
 
 class _TinySharedMLP(nn.Module):
@@ -75,7 +75,8 @@ class _TinyMoELM(nn.Module):
         ]
         self.lm_head = nn.Linear(d, vocab, bias=False)
 
-    def __call__(self, ids: mx.array) -> mx.array:
+    def __call__(self, ids: mx.array, cache: object | None = None) -> mx.array:
+        # `cache` is accepted so mlx_lm.generate_step can drive the model; it is not used.
         h = self.embed(ids)
         for layer in self.layers:
             h = layer(h)
@@ -152,7 +153,14 @@ def test_portal_zero_init_toggle_sdft_and_cross_family_port(tmp_path: Path) -> N
     z_before_rb = np.array(handle.adapter.z_user, copy=True)
     rb_before = np.array(handle.adapter.alignment.router_bias, copy=True)
     rb_res = run_sdft_consolidation(
-        handle, tok, new_examples, mode="router_only", steps=8, lr=5e-2, kl_weight=0.01, max_kl_gate=5.0
+        handle,
+        tok,
+        new_examples,
+        mode="router_only",
+        steps=8,
+        lr=5e-2,
+        kl_weight=0.01,
+        max_kl_gate=5.0,
     )
     assert rb_res.promoted is True
     np.testing.assert_array_equal(z_before_rb, np.array(handle.adapter.z_user))
@@ -181,3 +189,54 @@ def test_portal_zero_init_toggle_sdft_and_cross_family_port(tmp_path: Path) -> N
     np.testing.assert_array_equal(
         core_ported_before, np.array(tgt_handle.adapter.core.trunk_fc1.weight)
     )
+
+
+class _ContextTinyLM(_TinyMoELM):
+    """The tiny model plus a running mean over earlier tokens, so the prompt changes the reply."""
+
+    def __call__(self, ids: mx.array, cache: object | None = None) -> mx.array:
+        h = self.embed(ids)
+        h = h + mx.cumsum(h, axis=1) / mx.arange(1, ids.shape[1] + 1)[None, :, None]
+        for layer in self.layers:
+            h = layer(h)
+        return self.lm_head(h)
+
+
+class _ChatWordTokenizer(_WordTokenizer):
+    eos_token_ids = {63}
+
+    def apply_chat_template(self, messages: list[dict], **_: object) -> str:
+        return " ".join(m["content"] for m in messages) + " reply:"
+
+    def encode(self, text: str, add_special_tokens: bool = False) -> list[int]:
+        return super().encode(text)
+
+
+def test_context_distillation_moves_the_soul_toward_the_prompted_teacher() -> None:
+    mx.random.seed(0)
+    model = _ContextTinyLM(vocab=64, d=32, inter=16, num_layers=4, num_experts=8)
+    ids = mx.array([[3, 9, 27, 14, 5]])
+    base_logits = model(ids)
+    mx.eval(base_logits)
+    handle = attach_portal_to_mlx_model(
+        model, last_n_layers=2, rank=4, latent_dim=32, hidden_dim=32, canonical_dim=16
+    )
+    teacher = [
+        ("speak like this: aye the lamp wants oil", "how is the weather"),
+        ("speak like this: tide turns at dusk aye", "any advice for travel"),
+    ]
+    res = run_context_distillation(
+        handle,
+        _ChatWordTokenizer(),
+        teacher,
+        student_system_prompt="reply",
+        steps=24,
+        lr=5e-3,
+        max_tokens=6,
+    )
+    assert res.teacher_replies == 2
+    assert res.kl_last < res.kl_first
+    handle.gate(False)
+    off_logits = model(ids)
+    mx.eval(off_logits)
+    assert float(mx.max(mx.abs(off_logits - base_logits)).item()) == 0.0
