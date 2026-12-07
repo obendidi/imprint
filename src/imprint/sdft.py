@@ -330,6 +330,18 @@ def _greedy_reply_ids(model: Any, tokenizer: Any, prefix: list[int], max_tokens:
     return out
 
 
+def _topk_kl_divergence(
+    student_logits: mx.array,
+    t_idx: mx.array,
+    t_probs: mx.array,
+    t_log_probs: mx.array,
+) -> mx.array:
+    """Forward KL(teacher || student) evaluated on the teacher's top-k support."""
+    s_log_probs = nn.log_softmax(student_logits.astype(mx.float32), axis=-1)
+    s_lp_k = mx.take_along_axis(s_log_probs, t_idx, axis=-1)
+    return mx.mean(mx.sum(t_probs * (t_log_probs - s_lp_k), axis=-1))
+
+
 def run_context_distillation(
     handle: PorTALHandle,
     tokenizer: Any,
@@ -339,34 +351,62 @@ def run_context_distillation(
     steps: int,
     lr: float = 5e-4,
     max_tokens: int = 160,
+    teacher_topk: int = 256,
     seed: int = 0,
 ) -> DistillationMetrics:
     """Train the soul to answer the way the base model does with more context in its prompt.
 
     `teacher` holds `(system_prompt, message)` pairs, for example a system prompt with a
-    character's example lines. The base model (soul off) answers each message greedily; the soul,
-    with only `student_system_prompt`, then learns the base model's next-token distribution on
-    those replies: forward KL(teacher || soul) over the vocabulary, one reply per step.
+    character's example lines. The base model (soul off) answers each message greedily and its
+    next-token distribution is cached once per reply (top-`teacher_topk` tokens when smaller than
+    the vocabulary, full logits otherwise). The soul, with only `student_system_prompt`, then
+    learns that distribution via forward KL(teacher || soul), one reply per step.
     """
     t0 = time.perf_counter()
+    if not teacher or steps <= 0:
+        return DistillationMetrics(
+            steps=0, teacher_replies=0, kl_first=0.0, kl_last=0.0, wall_seconds=0.0, loss_curve=[]
+        )
+
     rng = np.random.default_rng(seed)
     handle.gate(False)
-    items = []
+    handle.model.eval()
+    cached: list[tuple[mx.array, int, mx.array | tuple[mx.array, mx.array, mx.array]]] = []
     for system_prompt, message in teacher:
         t_prefix = _chat_prefix_ids(tokenizer, system_prompt, message)
         reply = _greedy_reply_ids(handle.model, tokenizer, t_prefix, max_tokens)
-        items.append((t_prefix, _chat_prefix_ids(tokenizer, student_system_prompt, message), reply))
+        s_prefix = _chat_prefix_ids(tokenizer, student_system_prompt, message)
+        t_logits = handle.model(mx.array([t_prefix + reply]))[:, len(t_prefix) - 1 : -1, :]
+        vocab = int(t_logits.shape[-1])
+        if 0 < teacher_topk < vocab:
+            t_lp = nn.log_softmax(t_logits.astype(mx.float32), axis=-1)
+            t_idx = mx.argpartition(-t_lp, kth=teacher_topk - 1, axis=-1)[..., :teacher_topk]
+            t_lpk = mx.take_along_axis(t_lp, t_idx, axis=-1)
+            t_pk = mx.exp(t_lpk)
+            mx.eval(t_idx, t_pk, t_lpk)
+            target: mx.array | tuple[mx.array, mx.array, mx.array] = (t_idx, t_pk, t_lpk)
+        else:
+            mx.eval(t_logits)
+            target = t_logits
+        cached.append((mx.array([s_prefix + reply]), len(s_prefix), target))
 
     handle.adapter.unfreeze_all_for_source_fit()
     optimizer = optim.AdamW(
         learning_rate=optim.cosine_decay(lr, max(steps, 1), lr * 0.1), weight_decay=0.01
     )
 
-    def loss_fn(adapter_mod: Any, s_ids: mx.array, s_start: int, t_logits: mx.array) -> mx.array:
+    def loss_fn(
+        adapter_mod: Any,
+        s_ids: mx.array,
+        s_start: int,
+        target: mx.array | tuple[mx.array, mx.array, mx.array],
+    ) -> mx.array:
         handle.gate(True)
         handle.set_training_slots(adapter_mod.materialize_slots())
         s_logits = handle.model(s_ids)[:, s_start - 1 : -1, :]
-        return _kl_divergence(t_logits, s_logits)
+        if isinstance(target, tuple):
+            return _topk_kl_divergence(s_logits, *target)
+        return _kl_divergence(target, s_logits)
 
     loss_and_grad = nn.value_and_grad(handle.adapter, loss_fn)
     from imprint.portal_mlx import get_model_layers
@@ -376,19 +416,13 @@ def run_context_distillation(
     order: list[int] = []
     curve: list[float] = []
     try:
+        for idx in adapted:
+            layers[idx].train()
         for _ in range(steps):
             if not order:
-                order = list(rng.permutation(len(items)))
-            t_prefix, s_prefix, reply = items[order.pop()]
-            handle.model.eval()
-            handle.gate(False)
-            t_logits = handle.model(mx.array([t_prefix + reply]))[:, len(t_prefix) - 1 : -1, :]
-            mx.eval(t_logits)
-            for idx in adapted:
-                layers[idx].train()
-            loss, grads = loss_and_grad(
-                handle.adapter, mx.array([s_prefix + reply]), len(s_prefix), t_logits
-            )
+                order = list(rng.permutation(len(cached)))
+            s_ids, s_start, target = cached[order.pop()]
+            loss, grads = loss_and_grad(handle.adapter, s_ids, s_start, target)
             grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
             optimizer.update(handle.adapter, grads)
             mx.eval(handle.adapter.parameters(), optimizer.state, loss)
@@ -399,7 +433,7 @@ def run_context_distillation(
     window = max(1, min(16, len(curve)))
     return DistillationMetrics(
         steps=steps,
-        teacher_replies=len(items),
+        teacher_replies=len(cached),
         kl_first=float(np.mean(curve[:window])) if curve else 0.0,
         kl_last=float(np.mean(curve[-window:])) if curve else 0.0,
         wall_seconds=time.perf_counter() - t0,
