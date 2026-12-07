@@ -240,3 +240,27 @@ def test_context_distillation_moves_the_soul_toward_the_prompted_teacher() -> No
     off_logits = model(ids)
     mx.eval(off_logits)
     assert float(mx.max(mx.abs(off_logits - base_logits)).item()) == 0.0
+
+
+def test_context_distillation_topk_path_reduces_kl() -> None:
+    mx.random.seed(0)
+    model = _ContextTinyLM(vocab=64, d=32, inter=16, num_layers=4, num_experts=8)
+    handle = attach_portal_to_mlx_model(
+        model, last_n_layers=2, rank=4, latent_dim=32, hidden_dim=32, canonical_dim=16
+    )
+    teacher = [
+        ("speak like this: aye the lamp wants oil", "how is the weather"),
+        ("speak like this: tide turns at dusk aye", "any advice for travel"),
+    ]
+    res = run_context_distillation(
+        handle,
+        _ChatWordTokenizer(),
+        teacher,
+        student_system_prompt="reply",
+        steps=24,
+        lr=5e-3,
+        max_tokens=6,
+        teacher_topk=16,
+    )
+    assert res.teacher_replies == 2
+    assert res.kl_last < res.kl_first
