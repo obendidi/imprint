@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import zlib
 from pathlib import Path
 
@@ -261,6 +262,122 @@ def test_context_distillation_topk_path_reduces_kl() -> None:
         lr=5e-3,
         max_tokens=6,
         teacher_topk=16,
+        anchor_prompts=["what is two plus two"],
     )
     assert res.teacher_replies == 2
+    assert len(res.loss_curve) == 24
     assert res.kl_last < res.kl_first
+
+
+class _TinySelfAttn(nn.Module):
+    def __init__(self, d: int, q_out: int) -> None:
+        super().__init__()
+        self.q_proj = nn.Linear(d, q_out, bias=False)
+        self.k_proj = nn.Linear(d, d // 2, bias=False)
+        self.v_proj = nn.Linear(d, d // 2, bias=False)
+        self.o_proj = nn.Linear(q_out, d, bias=False)
+
+    def __call__(self, x: mx.array) -> mx.array:
+        _ = self.k_proj(x)
+        _ = self.v_proj(x)
+        return self.o_proj(self.q_proj(x))
+
+
+class _TinyLinearAttn(nn.Module):
+    def __init__(self, d: int) -> None:
+        super().__init__()
+        self.in_proj_qkv = nn.Linear(d, d * 2, bias=False)
+        self.in_proj_z = nn.Linear(d, d, bias=False)
+        self.out_proj = nn.Linear(d, d, bias=False)
+
+    def __call__(self, x: mx.array) -> mx.array:
+        _ = self.in_proj_qkv(x)
+        return self.out_proj(self.in_proj_z(x))
+
+
+class _TinyHybridLayer(nn.Module):
+    def __init__(self, d: int, inter: int, num_experts: int, *, linear: bool, q_out: int | None = None) -> None:
+        super().__init__()
+        self.is_linear = linear
+        if linear:
+            self.linear_attn = _TinyLinearAttn(d)
+        else:
+            self.self_attn = _TinySelfAttn(d, q_out or d)
+        self.mlp = _TinySparseMoeBlock(d, inter, num_experts)
+
+    def __call__(self, x: mx.array) -> mx.array:
+        r = self.linear_attn(x) if self.is_linear else self.self_attn(x)
+        h = x + r
+        return h + self.mlp(h)
+
+
+class _TinyHybridLM(nn.Module):
+    def __init__(self, vocab: int, d: int, inter: int, num_experts: int) -> None:
+        super().__init__()
+        self.embed = nn.Embedding(vocab, d)
+        self.layers = [
+            _TinyHybridLayer(d, inter, num_experts, linear=True),
+            _TinyHybridLayer(d, inter, num_experts, linear=False, q_out=d),
+            _TinyHybridLayer(d, inter, num_experts, linear=True),
+            _TinyHybridLayer(d, inter, num_experts, linear=False, q_out=d * 2),
+        ]
+        self.lm_head = nn.Linear(d, vocab, bias=False)
+
+    def __call__(self, ids: mx.array, cache: object | None = None) -> mx.array:
+        h = self.embed(ids)
+        for layer in self.layers:
+            h = layer(h)
+        return self.lm_head(h)
+
+
+def test_portal_include_attn_hybrid_zero_init_and_training(tmp_path: Path) -> None:
+    mx.random.seed(0)
+    model = _TinyHybridLM(vocab=64, d=16, inter=8, num_experts=4)
+    ids = mx.array([[1, 2, 3, 4, 5]], dtype=mx.int32)
+    base_logits = model(ids)
+    mx.eval(base_logits)
+
+    # Adapts 3 layers: linear (3+3=6 slots) + full q_out=16 (3+4=7 slots) + full q_out=32 (3+4=7 slots)
+    handle = attach_portal_to_mlx_model(
+        model,
+        last_n_layers=3,
+        rank=4,
+        latent_dim=32,
+        hidden_dim=32,
+        canonical_dim=16,
+        alpha=4.0,
+        use_router_bias=True,
+        include_attn=True,
+    )
+    assert len(handle.specs) == 7 + 6 + 7
+    assert handle.adapter.soul_bytes() == 128
+
+    # Exact zero-init at step 0
+    handle.gate(True)
+    handle.refresh_cache()
+    zero_logits = model(ids)
+    mx.eval(zero_logits)
+    assert float(mx.max(mx.abs(zero_logits - base_logits)).item()) == 0.0
+
+    # Training updates both MLP and attention/linear_attn alignment weights
+    tok = _WordTokenizer()
+    examples = [
+        TrainingExample(prompt="ship now", preferred_response="ship today next step verify")
+    ]
+    res = run_sdft_consolidation(
+        handle, tok, examples, mode="source", steps=8, lr=5e-3, kl_weight=0.01, max_kl_gate=5.0
+    )
+    assert res.promoted is True
+    assert res.nll_after < res.nll_before
+
+    # Gating OFF remains bit-exact after training
+    handle.gate(False)
+    off_logits = model(ids)
+    mx.eval(off_logits)
+    assert float(mx.max(mx.abs(off_logits - base_logits)).item()) == 0.0
+
+    # Save & reload bundle cleanly
+    bundle = tmp_path / "hybrid_bundle"
+    handle.adapter.save_bundle(bundle, model_id="tiny/hybrid")
+    meta = json.loads(bundle.with_suffix(".json").read_text())
+    assert len(meta["slots"]) == len(handle.specs)

@@ -53,37 +53,77 @@ def _silu(x: np.ndarray) -> np.ndarray:
     return x / (1.0 + np.exp(-x))
 
 
-def materialize_lora(params: dict[str, np.ndarray]) -> list[tuple[int, str, np.ndarray, np.ndarray]]:
+def _layer_prefix(target: HFTarget) -> str:
+    """Extract the `...layers.{layer}` prefix from `target.module_template`."""
+    marker = ".{layer}."
+    idx = target.module_template.find(marker)
+    if idx != -1:
+        return target.module_template[: idx + len(marker) - 1]
+    return target.module_template.rsplit(".", 2)[0]
+
+
+def materialize_lora(
+    params: dict[str, np.ndarray],
+    *,
+    meta: dict[str, object] | None = None,
+) -> list[tuple[int, str, np.ndarray, np.ndarray]]:
     """Return `(relative_layer, proj_name, A [in, r], B [r, out])` for every adapted projection.
 
     Mirrors `PorTALCore.generate_canonical` and `ModelAlignment.map_slot` in float64.
     """
+    return [
+        (rel, proj, a, b)
+        for rel, _kind, proj, a, b in materialize_lora_slots(params, meta=meta)
+    ]
+
+
+def materialize_lora_slots(
+    params: dict[str, np.ndarray],
+    *,
+    meta: dict[str, object] | None = None,
+) -> list[tuple[int, str, str, np.ndarray, np.ndarray]]:
+    """Return `(relative_layer, module_kind, proj_name, A [in, r], B [r, out])` for every slot."""
     p = {k: np.asarray(v, dtype=np.float64) for k, v in params.items()}
     z = p["z_user"]
     layer_emb, proj_emb = p["core.layer_emb"], p["core.proj_emb"]
     num_layers, n_proj = layer_emb.shape[0], proj_emb.shape[0]
     canonical_dim = p["alignment.p_in_gate"].shape[1]
 
+    short_defaults = {"gate_proj": "gate", "up_proj": "up", "down_proj": "down"}
+    raw_slots = meta.get("slots") if isinstance(meta, dict) else None
+    raw_proj_names = meta.get("proj_names") if isinstance(meta, dict) else None
+    if isinstance(raw_slots, list) and isinstance(raw_proj_names, list):
+        proj_to_idx = {str(name): i for i, name in enumerate(raw_proj_names)}
+        slot_entries = [
+            (int(s[0]), str(s[1]), str(s[2]), str(s[3])) for s in raw_slots
+        ]
+        layer_idx = np.array([s[0] for s in slot_entries], dtype=np.int64)
+        proj_idx = np.array([proj_to_idx[s[2]] for s in slot_entries], dtype=np.int64)
+    else:
+        slot_entries = [
+            (rel, "mlp", PROJ_NAMES[pj], short_defaults[PROJ_NAMES[pj]])
+            for rel in range(num_layers)
+            for pj in range(n_proj)
+        ]
+        layer_idx = np.repeat(np.arange(num_layers), n_proj)
+        proj_idx = np.tile(np.arange(n_proj), num_layers)
+
     gamma = _linear(p, "core.film_gamma", z)
     beta = _linear(p, "core.film_beta", z)
-    layer_idx = np.repeat(np.arange(num_layers), n_proj)
-    proj_idx = np.tile(np.arange(n_proj), num_layers)
     h = (layer_emb[layer_idx] + proj_emb[proj_idx]) * (1.0 + gamma) + beta
     h = _silu(_linear(p, "core.trunk_fc1", h))
     h = _silu(_linear(p, "core.trunk_fc2", h))
 
     rank = p["core.head_a.weight"].shape[0] // canonical_dim
-    a_hat = _linear(p, "core.head_a", h).reshape(num_layers * n_proj, canonical_dim, rank)
-    b_hat = _linear(p, "core.head_b", h).reshape(num_layers * n_proj, rank, canonical_dim)
+    num_slots = len(slot_entries)
+    a_hat = _linear(p, "core.head_a", h).reshape(num_slots, canonical_dim, rank)
+    b_hat = _linear(p, "core.head_b", h).reshape(num_slots, rank, canonical_dim)
 
-    short = {"gate_proj": "gate", "up_proj": "up", "down_proj": "down"}
-    out: list[tuple[int, str, np.ndarray, np.ndarray]] = []
-    for slot in range(num_layers * n_proj):
-        rel_layer, proj = divmod(slot, n_proj)
-        name = PROJ_NAMES[proj]
-        p_in = p[f"alignment.p_in_{short[name]}"]
-        p_out = p[f"alignment.p_out_{short[name]}"]
-        out.append((rel_layer, name, p_in @ a_hat[slot], b_hat[slot] @ p_out))
+    out: list[tuple[int, str, str, np.ndarray, np.ndarray]] = []
+    for slot, (rel_layer, kind, name, align_key) in enumerate(slot_entries):
+        p_in = p[f"alignment.p_in_{align_key}"]
+        p_out = p[f"alignment.p_out_{align_key}"]
+        out.append((rel_layer, kind, name, p_in @ a_hat[slot], b_hat[slot] @ p_out))
     return out
 
 
@@ -107,16 +147,26 @@ def export_peft_lora(
 
     with np.load(bundle_npz) as npz:
         params = {k: npz[k] for k in npz.files}
-    slots = materialize_lora(params)
+    meta_path = bundle_npz.with_suffix(".json")
+    meta = json.loads(meta_path.read_text()) if meta_path.exists() else None
+    slots = materialize_lora_slots(params, meta=meta)
     num_layers = max(s[0] for s in slots) + 1
     first_layer = target.num_hidden_layers - num_layers
-    rank = int(slots[0][2].shape[1])
+    rank = int(slots[0][3].shape[1])
+    prefix_tmpl = _layer_prefix(target)
 
     tensors: dict[str, np.ndarray] = {}
-    for rel_layer, proj, a_mat, b_mat in slots:
-        module = target.module_template.format(layer=first_layer + rel_layer, proj=proj)
+    target_modules: list[str] = []
+    for rel_layer, kind, proj, a_mat, b_mat in slots:
+        abs_layer = first_layer + rel_layer
+        if kind == "mlp":
+            module = target.module_template.format(layer=abs_layer, proj=proj)
+        else:
+            module = f"{prefix_tmpl.format(layer=abs_layer)}.{kind}.{proj}"
         tensors[f"base_model.model.{module}.lora_A.weight"] = np.ascontiguousarray(a_mat.T, dtype=np.float32)
         tensors[f"base_model.model.{module}.lora_B.weight"] = np.ascontiguousarray(b_mat.T, dtype=np.float32)
+        if proj not in target_modules:
+            target_modules.append(proj)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     save_file(tensors, str(out_dir / "adapter_model.safetensors"))
@@ -131,7 +181,7 @@ def export_peft_lora(
         "fan_in_fan_out": False,
         "inference_mode": True,
         "use_rslora": False,
-        "target_modules": list(PROJ_NAMES),
+        "target_modules": target_modules,
         "layers_to_transform": list(range(first_layer, target.num_hidden_layers)),
         "layers_pattern": "layers",
     }

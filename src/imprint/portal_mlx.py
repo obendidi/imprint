@@ -22,18 +22,61 @@ import mlx.nn as nn
 import numpy as np
 
 PROJ_NAMES = ("gate_proj", "up_proj", "down_proj")
+SELF_ATTN_PROJS = ("q_proj", "k_proj", "v_proj", "o_proj")
+LINEAR_ATTN_PROJS = ("in_proj_qkv", "in_proj_z", "out_proj")
+_SHORT_ALIGN_NAMES: dict[str, str] = {
+    "gate_proj": "gate",
+    "up_proj": "up",
+    "down_proj": "down",
+    "q_proj": "q",
+    "k_proj": "k",
+    "v_proj": "v",
+    "o_proj": "o",
+    "in_proj_qkv": "qkv",
+    "in_proj_z": "z",
+    "out_proj": "lin_out",
+}
+
+
+def resolve_align_keys(specs: list[TargetSpec]) -> list[TargetSpec]:
+    """Assign each spec a unique `align_key`, disambiguating projections whose shape varies by layer."""
+    shapes_per_proj: dict[str, set[tuple[int, int]]] = {}
+    for sp in specs:
+        shapes_per_proj.setdefault(sp.proj_name, set()).add((sp.in_features, sp.out_features))
+    resolved: list[TargetSpec] = []
+    for sp in specs:
+        if sp.align_key:
+            resolved.append(sp)
+            continue
+        base = _SHORT_ALIGN_NAMES.get(sp.proj_name, sp.proj_name)
+        key = base if len(shapes_per_proj[sp.proj_name]) == 1 else f"{base}_{sp.in_features}x{sp.out_features}"
+        resolved.append(
+            TargetSpec(
+                slot=sp.slot,
+                layer_idx=sp.layer_idx,
+                rel_layer=sp.rel_layer,
+                proj_name=sp.proj_name,
+                in_features=sp.in_features,
+                out_features=sp.out_features,
+                module_kind=sp.module_kind,
+                align_key=key,
+            )
+        )
+    return resolved
 
 
 @dataclass(frozen=True)
 class TargetSpec:
     """Describes one adapted linear projection inside a target MoE/dense model."""
 
-    slot: int  # 0 .. (n_layers * 3 - 1)
+    slot: int
     layer_idx: int
     rel_layer: int  # 0 .. (n_layers - 1)
-    proj_name: str  # "gate_proj" | "up_proj" | "down_proj"
+    proj_name: str  # "gate_proj" | "up_proj" | "down_proj" | attention/linear_attn projections
     in_features: int
     out_features: int
+    module_kind: str = "mlp"  # "mlp" | "self_attn" | "linear_attn"
+    align_key: str = ""
 
 
 def _get_linear_dims(layer: Any) -> tuple[int, int]:
@@ -163,6 +206,7 @@ class PorTALCore(nn.Module):
         canonical_dim: int = 128,
         rank: int = 8,
         num_layers: int = 8,
+        specs: list[TargetSpec] | None = None,
     ) -> None:
         super().__init__()
         self.latent_dim = latent_dim
@@ -170,11 +214,25 @@ class PorTALCore(nn.Module):
         self.canonical_dim = canonical_dim
         self.rank = rank
         self.num_layers = num_layers
-        self.num_slots = num_layers * len(PROJ_NAMES)
+        if specs is None:
+            self.proj_names: tuple[str, ...] = PROJ_NAMES
+            self.num_slots = num_layers * len(PROJ_NAMES)
+            self._slot_layer_ids: tuple[int, ...] = tuple(
+                rel for rel in range(num_layers) for _ in range(len(PROJ_NAMES))
+            )
+            self._slot_proj_ids: tuple[int, ...] = tuple(
+                p for _ in range(num_layers) for p in range(len(PROJ_NAMES))
+            )
+        else:
+            self.proj_names = tuple(dict.fromkeys(sp.proj_name for sp in specs))
+            proj_to_idx = {name: i for i, name in enumerate(self.proj_names)}
+            self.num_slots = len(specs)
+            self._slot_layer_ids = tuple(sp.rel_layer for sp in specs)
+            self._slot_proj_ids = tuple(proj_to_idx[sp.proj_name] for sp in specs)
 
-        # Learned embeddings for relative depth (0..num_layers-1) and projection kind (gate/up/down)
+        # Learned embeddings for relative depth (0..num_layers-1) and projection kind
         self.layer_emb = mx.random.normal((num_layers, hidden_dim)) * 0.02
-        self.proj_emb = mx.random.normal((len(PROJ_NAMES), hidden_dim)) * 0.02
+        self.proj_emb = mx.random.normal((len(self.proj_names), hidden_dim)) * 0.02
 
         # FiLM conditioning from z_user
         self.film_gamma = nn.Linear(latent_dim, hidden_dim)
@@ -197,8 +255,8 @@ class PorTALCore(nn.Module):
         beta = self.film_beta(z_user)  # [hidden_dim]
 
         # Build slot conditioning vectors [num_slots, hidden_dim]
-        layer_idx = mx.repeat(mx.arange(self.num_layers), len(PROJ_NAMES))
-        proj_idx = mx.tile(mx.arange(len(PROJ_NAMES)), (self.num_layers,))
+        layer_idx = mx.array(self._slot_layer_ids, dtype=mx.int32)
+        proj_idx = mx.array(self._slot_proj_ids, dtype=mx.int32)
         slot_emb = self.layer_emb[layer_idx] + self.proj_emb[proj_idx]
 
         h = slot_emb * (1.0 + gamma) + beta
@@ -214,8 +272,8 @@ class ModelAlignment(nn.Module):
     """Thin model-specific projection lifting canonical (A_hat, B_hat) into target model dims.
 
     For a single base model, `P_in` and `P_out` share per-projection-kind linear maps across layers
-    (e.g. gate_proj & up_proj map hidden->inter, down_proj maps inter->hidden), keeping alignment
-    parameter count tiny and fast to refit when porting `z_user` to a new model family.
+    (disambiguated by shape when needed, e.g. Gemma-4 sliding vs global attention), keeping
+    alignment parameter count compact and fast to refit when porting `z_user` to a new model family.
     """
 
     def __init__(
@@ -230,26 +288,22 @@ class ModelAlignment(nn.Module):
         self.num_layers = num_layers
         self.num_experts = num_experts
 
-        # Group unique (proj_name, in_features, out_features) shapes so alignment stays compact
+        resolved = resolve_align_keys(specs)
+        shape_by_key: dict[str, tuple[int, int]] = {}
         shape_by_proj: dict[str, tuple[int, int]] = {}
-        for sp in specs:
+        for sp in resolved:
+            shape_by_key.setdefault(sp.align_key, (sp.in_features, sp.out_features))
             shape_by_proj.setdefault(sp.proj_name, (sp.in_features, sp.out_features))
 
+        self.align_shapes = shape_by_key
         self.proj_shapes = shape_by_proj
-        self.p_in_gate = mx.random.normal((shape_by_proj["gate_proj"][0], canonical_dim)) * (
-            1.0 / math.sqrt(shape_by_proj["gate_proj"][0])
-        )
-        self.p_out_gate = mx.zeros((canonical_dim, shape_by_proj["gate_proj"][1]))
-
-        self.p_in_up = mx.random.normal((shape_by_proj["up_proj"][0], canonical_dim)) * (
-            1.0 / math.sqrt(shape_by_proj["up_proj"][0])
-        )
-        self.p_out_up = mx.zeros((canonical_dim, shape_by_proj["up_proj"][1]))
-
-        self.p_in_down = mx.random.normal((shape_by_proj["down_proj"][0], canonical_dim)) * (
-            1.0 / math.sqrt(shape_by_proj["down_proj"][0])
-        )
-        self.p_out_down = mx.zeros((canonical_dim, shape_by_proj["down_proj"][1]))
+        for key, (in_dim, out_dim) in shape_by_key.items():
+            setattr(
+                self,
+                f"p_in_{key}",
+                mx.random.normal((in_dim, canonical_dim)) * (1.0 / math.sqrt(in_dim)),
+            )
+            setattr(self, f"p_out_{key}", mx.zeros((canonical_dim, out_dim)))
 
         # Optional per-user router bias [num_layers, num_experts] initialized to exact 0
         self.router_bias = (
@@ -257,14 +311,15 @@ class ModelAlignment(nn.Module):
         )
 
     def map_slot(
-        self, proj_name: str, a_hat: mx.array, b_hat: mx.array
+        self,
+        proj_name: str,
+        a_hat: mx.array,
+        b_hat: mx.array,
+        align_key: str | None = None,
     ) -> tuple[mx.array, mx.array]:
-        if proj_name == "gate_proj":
-            p_in, p_out = self.p_in_gate, self.p_out_gate
-        elif proj_name == "up_proj":
-            p_in, p_out = self.p_in_up, self.p_out_up
-        else:
-            p_in, p_out = self.p_in_down, self.p_out_down
+        key = align_key or _SHORT_ALIGN_NAMES.get(proj_name, proj_name)
+        p_in = getattr(self, f"p_in_{key}")
+        p_out = getattr(self, f"p_out_{key}")
         # p_in: [in_dim, canon], a_hat: [canon, r] -> [in_dim, r]
         # b_hat: [r, canon], p_out: [canon, out_dim] -> [r, out_dim]
         return p_in @ a_hat, b_hat @ p_out
@@ -285,7 +340,8 @@ class PorTALAdapter(nn.Module):
         num_experts: int = 0,
     ) -> None:
         super().__init__()
-        self.specs = specs
+        resolved = resolve_align_keys(specs)
+        self.specs = resolved
         self.latent_dim = latent_dim
         self.rank = rank
         self.num_layers = num_layers
@@ -299,9 +355,10 @@ class PorTALAdapter(nn.Module):
             canonical_dim=canonical_dim,
             rank=rank,
             num_layers=num_layers,
+            specs=resolved,
         )
         self.alignment = ModelAlignment(
-            specs,
+            resolved,
             canonical_dim=canonical_dim,
             num_experts=num_experts,
             num_layers=num_layers,
@@ -311,7 +368,9 @@ class PorTALAdapter(nn.Module):
         a_hats, b_hats = self.core.generate_canonical(self.z_user)
         slots: list[tuple[mx.array, mx.array]] = []
         for sp in self.specs:
-            slots.append(self.alignment.map_slot(sp.proj_name, a_hats[sp.slot], b_hats[sp.slot]))
+            slots.append(
+                self.alignment.map_slot(sp.proj_name, a_hats[sp.slot], b_hats[sp.slot], sp.align_key)
+            )
         return slots
 
     def soul_bytes(self) -> int:
@@ -357,6 +416,10 @@ class PorTALAdapter(nn.Module):
             "rank": self.rank,
             "num_layers": self.num_layers,
             "num_experts": self.num_experts,
+            "proj_names": list(self.core.proj_names),
+            "slots": [
+                [sp.rel_layer, sp.module_kind, sp.proj_name, sp.align_key] for sp in self.specs
+            ],
             "soul_bytes": self.soul_bytes(),
             "lora_bytes_bf16": self.lora_bytes_bf16(),
             "router_bias_bytes_bf16": self.router_bias_bytes_bf16(),
@@ -453,6 +516,36 @@ class PorTALHandle:
         self.enabled = enabled
 
 
+def unwrap_portal_from_mlx_model(model: Any) -> None:
+    """Restore base linear/router/layer modules wrapped by a prior `attach_portal_to_mlx_model` call."""
+    layers = get_model_layers(model)
+    for i, layer in enumerate(layers):
+        if isinstance(layer, StopGradLayerWrapper):
+            layers[i] = layer.base
+            layer = layers[i]
+        mlp = getattr(layer, "mlp", None)
+        if mlp is not None:
+            target = getattr(mlp, "shared_expert", mlp)
+            for attr in PROJ_NAMES:
+                if hasattr(target, attr):
+                    setattr(target, attr, unwrap_base_linear(getattr(target, attr)))
+            if hasattr(mlp, "gate"):
+                mlp.gate = unwrap_base_router(mlp.gate)
+        router = getattr(layer, "router", None)
+        if router is not None and hasattr(router, "proj"):
+            router.proj = unwrap_base_router(router.proj)
+        self_attn = getattr(layer, "self_attn", None)
+        if self_attn is not None:
+            for attr in SELF_ATTN_PROJS:
+                if hasattr(self_attn, attr):
+                    setattr(self_attn, attr, unwrap_base_linear(getattr(self_attn, attr)))
+        linear_attn = getattr(layer, "linear_attn", None)
+        if linear_attn is not None:
+            for attr in LINEAR_ATTN_PROJS:
+                if hasattr(linear_attn, attr):
+                    setattr(linear_attn, attr, unwrap_base_linear(getattr(linear_attn, attr)))
+
+
 def attach_portal_to_mlx_model(
     model: Any,
     *,
@@ -463,17 +556,21 @@ def attach_portal_to_mlx_model(
     canonical_dim: int = 128,
     alpha: float = 8.0,
     use_router_bias: bool = False,
+    include_attn: bool = False,
 ) -> PorTALHandle:
-    """Attach PorTAL to the shared expert (or shared MLP) of the last N layers of an MLX model.
+    """Attach PorTAL to the shared expert (or shared MLP) — and optionally attention / linear-attention
+    projections — of the last N layers of an MLX model.
 
     All base model weights—including all 128-256 routed experts—stay frozen.
     """
+    unwrap_portal_from_mlx_model(model)
     layers = get_model_layers(model)
     n_total = len(layers)
     n_adapt = min(last_n_layers, n_total)
     start_idx = n_total - n_adapt
 
     specs: list[TargetSpec] = []
+    targets: list[tuple[Any, str, Any, int]] = []
     router_refs: list[tuple[int, Any, str]] = []
     num_experts = 0
 
@@ -481,15 +578,12 @@ def attach_portal_to_mlx_model(
         layer = layers[layer_idx]
         target_mod, router_ref = _resolve_shared_mlp_and_router(layer)
         # Support either MLP (gate/up/down) or attention fallback (q/k/v)
-        attr_map = (
-            ("gate_proj", "up_proj", "down_proj")
-            if hasattr(target_mod, "gate_proj")
-            else ("q_proj", "k_proj", "v_proj")
-        )
-        for proj_idx, (canon_name, attr_name) in enumerate(zip(PROJ_NAMES, attr_map)):
+        has_mlp = hasattr(target_mod, "gate_proj")
+        attr_map = PROJ_NAMES if has_mlp else ("q_proj", "k_proj", "v_proj")
+        for canon_name, attr_name in zip(PROJ_NAMES, attr_map):
             base_lin = unwrap_base_linear(getattr(target_mod, attr_name))
             in_dim, out_dim = _get_linear_dims(base_lin)
-            slot = rel_i * len(PROJ_NAMES) + proj_idx
+            slot = len(specs)
             specs.append(
                 TargetSpec(
                     slot=slot,
@@ -498,8 +592,51 @@ def attach_portal_to_mlx_model(
                     proj_name=canon_name,
                     in_features=in_dim,
                     out_features=out_dim,
+                    module_kind="mlp" if has_mlp else "self_attn",
                 )
             )
+            targets.append((target_mod, attr_name, base_lin, slot))
+
+        if include_attn:
+            self_attn = getattr(layer, "self_attn", None)
+            if self_attn is not None and self_attn is not target_mod:
+                for attr_name in SELF_ATTN_PROJS:
+                    if hasattr(self_attn, attr_name):
+                        base_lin = unwrap_base_linear(getattr(self_attn, attr_name))
+                        in_dim, out_dim = _get_linear_dims(base_lin)
+                        slot = len(specs)
+                        specs.append(
+                            TargetSpec(
+                                slot=slot,
+                                layer_idx=layer_idx,
+                                rel_layer=rel_i,
+                                proj_name=attr_name,
+                                in_features=in_dim,
+                                out_features=out_dim,
+                                module_kind="self_attn",
+                            )
+                        )
+                        targets.append((self_attn, attr_name, base_lin, slot))
+            linear_attn = getattr(layer, "linear_attn", None)
+            if linear_attn is not None:
+                for attr_name in LINEAR_ATTN_PROJS:
+                    if hasattr(linear_attn, attr_name):
+                        base_lin = unwrap_base_linear(getattr(linear_attn, attr_name))
+                        in_dim, out_dim = _get_linear_dims(base_lin)
+                        slot = len(specs)
+                        specs.append(
+                            TargetSpec(
+                                slot=slot,
+                                layer_idx=layer_idx,
+                                rel_layer=rel_i,
+                                proj_name=attr_name,
+                                in_features=in_dim,
+                                out_features=out_dim,
+                                module_kind="linear_attn",
+                            )
+                        )
+                        targets.append((linear_attn, attr_name, base_lin, slot))
+
         if router_ref is not None:
             r_parent, r_attr = router_ref
             base_r = unwrap_base_router(getattr(r_parent, r_attr))
@@ -507,6 +644,7 @@ def attach_portal_to_mlx_model(
             num_experts = max(num_experts, out_exp)
             router_refs.append((rel_i, r_parent, r_attr))
 
+    specs = resolve_align_keys(specs)
     adapter = PorTALAdapter(
         specs,
         latent_dim=latent_dim,
@@ -531,18 +669,8 @@ def attach_portal_to_mlx_model(
     if start_idx > 0 and not isinstance(layers[start_idx - 1], StopGradLayerWrapper):
         layers[start_idx - 1] = StopGradLayerWrapper(layers[start_idx - 1])
 
-    for rel_i, layer_idx in enumerate(range(start_idx, n_total)):
-        layer = layers[layer_idx]
-        target_mod, _ = _resolve_shared_mlp_and_router(layer)
-        attr_map = (
-            ("gate_proj", "up_proj", "down_proj")
-            if hasattr(target_mod, "gate_proj")
-            else ("q_proj", "k_proj", "v_proj")
-        )
-        for proj_idx, attr_name in enumerate(attr_map):
-            base_lin = unwrap_base_linear(getattr(target_mod, attr_name))
-            slot = rel_i * len(PROJ_NAMES) + proj_idx
-            setattr(target_mod, attr_name, ImprintLinear(base_lin, handle, slot))
+    for parent_mod, attr_name, base_lin, slot in targets:
+        setattr(parent_mod, attr_name, ImprintLinear(base_lin, handle, slot))
 
     for rel_i, r_parent, r_attr in router_refs:
         base_r = unwrap_base_router(getattr(r_parent, r_attr))
