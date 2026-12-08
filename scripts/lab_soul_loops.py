@@ -49,7 +49,7 @@ from bench_roleplay import (
 from mlx_lm.generate import generate_step
 from mlx_lm.sample_utils import make_sampler
 
-from imprint.corpus import GENERIC_QA
+from imprint.corpus import GENERIC_QA, format_chat_prompt
 from imprint.judge import loop_check
 from imprint.portal_mlx import attach_portal_to_mlx_model, get_model_layers
 from imprint.sdft import (
@@ -70,13 +70,7 @@ N_DEMOS = 8
 
 
 def _prefix_ids(tokenizer: Any, system: str, user: str) -> list[int]:
-    text = tokenizer.apply_chat_template(
-        [{"role": "system", "content": system}, {"role": "user", "content": user}],
-        tokenize=False,
-        add_generation_prompt=True,
-        enable_thinking=False,
-    )
-    return tokenizer.encode(text, add_special_tokens=False)
+    return tokenizer.encode(format_chat_prompt(tokenizer, system, user), add_special_tokens=False)
 
 
 def teacher_sys(lines: list[str]) -> str:

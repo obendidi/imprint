@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -21,21 +22,40 @@ import mlx.core as mx
 import mlx.nn as nn
 import numpy as np
 
-PROJ_NAMES = ("gate_proj", "up_proj", "down_proj")
-SELF_ATTN_PROJS = ("q_proj", "k_proj", "v_proj", "o_proj")
-LINEAR_ATTN_PROJS = ("in_proj_qkv", "in_proj_z", "out_proj")
-_SHORT_ALIGN_NAMES: dict[str, str] = {
-    "gate_proj": "gate",
-    "up_proj": "up",
-    "down_proj": "down",
-    "q_proj": "q",
-    "k_proj": "k",
-    "v_proj": "v",
-    "o_proj": "o",
-    "in_proj_qkv": "qkv",
-    "in_proj_z": "z",
-    "out_proj": "lin_out",
-}
+from imprint.config import (
+    BUNDLE_SCHEMA_VERSION,
+    CANONICAL_PROJ_NAMES,
+    LINEAR_ATTN_PROJS,
+    PROJ_NAMES,
+    SELF_ATTN_PROJS,
+    SHORT_ALIGN_NAMES,
+)
+
+_SHORT_ALIGN_NAMES = SHORT_ALIGN_NAMES
+
+
+def _atomic_savez(path: Path, arrays: dict[str, np.ndarray]) -> None:
+    target = path.with_suffix(".npz")
+    tmp = target.with_name(f".{target.stem}.tmp.{os.getpid()}.npz")
+    try:
+        np.savez(tmp, **arrays)
+        os.replace(tmp, target)
+    except BaseException:
+        if tmp.exists():
+            tmp.unlink()
+        raise
+
+
+def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    target = path.with_suffix(".json")
+    tmp = target.with_name(f".{target.stem}.tmp.{os.getpid()}.json")
+    try:
+        tmp.write_text(json.dumps(payload, indent=2))
+        os.replace(tmp, target)
+    except BaseException:
+        if tmp.exists():
+            tmp.unlink()
+        raise
 
 
 def resolve_align_keys(specs: list[TargetSpec]) -> list[TargetSpec]:
@@ -232,7 +252,16 @@ class PorTALCore(nn.Module):
                 p for _ in range(num_layers) for p in range(len(PROJ_NAMES))
             )
         else:
-            self.proj_names = tuple(dict.fromkeys(sp.proj_name for sp in specs))
+            seen_projs = {sp.proj_name for sp in specs}
+            if seen_projs <= set(PROJ_NAMES):
+                self.proj_names = PROJ_NAMES
+            else:
+                extras = tuple(
+                    dict.fromkeys(
+                        sp.proj_name for sp in specs if sp.proj_name not in CANONICAL_PROJ_NAMES
+                    )
+                )
+                self.proj_names = (*CANONICAL_PROJ_NAMES, *extras)
             proj_to_idx = {name: i for i, name in enumerate(self.proj_names)}
             self.num_slots = len(specs)
             self._slot_layer_ids = tuple(sp.rel_layer for sp in specs)
@@ -346,14 +375,20 @@ class PorTALAdapter(nn.Module):
         rank: int = 8,
         num_layers: int = 8,
         num_experts: int = 0,
+        alpha: float = 8.0,
+        use_router_bias: bool = False,
     ) -> None:
         super().__init__()
         resolved = resolve_align_keys(specs)
         self.specs = resolved
         self.latent_dim = latent_dim
+        self.hidden_dim = hidden_dim
+        self.canonical_dim = canonical_dim
         self.rank = rank
         self.num_layers = num_layers
         self.num_experts = num_experts
+        self.alpha = float(alpha)
+        self.use_router_bias = bool(use_router_bias and num_experts > 0)
 
         # The 1 KB portable user "soul" vector (256 float32 = 1,024 bytes)
         self.z_user = mx.random.normal((latent_dim,)) * 0.02
@@ -417,11 +452,16 @@ class PorTALAdapter(nn.Module):
         flat: dict[str, np.ndarray] = {}
         for k, v in nn.utils.tree_flatten(self.parameters()):
             flat[k] = np.array(v, copy=True)
-        np.savez(path.with_suffix(".npz"), **flat)
+        _atomic_savez(path, flat)
         meta = {
+            "schema_version": BUNDLE_SCHEMA_VERSION,
             "model_id": model_id,
             "latent_dim": self.latent_dim,
+            "hidden_dim": self.hidden_dim,
+            "canonical_dim": self.canonical_dim,
             "rank": self.rank,
+            "alpha": self.alpha,
+            "use_router_bias": self.use_router_bias,
             "num_layers": self.num_layers,
             "num_experts": self.num_experts,
             "proj_names": list(self.core.proj_names),
@@ -433,10 +473,46 @@ class PorTALAdapter(nn.Module):
             "router_bias_bytes_bf16": self.router_bias_bytes_bf16(),
             "metadata": metadata or {},
         }
-        path.with_suffix(".json").write_text(json.dumps(meta, indent=2))
+        _atomic_write_json(path, meta)
+
+    def _remap_proj_emb(
+        self,
+        saved_emb: np.ndarray,
+        saved_proj_names: list[str] | None,
+        expected_shape: tuple[int, ...],
+    ) -> np.ndarray:
+        if saved_proj_names is None:
+            if tuple(saved_emb.shape) == expected_shape:
+                return saved_emb
+            raise ValueError(
+                f"Bundle tensor 'core.proj_emb' shape {tuple(saved_emb.shape)} does not match "
+                f"adapter shape {expected_shape} and bundle metadata lacks 'proj_names'"
+            )
+        if list(saved_proj_names) == list(self.core.proj_names) and tuple(saved_emb.shape) == expected_shape:
+            return saved_emb
+        if saved_emb.ndim != 2 or saved_emb.shape[0] != len(saved_proj_names) or saved_emb.shape[1] != expected_shape[1]:
+            raise ValueError(
+                f"Bundle tensor 'core.proj_emb' shape {tuple(saved_emb.shape)} is incompatible "
+                f"with metadata proj_names ({len(saved_proj_names)}) and hidden_dim ({expected_shape[1]})"
+            )
+        src_index = {str(name): i for i, name in enumerate(saved_proj_names)}
+        used_projs = {sp.proj_name for sp in self.specs}
+        missing_projs = sorted(used_projs - set(src_index))
+        if missing_projs:
+            raise ValueError(
+                f"Bundle 'core.proj_emb' is missing embeddings for adapted projections: {missing_projs}"
+            )
+        remapped = np.array(self.core.proj_emb, copy=True)
+        for dst_i, name in enumerate(self.core.proj_names):
+            if name in src_index:
+                remapped[dst_i] = saved_emb[src_index[name]]
+        return remapped
 
     def load_bundle(self, path: Path, *, load_alignment: bool = True) -> dict[str, Any]:
         path = Path(path)
+        meta_path = path.with_suffix(".json")
+        meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+        saved_proj_names = meta.get("proj_names") if isinstance(meta.get("proj_names"), list) else None
         expected = dict(nn.utils.tree_flatten(self.parameters()))
         expected_subset = {
             k: v for k, v in expected.items() if load_alignment or not k.startswith("alignment.")
@@ -451,7 +527,9 @@ class PorTALAdapter(nn.Module):
                     raise ValueError(f"Unexpected bundle tensor {k!r} in {path.with_suffix('.npz')}")
                 arr = npz[k]
                 exp_shape = tuple(expected_subset[k].shape)
-                if tuple(arr.shape) != exp_shape:
+                if k == "core.proj_emb":
+                    arr = self._remap_proj_emb(arr, saved_proj_names, exp_shape)
+                elif tuple(arr.shape) != exp_shape:
                     raise ValueError(
                         f"Bundle tensor {k!r} shape {tuple(arr.shape)} does not match "
                         f"adapter shape {exp_shape}"
@@ -464,8 +542,11 @@ class PorTALAdapter(nn.Module):
                 f"Bundle {path.with_suffix('.npz')} is missing adapter tensors: {missing}"
             )
         self.load_weights(updates, strict=False)
-        meta_path = path.with_suffix(".json")
-        return json.loads(meta_path.read_text()) if meta_path.exists() else {}
+        if "alpha" in meta:
+            self.alpha = float(meta["alpha"])
+        if load_alignment and "use_router_bias" in meta:
+            self.use_router_bias = bool(meta["use_router_bias"]) and self.num_experts > 0
+        return meta
 
     def export_soul_only(self, path: Path, *, source_model_id: str) -> dict[str, Any]:
         """Export only the portable model-agnostic `z_user` + frozen `PorTALCore`."""
@@ -475,14 +556,21 @@ class PorTALAdapter(nn.Module):
         for k, v in nn.utils.tree_flatten(self.parameters()):
             if k == "z_user" or k.startswith("core."):
                 flat[k] = np.array(v, copy=True)
-        np.savez(path.with_suffix(".npz"), **flat)
+        _atomic_savez(path, flat)
         meta = {
+            "schema_version": BUNDLE_SCHEMA_VERSION,
             "source_model_id": source_model_id,
             "latent_dim": self.latent_dim,
+            "hidden_dim": self.hidden_dim,
+            "canonical_dim": self.canonical_dim,
+            "rank": self.rank,
+            "alpha": self.alpha,
+            "num_layers": self.num_layers,
+            "proj_names": list(self.core.proj_names),
             "soul_bytes": self.soul_bytes(),
             "portable": True,
         }
-        path.with_suffix(".json").write_text(json.dumps(meta, indent=2))
+        _atomic_write_json(path, meta)
         return meta
 
 
@@ -501,10 +589,22 @@ class PorTALHandle:
         self.model = model
         self.adapter = adapter
         self.specs = specs
-        self.scaling = alpha / float(adapter.rank)
+        self.adapter.alpha = float(alpha)
+        self.adapter.use_router_bias = bool(use_router_bias and adapter.num_experts > 0)
         self.enabled: bool = True
-        self.use_router_bias: bool = use_router_bias
         self._cached_slots: list[tuple[mx.array, mx.array, bool]] | None = None
+
+    @property
+    def scaling(self) -> float:
+        return self.adapter.alpha / float(self.adapter.rank)
+
+    @property
+    def use_router_bias(self) -> bool:
+        return self.adapter.use_router_bias
+
+    @use_router_bias.setter
+    def use_router_bias(self, value: bool) -> None:
+        self.adapter.use_router_bias = bool(value and self.adapter.num_experts > 0)
 
     def refresh_cache(self, *, inference_dtype: mx.Dtype | None = None) -> None:
         """Pre-materialize `(A, B)` once per forward/generation pass (zero overhead per token).
@@ -607,8 +707,8 @@ def attach_portal_to_mlx_model(
         target_mod, router_ref = _resolve_shared_mlp_and_router(layer)
         # Support either MLP (gate/up/down) or attention fallback (q/k/v)
         has_mlp = hasattr(target_mod, "gate_proj")
-        attr_map = PROJ_NAMES if has_mlp else ("q_proj", "k_proj", "v_proj")
-        for canon_name, attr_name in zip(PROJ_NAMES, attr_map):
+        attr_names = PROJ_NAMES if has_mlp else ("q_proj", "k_proj", "v_proj")
+        for attr_name in attr_names:
             base_lin = unwrap_base_linear(getattr(target_mod, attr_name))
             in_dim, out_dim = _get_linear_dims(base_lin)
             slot = len(specs)
@@ -617,7 +717,7 @@ def attach_portal_to_mlx_model(
                     slot=slot,
                     layer_idx=layer_idx,
                     rel_layer=rel_i,
-                    proj_name=canon_name,
+                    proj_name=attr_name,
                     in_features=in_dim,
                     out_features=out_dim,
                     module_kind="mlp" if has_mlp else "self_attn",
@@ -626,11 +726,16 @@ def attach_portal_to_mlx_model(
             targets.append((target_mod, attr_name, base_lin, slot))
 
         if include_attn:
-            self_attn = getattr(layer, "self_attn", None)
-            if self_attn is not None and self_attn is not target_mod:
-                for attr_name in SELF_ATTN_PROJS:
-                    if hasattr(self_attn, attr_name):
-                        base_lin = unwrap_base_linear(getattr(self_attn, attr_name))
+            for mod_kind, proj_list in (
+                ("self_attn", SELF_ATTN_PROJS),
+                ("linear_attn", LINEAR_ATTN_PROJS),
+            ):
+                attn_mod = getattr(layer, mod_kind, None)
+                if attn_mod is None or attn_mod is target_mod:
+                    continue
+                for attr_name in proj_list:
+                    if hasattr(attn_mod, attr_name):
+                        base_lin = unwrap_base_linear(getattr(attn_mod, attr_name))
                         in_dim, out_dim = _get_linear_dims(base_lin)
                         slot = len(specs)
                         specs.append(
@@ -641,29 +746,10 @@ def attach_portal_to_mlx_model(
                                 proj_name=attr_name,
                                 in_features=in_dim,
                                 out_features=out_dim,
-                                module_kind="self_attn",
+                                module_kind=mod_kind,
                             )
                         )
-                        targets.append((self_attn, attr_name, base_lin, slot))
-            linear_attn = getattr(layer, "linear_attn", None)
-            if linear_attn is not None:
-                for attr_name in LINEAR_ATTN_PROJS:
-                    if hasattr(linear_attn, attr_name):
-                        base_lin = unwrap_base_linear(getattr(linear_attn, attr_name))
-                        in_dim, out_dim = _get_linear_dims(base_lin)
-                        slot = len(specs)
-                        specs.append(
-                            TargetSpec(
-                                slot=slot,
-                                layer_idx=layer_idx,
-                                rel_layer=rel_i,
-                                proj_name=attr_name,
-                                in_features=in_dim,
-                                out_features=out_dim,
-                                module_kind="linear_attn",
-                            )
-                        )
-                        targets.append((linear_attn, attr_name, base_lin, slot))
+                        targets.append((attn_mod, attr_name, base_lin, slot))
 
         if router_ref is not None:
             r_parent, r_attr = router_ref
@@ -681,6 +767,8 @@ def attach_portal_to_mlx_model(
         rank=rank,
         num_layers=n_adapt,
         num_experts=num_experts,
+        alpha=alpha,
+        use_router_bias=use_router_bias,
     )
     handle = PorTALHandle(
         model,

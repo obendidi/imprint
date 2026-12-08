@@ -12,8 +12,12 @@ Grounded in:
 
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import mlx.core as mx
@@ -21,10 +25,23 @@ import mlx.nn as nn
 import mlx.optimizers as optim
 import numpy as np
 
-from imprint.corpus import TrainingExample
+from imprint.corpus import TrainingExample, format_chat_prompt
 from imprint.portal_mlx import PorTALHandle
 
-__all__ = ["TrainingExample"]
+__all__ = [
+    "ConsolidationMetrics",
+    "DistillationCacheItem",
+    "DistillationMetrics",
+    "TrainingExample",
+    "distillation_cache_fingerprint",
+    "evaluate_examples_nll_and_kl",
+    "precompute_distillation_cache",
+    "run_context_distillation",
+    "run_sdft_consolidation",
+    "train_from_distillation_cache",
+]
+
+_MAX_CACHED_SDFT_EXAMPLES = 40
 
 
 @dataclass
@@ -53,24 +70,13 @@ def _encode_pair(
     so training and inference prefixes are guaranteed identical across Qwen3.6 and Gemma-4.
     """
     if hasattr(tokenizer, "apply_chat_template"):
-        prefix_msgs = [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ]
-        try:
-            prefix_str = tokenizer.apply_chat_template(
-                prefix_msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False
-            )
-        except TypeError:
-            prefix_str = tokenizer.apply_chat_template(
-                prefix_msgs, tokenize=False, add_generation_prompt=True
-            )
+        prefix_str = format_chat_prompt(tokenizer, system_prompt, user_prompt)
         eos = getattr(tokenizer, "eos_token", None) or ""
         prefix_ids = tokenizer.encode(prefix_str, add_special_tokens=False)
         resp_ids = tokenizer.encode(assistant_response + eos, add_special_tokens=False)
         full_ids = prefix_ids + resp_ids
     else:
-        prefix_text = f"System: {system_prompt}\nUser: {user_prompt}\nAssistant: "
+        prefix_text = format_chat_prompt(tokenizer, system_prompt, user_prompt)
         prefix_ids = tokenizer.encode(prefix_text)
         resp_ids = tokenizer.encode(assistant_response)
         full_ids = prefix_ids + resp_ids
@@ -182,27 +188,31 @@ def run_sdft_consolidation(
     # Snapshot weights before touching them so we can roll back if the eval gate fails
     backup = _snapshot_adapter(handle)
 
-    # Pre-compute base (adapter-OFF) logits & optional teacher-prompt logits (SDFT) once per example
-    encoded: list[tuple[mx.array, int, mx.array, mx.array | None]] = []
+    # Pre-encode examples; cache ref logits in bfloat16 for small sets or compute on-the-fly for large sets
+    cache_ref_logits = len(examples) <= _MAX_CACHED_SDFT_EXAMPLES
+    encoded: list[tuple[mx.array, int, mx.array | None, tuple[mx.array, int] | None, mx.array | None]] = []
     handle.gate(False)
     for ex in examples:
         ids, resp_start = _encode_pair(
             tokenizer, minimal_system_prompt, ex.prompt, ex.preferred_response, max_seq_len
         )
-        _, base_logits = _sequence_nll_and_logits(handle.model, ids, resp_start)
-        mx.eval(base_logits)
-        teacher_logits = None
+        t_pair: tuple[mx.array, int] | None = None
         if ex.style_hint.strip():
             t_sys = f"{minimal_system_prompt}\nFollow these preferences strictly: {ex.style_hint}"
-            t_ids, t_start = _encode_pair(
-                tokenizer, t_sys, ex.prompt, ex.preferred_response, max_seq_len
-            )
-            _, t_logits = _sequence_nll_and_logits(handle.model, t_ids, t_start)
-            # Align only when response span length matches
-            if t_logits.shape[1] == base_logits.shape[1]:
-                mx.eval(t_logits)
-                teacher_logits = t_logits
-        encoded.append((ids, resp_start, base_logits, teacher_logits))
+            t_pair = _encode_pair(tokenizer, t_sys, ex.prompt, ex.preferred_response, max_seq_len)
+
+        base_logits: mx.array | None = None
+        teacher_logits: mx.array | None = None
+        if cache_ref_logits:
+            _, b_logits = _sequence_nll_and_logits(handle.model, ids, resp_start)
+            base_logits = b_logits.astype(mx.bfloat16)
+            mx.eval(base_logits)
+            if t_pair is not None:
+                _, t_logits = _sequence_nll_and_logits(handle.model, t_pair[0], t_pair[1])
+                if t_logits.shape[1] == base_logits.shape[1]:
+                    teacher_logits = t_logits.astype(mx.bfloat16)
+                    mx.eval(teacher_logits)
+        encoded.append((ids, resp_start, base_logits, t_pair, teacher_logits))
 
     # Measure NLL before update
     nll_before, _ = evaluate_examples_nll_and_kl(
@@ -256,7 +266,16 @@ def run_sdft_consolidation(
             for step in range(steps):
                 ex_idx = step % len(encoded)
                 visited.add(ex_idx)
-                ids, resp_start, base_logits, teacher_logits = encoded[ex_idx]
+                ids, resp_start, base_logits, t_pair, teacher_logits = encoded[ex_idx]
+                if base_logits is None:
+                    handle.gate(False)
+                    _, b_logits = _sequence_nll_and_logits(handle.model, ids, resp_start)
+                    base_logits = mx.stop_gradient(b_logits)
+                    if t_pair is not None:
+                        _, t_logits = _sequence_nll_and_logits(handle.model, t_pair[0], t_pair[1])
+                        if t_logits.shape[1] == base_logits.shape[1]:
+                            teacher_logits = mx.stop_gradient(t_logits)
+                    mx.eval(base_logits) if teacher_logits is None else mx.eval(base_logits, teacher_logits)
                 loss, grads = loss_and_grad(
                     handle.adapter, ids, resp_start, base_logits, teacher_logits
                 )
@@ -314,24 +333,56 @@ class DistillationMetrics:
     kl_last: float
     wall_seconds: float
     loss_curve: list[float]
+    anchor_replies: int = 0
+    val_kl_before: float | None = None
+    val_kl_after: float | None = None
+    t_prefix: float = 0.0
+    t_train: float = 0.0
+
+
+@dataclass
+class DistillationCacheItem:
+    """One cached teacher distillation example (student ids + top-k or full teacher target)."""
+
+    s_ids: list[int]
+    s_start: int
+    t_idx: np.ndarray | None = None
+    t_pk: np.ndarray | None = None
+    t_lpk: np.ndarray | None = None
+    full_logits: mx.array | None = None
+    is_anchor: bool = False
 
 
 def _chat_prefix_ids(tokenizer: Any, system_prompt: str, user_prompt: str) -> list[int]:
+    text = format_chat_prompt(tokenizer, system_prompt, user_prompt)
     if hasattr(tokenizer, "apply_chat_template"):
-        msgs = [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ]
-        try:
-            text = tokenizer.apply_chat_template(
-                msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False
-            )
-        except TypeError:
-            text = tokenizer.apply_chat_template(
-                msgs, tokenize=False, add_generation_prompt=True
-            )
         return tokenizer.encode(text, add_special_tokens=False)
-    return tokenizer.encode(f"System: {system_prompt}\nUser: {user_prompt}\nAssistant: ")
+    return tokenizer.encode(text)
+
+
+def distillation_cache_fingerprint(
+    *,
+    model_id: str,
+    pairs: list[tuple[str, str]],
+    student_system_prompt: str,
+    max_tokens: int,
+    teacher_topk: int,
+    tokenizer: Any,
+) -> str:
+    """Content hash covering model, prompts, decoding settings, and tokenizer template/EOS."""
+    sample_prefix = format_chat_prompt(tokenizer, student_system_prompt, "probe")
+    eos_ids = sorted(int(x) for x in getattr(tokenizer, "eos_token_ids", []) or [])
+    payload = {
+        "cache_v": 2,
+        "model_id": model_id,
+        "student_system_prompt": student_system_prompt,
+        "max_tokens": max_tokens,
+        "teacher_topk": teacher_topk,
+        "sample_prefix": sample_prefix,
+        "eos_ids": eos_ids,
+        "pairs": pairs,
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
 
 def _greedy_reply_ids(model: Any, tokenizer: Any, prefix: list[int], max_tokens: int) -> list[int]:
@@ -457,6 +508,374 @@ def _topk_kl_divergence(
     return mx.mean(mx.maximum(kl_head + kl_tail, 0.0))
 
 
+def _verify_qwen35_prefix_parity(
+    model: Any,
+    s_ids: mx.array,
+    start_idx: int,
+    s_start: int,
+    *,
+    atol: float = 1e-2,
+) -> None:
+    """Verify frozen-prefix slicing matches full `model(s_ids)` on the first cached sequence."""
+    full_logits = model(s_ids)[:, s_start - 1 : -1, :].astype(mx.float32)
+    h = _forward_qwen35_prefix(model, s_ids, start_idx)
+    sliced_logits = _forward_qwen35_tail(model, h, start_idx, s_start).astype(mx.float32)
+    diff = float(mx.max(mx.abs(full_logits - sliced_logits)).item())
+    if not np.isfinite(diff) or diff > atol:
+        raise RuntimeError(
+            f"Qwen3.5 frozen-prefix forward drifted from model.__call__ (max abs diff={diff:.4g} > {atol})"
+        )
+
+
+def precompute_distillation_cache(
+    handle: Any,
+    tokenizer: Any,
+    pairs: list[tuple[str, str]],
+    *,
+    student_system_prompt: str,
+    max_tokens: int = 160,
+    teacher_topk: int = 256,
+    gen_batch_size: int = 1,
+    is_anchor: bool = False,
+    cache_path: Path | None = None,
+    model_id: str = "",
+) -> tuple[list[DistillationCacheItem], float, float]:
+    """Generate teacher replies and cache next-token distributions (in memory or fingerprinted on disk)."""
+    if not pairs:
+        return [], 0.0, 0.0
+
+    fingerprint = distillation_cache_fingerprint(
+        model_id=model_id,
+        pairs=pairs,
+        student_system_prompt=student_system_prompt,
+        max_tokens=max_tokens,
+        teacher_topk=teacher_topk,
+        tokenizer=tokenizer,
+    )
+    if cache_path is not None and teacher_topk > 0:
+        meta_path = cache_path.with_suffix(".json")
+        npz_path = cache_path.with_suffix(".npz")
+        if meta_path.is_file() and npz_path.is_file():
+            meta = json.loads(meta_path.read_text())
+            if meta.get("fingerprint") == fingerprint and meta.get("count") == len(pairs):
+                with np.load(npz_path) as npz:
+                    items = [
+                        DistillationCacheItem(
+                            s_ids=meta["s_ids"][i],
+                            s_start=int(meta["s_start"][i]),
+                            t_idx=np.array(npz[f"idx_{i}"], copy=True),
+                            t_pk=np.array(npz[f"pk_{i}"], copy=True),
+                            t_lpk=np.array(npz[f"lpk_{i}"], copy=True),
+                            is_anchor=is_anchor,
+                        )
+                        for i in range(meta["count"])
+                    ]
+                return items, float(meta["t_gen"]), float(meta["t_teacher_fwd"])
+
+    handle.gate(False)
+    handle.model.eval()
+    t_prefixes = [_chat_prefix_ids(tokenizer, sys_p, msg) for sys_p, msg in pairs]
+    s_prefixes = [_chat_prefix_ids(tokenizer, student_system_prompt, msg) for _, msg in pairs]
+
+    t0 = time.perf_counter()
+    replies = _generate_teacher_replies(
+        handle.model, tokenizer, t_prefixes, max_tokens=max_tokens, batch_size=gen_batch_size
+    )
+    t_gen = time.perf_counter() - t0
+
+    t1 = time.perf_counter()
+    items = []
+    arrays: dict[str, np.ndarray] = {}
+    s_ids_list: list[list[int]] = []
+    s_start_list: list[int] = []
+    for i, (t_prefix, s_prefix, reply) in enumerate(zip(t_prefixes, s_prefixes, replies)):
+        t_logits = handle.model(mx.array([t_prefix + reply]))[:, len(t_prefix) - 1 : -1, :]
+        vocab = int(t_logits.shape[-1])
+        s_ids = s_prefix + reply
+        s_start = len(s_prefix)
+        if 0 < teacher_topk < vocab:
+            t_lp = nn.log_softmax(t_logits.astype(mx.float32), axis=-1)
+            t_idx = mx.argpartition(-t_lp, kth=teacher_topk - 1, axis=-1)[..., :teacher_topk]
+            t_lpk = mx.take_along_axis(t_lp, t_idx, axis=-1)
+            t_pk = mx.exp(t_lpk)
+            mx.eval(t_idx, t_pk, t_lpk)
+            idx_np = np.array(t_idx[0], dtype=np.int32)
+            pk_np = np.array(t_pk[0], dtype=np.float32)
+            lpk_np = np.array(t_lpk[0], dtype=np.float32)
+            items.append(
+                DistillationCacheItem(
+                    s_ids=s_ids,
+                    s_start=s_start,
+                    t_idx=idx_np,
+                    t_pk=pk_np,
+                    t_lpk=lpk_np,
+                    is_anchor=is_anchor,
+                )
+            )
+            if cache_path is not None:
+                arrays[f"idx_{i}"] = idx_np
+                arrays[f"pk_{i}"] = pk_np.astype(np.float16)
+                arrays[f"lpk_{i}"] = lpk_np.astype(np.float16)
+                s_ids_list.append(s_ids)
+                s_start_list.append(s_start)
+        else:
+            mx.eval(t_logits)
+            items.append(
+                DistillationCacheItem(
+                    s_ids=s_ids,
+                    s_start=s_start,
+                    full_logits=t_logits,
+                    is_anchor=is_anchor,
+                )
+            )
+        if (i + 1) % 32 == 0:
+            mx.clear_cache()
+    t_teacher_fwd = time.perf_counter() - t1
+
+    if cache_path is not None and arrays:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        npz_target = cache_path.with_suffix(".npz")
+        npz_tmp = npz_target.with_name(f".{npz_target.stem}.tmp.{os.getpid()}.npz")
+        meta_target = cache_path.with_suffix(".json")
+        meta_tmp = meta_target.with_name(f".{meta_target.stem}.tmp.{os.getpid()}.json")
+        try:
+            np.savez(npz_tmp, **arrays)
+            os.replace(npz_tmp, npz_target)
+            meta_tmp.write_text(
+                json.dumps(
+                    {
+                        "fingerprint": fingerprint,
+                        "model_id": model_id,
+                        "count": len(pairs),
+                        "topk": teacher_topk,
+                        "max_tokens": max_tokens,
+                        "gen_batch_size": gen_batch_size,
+                        "t_gen": round(t_gen, 2),
+                        "t_teacher_fwd": round(t_teacher_fwd, 2),
+                        "s_ids": s_ids_list,
+                        "s_start": s_start_list,
+                    }
+                )
+            )
+            os.replace(meta_tmp, meta_target)
+        except BaseException:
+            for p in (npz_tmp, meta_tmp):
+                if p.exists():
+                    p.unlink()
+            raise
+        mx.clear_cache()
+
+    return items, t_gen, t_teacher_fwd
+
+
+def _prepare_cached_item(
+    model: Any,
+    item: DistillationCacheItem,
+    *,
+    use_prefix_cache: bool,
+    start_idx: int,
+) -> tuple[mx.array, int, mx.array | tuple[mx.array, mx.array, mx.array], bool]:
+    s_ids = mx.array([item.s_ids], dtype=mx.int32)
+    if use_prefix_cache:
+        s_input = _forward_qwen35_prefix(model, s_ids, start_idx)
+        mx.eval(s_input)
+    else:
+        s_input = s_ids
+    if item.t_idx is not None and item.t_pk is not None and item.t_lpk is not None:
+        target: mx.array | tuple[mx.array, mx.array, mx.array] = (
+            mx.array(item.t_idx[None], dtype=mx.int32),
+            mx.array(item.t_pk[None], dtype=mx.float32),
+            mx.array(item.t_lpk[None], dtype=mx.float32),
+        )
+    elif item.full_logits is not None:
+        target = item.full_logits
+    else:
+        raise ValueError("DistillationCacheItem has neither top-k arrays nor full_logits")
+    return s_input, item.s_start, target, item.is_anchor
+
+
+def _eval_prepared_kl(
+    handle: Any,
+    prepared: list[tuple[mx.array, int, mx.array | tuple[mx.array, mx.array, mx.array], bool]],
+    *,
+    use_prefix_cache: bool,
+    start_idx: int,
+) -> float:
+    handle.gate(True)
+    handle.model.eval()
+    handle.refresh_cache()
+    kls: list[float] = []
+    for s_input, s_start, target, _ in prepared:
+        if use_prefix_cache:
+            s_logits = _forward_qwen35_tail(handle.model, s_input, start_idx, s_start)
+        else:
+            s_logits = handle.model(s_input)[:, s_start - 1 : -1, :]
+        kl = (
+            _topk_kl_divergence(s_logits, *target)
+            if isinstance(target, tuple)
+            else _kl_divergence(target, s_logits)
+        )
+        mx.eval(kl)
+        kls.append(float(kl.item()))
+    return float(np.mean(kls)) if kls else 0.0
+
+
+def train_from_distillation_cache(
+    handle: Any,
+    train_items: list[DistillationCacheItem],
+    *,
+    val_items: list[DistillationCacheItem] | None = None,
+    anchor_items: list[DistillationCacheItem] | None = None,
+    steps: int,
+    lr: float = 5e-4,
+    cache_frozen_prefix: bool = True,
+    seed: int = 0,
+) -> DistillationMetrics:
+    """Train a soul adapter from precomputed teacher distillation items with rollback on error."""
+    t_all = time.perf_counter()
+    if not train_items or steps <= 0:
+        return DistillationMetrics(
+            steps=0,
+            teacher_replies=0,
+            kl_first=0.0,
+            kl_last=0.0,
+            wall_seconds=0.0,
+            loss_curve=[],
+        )
+
+    from imprint.portal_mlx import get_model_layers
+
+    layers = get_model_layers(handle.model)
+    adapted = sorted({sp.layer_idx for sp in handle.specs})
+    start_idx = min(adapted) if adapted else 0
+    use_prefix_cache = (
+        cache_frozen_prefix and start_idx > 0 and _supports_qwen35_prefix_cache(handle.model)
+    )
+
+    backup = _snapshot_adapter(handle)
+    handle.gate(False)
+    handle.model.eval()
+
+    all_items = list(train_items) + [
+        DistillationCacheItem(
+            s_ids=it.s_ids,
+            s_start=it.s_start,
+            t_idx=it.t_idx,
+            t_pk=it.t_pk,
+            t_lpk=it.t_lpk,
+            full_logits=it.full_logits,
+            is_anchor=True,
+        )
+        for it in (anchor_items or [])
+    ]
+    if use_prefix_cache:
+        _verify_qwen35_prefix_parity(
+            handle.model,
+            mx.array([all_items[0].s_ids], dtype=mx.int32),
+            start_idx,
+            all_items[0].s_start,
+        )
+
+    t0 = time.perf_counter()
+    cached = [
+        _prepare_cached_item(
+            handle.model, it, use_prefix_cache=use_prefix_cache, start_idx=start_idx
+        )
+        for it in all_items
+    ]
+    t_prefix = time.perf_counter() - t0
+
+    val_prepared = [
+        _prepare_cached_item(
+            handle.model, it, use_prefix_cache=use_prefix_cache, start_idx=start_idx
+        )
+        for it in (val_items or [])
+    ]
+    val_kl_before = (
+        _eval_prepared_kl(handle, val_prepared, use_prefix_cache=use_prefix_cache, start_idx=start_idx)
+        if val_prepared
+        else None
+    )
+
+    mx.random.seed(seed)
+    rng = np.random.default_rng(seed)
+    handle.adapter.unfreeze_all_for_source_fit()
+    optimizer = optim.AdamW(
+        learning_rate=optim.cosine_decay(lr, max(steps, 1), lr * 0.1), weight_decay=0.01
+    )
+
+    def loss_fn(
+        adapter_mod: Any,
+        s_input: mx.array,
+        s_start: int,
+        target: mx.array | tuple[mx.array, mx.array, mx.array],
+    ) -> mx.array:
+        handle.gate(True)
+        handle.set_training_slots(adapter_mod.materialize_slots())
+        if use_prefix_cache:
+            s_logits = _forward_qwen35_tail(handle.model, s_input, start_idx, s_start)
+        else:
+            s_logits = handle.model(s_input)[:, s_start - 1 : -1, :]
+        if isinstance(target, tuple):
+            return _topk_kl_divergence(s_logits, *target)
+        return _kl_divergence(target, s_logits)
+
+    loss_and_grad = nn.value_and_grad(handle.adapter, loss_fn)
+    order: list[int] = []
+    curve: list[float] = []
+    teacher_curve: list[float] = []
+    t1 = time.perf_counter()
+    try:
+        try:
+            for idx in adapted:
+                layers[idx].train()
+            for step in range(steps):
+                if not order:
+                    order = list(rng.permutation(len(cached)))
+                s_input, s_start, target, anchor_flag = cached[order.pop()]
+                loss, grads = loss_and_grad(handle.adapter, s_input, s_start, target)
+                grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
+                optimizer.update(handle.adapter, grads)
+                mx.eval(handle.adapter.parameters(), optimizer.state, loss)
+                val = float(loss.item())
+                curve.append(val)
+                if not anchor_flag:
+                    teacher_curve.append(val)
+                if (step + 1) % 64 == 0:
+                    mx.clear_cache()
+        finally:
+            handle.model.eval()
+        t_train = time.perf_counter() - t1
+        handle.refresh_cache()
+        val_kl_after = (
+            _eval_prepared_kl(
+                handle, val_prepared, use_prefix_cache=use_prefix_cache, start_idx=start_idx
+            )
+            if val_prepared
+            else None
+        )
+    except BaseException:
+        handle.adapter.load_weights(backup, strict=False)
+        handle.refresh_cache()
+        raise
+
+    ref_curve = teacher_curve or curve
+    window = max(1, min(16, len(ref_curve) // 2)) if len(ref_curve) >= 2 else len(ref_curve)
+    return DistillationMetrics(
+        steps=steps,
+        teacher_replies=len(train_items),
+        kl_first=float(np.mean(ref_curve[:window])) if ref_curve else 0.0,
+        kl_last=float(np.mean(ref_curve[-window:])) if ref_curve else 0.0,
+        wall_seconds=time.perf_counter() - t_all,
+        loss_curve=curve,
+        anchor_replies=len(anchor_items or []),
+        val_kl_before=val_kl_before,
+        val_kl_after=val_kl_after,
+        t_prefix=t_prefix,
+        t_train=t_train,
+    )
+
+
 def run_context_distillation(
     handle: PorTALHandle,
     tokenizer: Any,
@@ -487,98 +906,35 @@ def run_context_distillation(
             steps=0, teacher_replies=0, kl_first=0.0, kl_last=0.0, wall_seconds=0.0, loss_curve=[]
         )
 
-    from imprint.portal_mlx import get_model_layers
-
-    layers = get_model_layers(handle.model)
-    adapted = {sp.layer_idx for sp in handle.specs}
-    start_idx = min(adapted) if adapted else 0
-    use_prefix_cache = cache_frozen_prefix and start_idx > 0 and _supports_qwen35_prefix_cache(handle.model)
-
-    rng = np.random.default_rng(seed)
-    handle.gate(False)
-    handle.model.eval()
-
-    anchors = [(student_system_prompt, q) for q in (anchor_prompts or [])]
-    all_pairs = list(teacher) + anchors
-    is_anchor = [False] * len(teacher) + [True] * len(anchors)
-    t_prefixes = [_chat_prefix_ids(tokenizer, sys_p, msg) for sys_p, msg in all_pairs]
-    s_prefixes = [_chat_prefix_ids(tokenizer, student_system_prompt, msg) for _, msg in all_pairs]
-    replies = _generate_teacher_replies(
-        handle.model, tokenizer, t_prefixes, max_tokens=max_tokens, batch_size=gen_batch_size
+    train_items, _, _ = precompute_distillation_cache(
+        handle,
+        tokenizer,
+        list(teacher),
+        student_system_prompt=student_system_prompt,
+        max_tokens=max_tokens,
+        teacher_topk=teacher_topk,
+        gen_batch_size=gen_batch_size,
+        is_anchor=False,
     )
-
-    cached: list[tuple[mx.array, int, mx.array | tuple[mx.array, mx.array, mx.array], bool]] = []
-    for t_prefix, s_prefix, reply, anchor_flag in zip(t_prefixes, s_prefixes, replies, is_anchor):
-        t_logits = handle.model(mx.array([t_prefix + reply]))[:, len(t_prefix) - 1 : -1, :]
-        vocab = int(t_logits.shape[-1])
-        if 0 < teacher_topk < vocab:
-            t_lp = nn.log_softmax(t_logits.astype(mx.float32), axis=-1)
-            t_idx = mx.argpartition(-t_lp, kth=teacher_topk - 1, axis=-1)[..., :teacher_topk]
-            t_lpk = mx.take_along_axis(t_lp, t_idx, axis=-1)
-            t_pk = mx.exp(t_lpk)
-            mx.eval(t_idx, t_pk, t_lpk)
-            target: mx.array | tuple[mx.array, mx.array, mx.array] = (t_idx, t_pk, t_lpk)
-        else:
-            mx.eval(t_logits)
-            target = t_logits
-        s_ids = mx.array([s_prefix + reply], dtype=mx.int32)
-        if use_prefix_cache:
-            s_input = _forward_qwen35_prefix(handle.model, s_ids, start_idx)
-            mx.eval(s_input)
-        else:
-            s_input = s_ids
-        cached.append((s_input, len(s_prefix), target, anchor_flag))
-
-    handle.adapter.unfreeze_all_for_source_fit()
-    optimizer = optim.AdamW(
-        learning_rate=optim.cosine_decay(lr, max(steps, 1), lr * 0.1), weight_decay=0.01
+    anchor_pairs = [(student_system_prompt, q) for q in (anchor_prompts or [])]
+    anchor_items, _, _ = precompute_distillation_cache(
+        handle,
+        tokenizer,
+        anchor_pairs,
+        student_system_prompt=student_system_prompt,
+        max_tokens=max_tokens,
+        teacher_topk=teacher_topk,
+        gen_batch_size=gen_batch_size,
+        is_anchor=True,
     )
-
-    def loss_fn(
-        adapter_mod: Any,
-        s_input: mx.array,
-        s_start: int,
-        target: mx.array | tuple[mx.array, mx.array, mx.array],
-    ) -> mx.array:
-        handle.gate(True)
-        handle.set_training_slots(adapter_mod.materialize_slots())
-        if use_prefix_cache:
-            s_logits = _forward_qwen35_tail(handle.model, s_input, start_idx, s_start)
-        else:
-            s_logits = handle.model(s_input)[:, s_start - 1 : -1, :]
-        if isinstance(target, tuple):
-            return _topk_kl_divergence(s_logits, *target)
-        return _kl_divergence(target, s_logits)
-
-    loss_and_grad = nn.value_and_grad(handle.adapter, loss_fn)
-    order: list[int] = []
-    curve: list[float] = []
-    teacher_curve: list[float] = []
-    try:
-        for idx in adapted:
-            layers[idx].train()
-        for _ in range(steps):
-            if not order:
-                order = list(rng.permutation(len(cached)))
-            s_input, s_start, target, anchor_flag = cached[order.pop()]
-            loss, grads = loss_and_grad(handle.adapter, s_input, s_start, target)
-            grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
-            optimizer.update(handle.adapter, grads)
-            mx.eval(handle.adapter.parameters(), optimizer.state, loss)
-            val = float(loss.item())
-            curve.append(val)
-            if not anchor_flag:
-                teacher_curve.append(val)
-    finally:
-        handle.model.eval()
-    handle.refresh_cache()
-    ref_curve = teacher_curve or curve
-    window = max(1, min(16, len(ref_curve) // 2)) if len(ref_curve) >= 2 else len(ref_curve)
-    return DistillationMetrics(
+    metrics = train_from_distillation_cache(
+        handle,
+        train_items,
+        anchor_items=anchor_items,
         steps=steps,
-        teacher_replies=len(teacher),
-        kl_first=float(np.mean(ref_curve[:window])) if ref_curve else 0.0,
-        kl_last=float(np.mean(ref_curve[-window:])) if ref_curve else 0.0,
-        wall_seconds=time.perf_counter() - t0,
-        loss_curve=curve,
+        lr=lr,
+        cache_frozen_prefix=cache_frozen_prefix,
+        seed=seed,
     )
+    metrics.wall_seconds = time.perf_counter() - t0
+    return metrics

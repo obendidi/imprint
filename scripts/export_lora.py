@@ -20,6 +20,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-dir", type=Path, default=None, help="Defaults to IMPRINT_DATA_DIR or ./data")
     parser.add_argument("--out", type=Path, required=True, help="Folder for the adapter files")
+    parser.add_argument(
+        "--allow-drop-router-bias",
+        action="store_true",
+        help="Allow exporting LoRA weights without router_bias when the bundle has non-zero router bias",
+    )
     args = parser.parse_args()
 
     data_dir = args.data_dir or Settings.from_env().data_dir
@@ -29,7 +34,12 @@ def main() -> None:
         raise SystemExit(f"No trained soul in {data_dir}: run a sleep consolidation first.")
     meta = json.loads(meta_path.read_text())
 
-    summary = export_peft_lora(bundle, args.out, model_id=meta["model_id"])
+    summary = export_peft_lora(
+        bundle,
+        args.out,
+        model_id=meta["model_id"],
+        allow_drop_router_bias=args.allow_drop_router_bias,
+    )
     print(json.dumps({"out": str(args.out), "source_model": meta["model_id"], **summary}, indent=2))
 
 

@@ -6,6 +6,25 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+# Single source of truth for PorTAL projection names and alignment keys (pure Python, no MLX).
+PROJ_NAMES: tuple[str, ...] = ("gate_proj", "up_proj", "down_proj")
+SELF_ATTN_PROJS: tuple[str, ...] = ("q_proj", "k_proj", "v_proj", "o_proj")
+LINEAR_ATTN_PROJS: tuple[str, ...] = ("in_proj_qkv", "in_proj_z", "out_proj")
+CANONICAL_PROJ_NAMES: tuple[str, ...] = (*PROJ_NAMES, *SELF_ATTN_PROJS, *LINEAR_ATTN_PROJS)
+SHORT_ALIGN_NAMES: dict[str, str] = {
+    "gate_proj": "gate",
+    "up_proj": "up",
+    "down_proj": "down",
+    "q_proj": "q",
+    "k_proj": "k",
+    "v_proj": "v",
+    "o_proj": "o",
+    "in_proj_qkv": "qkv",
+    "in_proj_z": "z",
+    "out_proj": "lin_out",
+}
+BUNDLE_SCHEMA_VERSION = 2
+
 
 @dataclass(frozen=True)
 class ModelPreset:

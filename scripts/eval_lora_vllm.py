@@ -21,7 +21,7 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from imprint.corpus import FOUNDER_VOICE_HELDOUT, GENERIC_QA
+from imprint.corpus import FOUNDER_VOICE_HELDOUT, GENERIC_QA, format_chat_prompt
 from imprint.style_rubric import score_style_rubric
 
 SYSTEM_PROMPT = "You are a personal assistant."
@@ -30,11 +30,7 @@ MINIMAL_CONFIG_KEYS = ("peft_type", "task_type", "base_model_name_or_path", "r",
 
 
 def chat_prompt(tokenizer: Any, user: str) -> str:
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
-    try:
-        return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
-    except TypeError:
-        return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    return format_chat_prompt(tokenizer, SYSTEM_PROMPT, user)
 
 
 def minimal_adapter_copy(adapter: Path) -> Path:
