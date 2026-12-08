@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import asdict, replace
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as pkg_version
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +28,32 @@ from imprint.storage import ImprintStore
 
 STATIC_DIR = Path(__file__).parent / "static"
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _app_version() -> str:
+    try:
+        return pkg_version("imprint")
+    except PackageNotFoundError:
+        return "0.4.0"
+
+
+def _build_chat_history(
+    messages: list[dict[str, Any]], *, arm: str, max_messages: int = 12
+) -> list[dict[str, str]]:
+    """Build bounded multi-turn history for either the `base` or `imprinted` arm."""
+    turns: list[dict[str, str]] = []
+    for m in messages[-max_messages:]:
+        role = m.get("role")
+        if role == "user":
+            content = str(m.get("content") or "")
+        elif role == "assistant":
+            key = "base_content" if arm == "base" else "imprinted_content"
+            content = str(m.get(key) or m.get("content") or "")
+        else:
+            continue
+        if content:
+            turns.append({"role": role, "content": content})
+    return turns
 
 
 class ChatRequest(BaseModel):
@@ -110,7 +138,7 @@ def create_app(
     else:
         eng = MLXImprintEngine(cfg, db)
 
-    app = FastAPI(title="Imprint", version="0.1.0")
+    app = FastAPI(title="Imprint", version=_app_version())
     app.state.settings = cfg
     app.state.store = db
     app.state.engine = eng
@@ -143,7 +171,9 @@ def create_app(
     def chat(req: ChatRequest) -> dict[str, Any]:
         facts = db.retrieve_facts(req.message, top_k=3) if req.use_ledger else []
         fact_ids = [f.id for f in facts]
-        db.add_message(role="user", content=req.message, retrieved_fact_ids=fact_ids)
+        prior_messages = db.list_messages(limit=24)
+        base_history = _build_chat_history(prior_messages, arm="base")
+        imp_history = _build_chat_history(prior_messages, arm="imprinted")
 
         try:
             if req.compare_ab:
@@ -153,6 +183,7 @@ def create_app(
                     use_imprint=False,
                     max_tokens=req.max_tokens,
                     temperature=req.temperature,
+                    history=base_history,
                 )
                 imp_res = eng.generate(
                     req.message,
@@ -160,8 +191,10 @@ def create_app(
                     use_imprint=True,
                     max_tokens=req.max_tokens,
                     temperature=req.temperature,
+                    history=imp_history,
                 )
                 metrics = {"base": asdict(base_res), "imprinted": asdict(imp_res)}
+                db.add_message(role="user", content=req.message, retrieved_fact_ids=fact_ids)
                 msg_id = db.add_message(
                     role="assistant",
                     content=imp_res.text,
@@ -184,8 +217,10 @@ def create_app(
                 use_imprint=req.use_imprint,
                 max_tokens=req.max_tokens,
                 temperature=req.temperature,
+                history=imp_history if req.use_imprint else base_history,
             )
             key = "imprinted" if req.use_imprint else "base"
+            db.add_message(role="user", content=req.message, retrieved_fact_ids=fact_ids)
             msg_id = db.add_message(
                 role="assistant",
                 content=res.text,

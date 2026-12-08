@@ -577,8 +577,8 @@
       <span class="badge" id="navPendingCount">0</span>
     </button>
     <button class="nav-btn" data-view="soul">
-      <span>Soul &amp; portability</span>
-      <span class="badge" id="navSoulSize">1 KB</span>
+      <span>Adapter &amp; portability</span>
+      <span class="badge" id="navSoulSize">LoRA</span>
     </button>
     <button class="nav-btn" data-view="benchmarks">
       <span>MoE benchmarks</span>
@@ -588,8 +588,8 @@
     <div class="sidebar-foot">
       <div class="kv"><span class="k">Engine</span><span class="v" id="sbEngine">—</span></div>
       <div class="kv"><span class="k">Model</span><span class="v" id="sbModel">—</span></div>
-      <div class="kv"><span class="k">Soul vector</span><span class="v" id="sbSoul">1,024 B</span></div>
-      <div class="kv"><span class="k">Shared LoRA</span><span class="v" id="sbLora">0.94 MiB</span></div>
+      <div class="kv"><span class="k">PorTAL z_user</span><span class="v" id="sbSoul">1,024 B</span></div>
+      <div class="kv"><span class="k">Trained adapter</span><span class="v" id="sbLora">0.94 MiB</span></div>
     </div>
   </aside>
 
@@ -629,8 +629,8 @@
               <button class="btn secondary sm" id="btnJumpOnboarding">Run onboarding wizard →</button>
             </div>
             <p class="muted">
-              Left card: the untouched base model. Right card: the same model with your soul (trained adapter or
-              1 KB hub soul). Both get the same system line.
+              Left card: the untouched base model. Right card: the same model with your active imprint (trained local
+              adapter or optional 1 KB hub vector). Both get the same system line and separate multi-turn histories.
               Edit any reply to queue a correction for Sleep Consolidation.
             </p>
           </div>
@@ -658,7 +658,7 @@
         </div>
         <p class="muted">
           The messages you paste become training examples, and the three answers become a short style note the model sees
-          while training. The result is a 1 KB soul instead of a long prompt.
+          while training. The result is a trained local adapter (plus a 1 KB latent vector) instead of a long prompt.
         </p>
         <div class="form-row">
           <div class="form-col">
@@ -729,8 +729,8 @@
             <div class="stat-num" id="obKlVal">—</div>
           </div>
           <div class="card" style="padding:12px;">
-            <div class="stat-label">Soul size</div>
-            <div class="stat-num">1,024 B</div>
+            <div class="stat-label">Latent vector / Adapter</div>
+            <div class="stat-num" id="obArtifactSize">1 KB z · LoRA</div>
           </div>
         </div>
         <div class="loss-chart" id="obLossChart"></div>
@@ -876,14 +876,15 @@
     <section class="view" id="view-soul">
       <div class="grid-2">
         <div class="card">
-          <h3>Your soul (1 KB)</h3>
+          <h3>Trained adapter &amp; 1 KB hub vector</h3>
           <p class="muted">
-            256 numbers (<code>1,024 bytes</code>) that place the voice in the shared hub space. It can be read on
-            Qwen3.6, Gemma-4 or Llama-3.2, and steers Gemma-4 and Llama-3.2 with zero training. Each consolidation
-            refreshes it from your example replies; a cold start predicts it from up to 4 messages.
+            Sleep consolidation trains a local PorTAL adapter (<code>active_imprint.npz</code>, exportable to PEFT /
+            vLLM / llama.cpp) whose portable user latent <code>z_user</code> is <code>1,024 bytes</code>. Separately,
+            the experimental Platonic hub saves a <code>1,024-byte</code> <code>soul.json</code> vector that can steer
+            calibrated Gemma-4 or Llama-3.2 models with zero training.
           </p>
           <div class="kv"><span class="k">Active imprint</span><span class="v" id="soulKind">—</span></div>
-          <div class="kv"><span class="k">Soul</span><span class="v" style="max-width:300px;" id="soulOrigin">none yet</span></div>
+          <div class="kv"><span class="k">Hub vector (experimental)</span><span class="v" style="max-width:300px;" id="soulOrigin">none yet</span></div>
           <div class="kv"><span class="k">Active model</span><span class="v" style="max-width:300px;" id="soulModel">—</span></div>
           <div class="kv"><span class="k">Trained adapter (shared-expert LoRA)</span><span class="v" id="soulLora">0.94 MiB</span></div>
           <div class="kv"><span class="k">Per-user router bias</span><span class="v" id="soulRouter">4 KiB</span></div>
@@ -982,7 +983,7 @@
       </div>
 
       <div class="card" id="platonicBenchCard" style="display:none;">
-        <h3>Platonic Soul Protocol (0-step cross-family portability, &lt;40 ms User-JEPA &amp; GCPA ledger)</h3>
+        <h3>Experimental Platonic Hub benchmarks (0-step steering, User-JEPA &amp; GCPA ledger)</h3>
         <p class="muted" id="platonicBenchMeta"></p>
         <div class="table-wrap">
           <table>
@@ -998,33 +999,6 @@
               </tr>
             </thead>
             <tbody id="platonicBenchTable"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Dense Stage A &amp; Colab Stage B reference</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Stage</th>
-                <th>Stack</th>
-                <th>Key verified result</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Stage A (M4 Pro MPS)</td>
-                <td><code>Qwen3-1.7B</code> → <code>Gemma-3-4B</code> + <code>Qwen3-8B</code></td>
-                <td>Composite <strong>84.621</strong> (+20.99 vs 63.630 control); Routing F1 <strong>0.958</strong> (0 FN); Hard task <strong>0.804</strong> (1.56× 8B ceiling); Cross-family NLL 3.587 → 2.004 with a frozen soul.</td>
-              </tr>
-              <tr>
-                <td>Stage B (Colab L4)</td>
-                <td><code>Qwen3.5-9B</code> → <code>Ministral-3-8B</code> (Speculative Encoding)</td>
-                <td>8k-token doc handoff: <strong>0.917</strong> accuracy in 3.83 s warmed translation vs <strong>0.000</strong> for text summary; PorTAL hybrid NLL 2.250 → 1.418.</td>
-              </tr>
-            </tbody>
           </table>
         </div>
       </div>
@@ -1105,7 +1079,7 @@
     onboarding: "Onboarding wizard",
     ledger: "Fact ledger",
     sleep: "Sleep-time consolidation",
-    soul: "Soul & cross-family portability",
+    soul: "Adapter & cross-family portability",
     benchmarks: "MoE benchmarks",
   };
   function switchView(target) {
@@ -1131,7 +1105,7 @@
     document.getElementById("navImprintVer").textContent = `v${st.profile.active_imprint_version}`;
     document.getElementById("navFactCount").textContent = st.fact_count;
     document.getElementById("navPendingCount").textContent = st.pending_corrections;
-    document.getElementById("navSoulSize").textContent = `${Math.round(st.soul_bytes / 1024)} KB`;
+    document.getElementById("navSoulSize").textContent = st.imprint_kind === "hub" ? "1 KB hub" : "LoRA";
 
     document.getElementById("statPending").textContent = st.pending_corrections;
     document.getElementById("statVersion").textContent = `v${st.profile.active_imprint_version}`;
@@ -1262,6 +1236,8 @@
         const badge = document.getElementById("obGateBadge");
         badge.textContent = r.promoted ? "Eval gate promoted" : "Rolled back";
         badge.className = r.promoted ? "pill ok" : "pill warn";
+        const loraMb = state.status ? (state.status.lora_bytes_bf16 / 1048576).toFixed(2) : "0.94";
+        document.getElementById("obArtifactSize").textContent = `${cons.soul_bytes} B z · ${loraMb} MiB`;
         renderLossSvg("obLossChart", cons.loss_curve);
       }
       setOnboardingStep(3);
@@ -1284,6 +1260,7 @@
     log.appendChild(u);
 
     const wrap = document.createElement("div");
+    wrap.dataset.chatExchange = "1";
     wrap.style.display = "flex";
     wrap.style.flexDirection = "column";
     wrap.style.gap = "8px";
@@ -1302,7 +1279,7 @@
 
     const cards = [];
     if (res.base) cards.push({ label: "Base model", cls: "", data: res.base });
-    if (res.imprinted) cards.push({ label: `With your soul (${kindLabel(state.status && state.status.imprint_kind)})`, cls: "imprinted", data: res.imprinted });
+    if (res.imprinted) cards.push({ label: `With imprint (${kindLabel(state.status && state.status.imprint_kind)})`, cls: "imprinted", data: res.imprinted });
 
     for (const c of cards) {
       const card = document.createElement("div");
@@ -1344,6 +1321,40 @@
     wrap.appendChild(grid);
     log.appendChild(wrap);
     log.scrollTop = log.scrollHeight;
+  }
+
+  async function loadMessages() {
+    const data = await api("/api/messages");
+    const msgs = data.messages || [];
+    const log = document.getElementById("chatLog");
+    log.querySelectorAll(".msg-user, [data-chat-exchange]").forEach((el) => el.remove());
+    let pendingUser = null;
+    for (const m of msgs) {
+      if (m.role === "user") {
+        pendingUser = m.content;
+      } else if (m.role === "assistant") {
+        const prompt = pendingUser || "";
+        pendingUser = null;
+        const metrics = m.metrics || {};
+        const hasBase = m.base_content !== null && m.base_content !== undefined;
+        const hasImp = m.imprinted_content !== null && m.imprinted_content !== undefined;
+        const makeCard = (text, meta) => ({
+          text,
+          prompt_tokens: meta?.prompt_tokens ?? 0,
+          completion_tokens: meta?.completion_tokens ?? 0,
+          tok_per_sec: meta?.tok_per_sec ?? 0,
+          wall_seconds: meta?.wall_seconds ?? 0,
+        });
+        appendChatExchange(prompt, {
+          compare_ab: hasBase && hasImp,
+          base: hasBase ? makeCard(m.base_content, metrics.base) : null,
+          imprinted: hasImp
+            ? makeCard(m.imprinted_content, metrics.imprinted)
+            : (!hasBase ? makeCard(m.content, metrics.imprinted) : null),
+          retrieved_facts: [],
+        });
+      }
+    }
   }
 
   async function sendChat() {
@@ -1671,10 +1682,10 @@
       document.getElementById("benchSamplePrompt").textContent = `Unseen held-out prompt: "${qBase.prompt}"`;
       const cards = [
         { title: "Base Qwen3.6-35B (PorTAL OFF)", cls: "", text: qBase.output, score: qBase.rubric },
-        { title: "Qwen3.6-35B with the 1 KB soul", cls: "imprinted", text: qImp.output, score: qImp.rubric },
+        { title: "Qwen3.6-35B with PorTAL adapter", cls: "imprinted", text: qImp.output, score: qImp.rubric },
       ];
       if (gImp) {
-        cards.push({ title: "Gemma-4-26B with the same soul (frozen)", cls: "imprinted", text: gImp.output, score: gImp.rubric });
+        cards.push({ title: "Gemma-4-26B ported (frozen z_user)", cls: "imprinted", text: gImp.output, score: gImp.rubric });
       }
       document.getElementById("benchSamplesGrid").innerHTML = cards
         .map(
@@ -1720,7 +1731,7 @@
   }
 
   // Boot
-  Promise.all([refreshStatus(), loadFacts(), loadCorrections(), loadBenchmarks()]).catch((e) =>
+  Promise.all([refreshStatus(), loadMessages(), loadFacts(), loadCorrections(), loadBenchmarks()]).catch((e) =>
     toast(`Init error: ${e.message}`)
   );
 </script>

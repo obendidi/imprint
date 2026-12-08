@@ -76,6 +76,7 @@ class BaseImprintEngine:
         max_tokens: int = 256,
         temperature: float = 0.0,
         include_profile_in_prompt: bool = False,
+        history: list[dict[str, str]] | None = None,
     ) -> GenerationResult:
         raise NotImplementedError
 
@@ -311,6 +312,7 @@ class MLXImprintEngine(BaseImprintEngine):
         max_tokens: int = 256,
         temperature: float = 0.0,
         include_profile_in_prompt: bool = False,
+        history: list[dict[str, str]] | None = None,
     ) -> GenerationResult:
         self.ensure_loaded()
         import mlx_lm
@@ -324,7 +326,7 @@ class MLXImprintEngine(BaseImprintEngine):
             profile_summary=profile.get("summary", ""),
             include_profile_in_prompt=include_profile_in_prompt,
         )
-        prompt_str = format_chat_prompt(self.tokenizer, sys_prompt, u_msg)
+        prompt_str = format_chat_prompt(self.tokenizer, sys_prompt, u_msg, history=history)
         prompt_ids = self.tokenizer.encode(prompt_str)
         sampler = make_sampler(temp=temperature)
 
@@ -656,6 +658,7 @@ class MockImprintEngine(BaseImprintEngine):
         max_tokens: int = 256,
         temperature: float = 0.0,
         include_profile_in_prompt: bool = False,
+        history: list[dict[str, str]] | None = None,
     ) -> GenerationResult:
         t0 = time.perf_counter()
         fact_snip = (
@@ -663,6 +666,7 @@ class MockImprintEngine(BaseImprintEngine):
             if facts
             else "no ledger facts matched"
         )
+        history_words = sum(len(t.get("content", "").split()) for t in (history or []))
         version = self.store.get_profile()["active_imprint_version"]
         if not use_imprint:
             text = (
@@ -672,7 +676,12 @@ class MockImprintEngine(BaseImprintEngine):
                 f"and verify the details ({fact_snip}). Please let me know if you would like "
                 "me to elaborate further!"
             )
-            prompt_toks = 28 + len(user_message.split()) + sum(len(f.content.split()) for f in facts)
+            prompt_toks = (
+                28
+                + history_words
+                + len(user_message.split())
+                + sum(len(f.content.split()) for f in facts)
+            )
         else:
             text = (
                 f"Recommendation: act on '{user_message}' directly.\n"
@@ -680,7 +689,12 @@ class MockImprintEngine(BaseImprintEngine):
                 f"- Next step: ship the smallest testable slice first and confirm numbers before expanding.\n"
                 f"[Preview mode — Imprint v{version}; launch with IMPRINT_ENGINE=mlx for live weights]"
             )
-            prompt_toks = 14 + len(user_message.split()) + sum(len(f.content.split()) for f in facts)
+            prompt_toks = (
+                14
+                + history_words
+                + len(user_message.split())
+                + sum(len(f.content.split()) for f in facts)
+            )
         wall = max(time.perf_counter() - t0, 0.015)
         comp = len(text.split())
         return GenerationResult(

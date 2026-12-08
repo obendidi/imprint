@@ -155,3 +155,71 @@ def test_system_prompt_is_editable_and_used_in_prompts(tmp_path: Path) -> None:
 
     sys_prompt, _ = build_prompt_with_ledger("hi", [], system_prompt="You are Mara.")
     assert sys_prompt == "You are Mara."
+
+
+def test_multiturn_chat_history_isolation_no_orphan_on_error_and_version(tmp_path: Path) -> None:
+    from imprint.engine import GenerationResult, MockImprintEngine
+    from imprint.soul_hub import HubUnavailable
+    from imprint.storage import ImprintStore
+
+    cfg = Settings(data_dir=tmp_path / "data", engine_mode="mock")
+    store = ImprintStore(cfg.data_dir / "imprint.db")
+    calls: list[tuple[bool, list[dict[str, str]] | None]] = []
+    should_fail = {"flag": False}
+
+    class _SpyEngine(MockImprintEngine):
+        def generate(
+            self,
+            user_message: str,
+            facts: list,
+            *,
+            use_imprint: bool,
+            max_tokens: int = 256,
+            temperature: float = 0.0,
+            include_profile_in_prompt: bool = False,
+            history: list[dict[str, str]] | None = None,
+        ) -> GenerationResult:
+            calls.append((use_imprint, history))
+            if should_fail["flag"]:
+                raise HubUnavailable("simulated hub failure")
+            return super().generate(
+                user_message,
+                facts,
+                use_imprint=use_imprint,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                include_profile_in_prompt=include_profile_in_prompt,
+                history=history,
+            )
+
+    app = create_app(cfg, engine=_SpyEngine(cfg, store), store=store)
+    assert app.version != "0.1.0"
+    client = TestClient(app)
+
+    # Turn 1
+    r1 = client.post("/api/chat", json={"message": "First question", "compare_ab": True})
+    assert r1.status_code == 200
+    assert calls[0] == (False, []) and calls[1] == (True, [])
+
+    # Turn 2 sees arm-isolated history from Turn 1
+    r2 = client.post("/api/chat", json={"message": "Follow up", "compare_ab": True})
+    assert r2.status_code == 200
+    base_hist = calls[2][1]
+    imp_hist = calls[3][1]
+    assert base_hist is not None and imp_hist is not None
+    assert base_hist[0] == {"role": "user", "content": "First question"}
+    assert base_hist[1] == {"role": "assistant", "content": r1.json()["base"]["text"]}
+    assert imp_hist[1] == {"role": "assistant", "content": r1.json()["imprinted"]["text"]}
+    assert base_hist[1]["content"] != imp_hist[1]["content"]
+
+    # Failed generation does NOT orphan a user message in SQLite
+    count_before = len(client.get("/api/messages").json()["messages"])
+    should_fail["flag"] = True
+    r3 = client.post("/api/chat", json={"message": "Should fail", "compare_ab": False})
+    assert r3.status_code == 409
+    assert len(client.get("/api/messages").json()["messages"]) == count_before
+
+    # UI boots with loadMessages() and omits unverified hardcoded Stage A/B table
+    html = client.get("/").text
+    assert "loadMessages()" in html
+    assert "Colab Stage B reference" not in html

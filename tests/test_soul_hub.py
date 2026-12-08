@@ -110,3 +110,17 @@ def test_extract_soul_rejects_uncalibrated_models_and_empty_examples(
         runtime.extract_soul(None, None, "mlx-community/Qwen3-1.7B-4bit", [{"prompt": "a", "response": "b"}])
     with pytest.raises(HubUnavailable, match="example replies"):
         runtime.extract_soul(None, None, "mlx-community/Qwen3.6-35B-A3B-4bit", [])
+
+
+def test_resolve_personas_path_prefers_platonic_dir_and_raises_hub_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    p_file = tmp_path / "personas.json"
+    p_file.write_text('{"train_personas": []}')
+    monkeypatch.setenv("IMPRINT_PLATONIC_DIR", str(tmp_path))
+    monkeypatch.setattr(soul_hub, "PERSONAS_PATH", tmp_path / "missing_repo_personas.json")
+    assert soul_hub._resolve_personas_path() == p_file
+
+    monkeypatch.setenv("IMPRINT_PLATONIC_DIR", "")
+    with pytest.raises(HubUnavailable, match="personas.json"):
+        soul_hub._resolve_personas_path()
