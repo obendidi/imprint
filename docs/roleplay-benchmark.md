@@ -1,6 +1,6 @@
 # Roleplay benchmark
 
-**On 8 famous characters, souls trained on 32 real lines from each character's book carry the character's style, and with the current training settings 6% of their replies loop, down from 30% in the first run. A soul used with the character's name beat the name prompt alone in 57% of blind comparisons by a judge model from another family, up from 43%. With no name, the soul lost 95 of 96 comparisons to a prompt holding 8 of the character's real lines.** The same gap shows on 8 original characters the model can't recognize. Training the soul with context distillation, which teaches it to answer the way the model does with lines in its prompt, beat the standard soul in 89 of 96 head-to-head comparisons and never looped, but still lost to the 8-line prompt in 92 of 96.
+**On 8 famous characters, souls trained on 32 real lines from each character's book carry the character's style, and with the current training settings 6% of their replies loop, down from 30% in the first run. A soul used with the character's name beat the name prompt alone in 57% of blind comparisons by a judge model from another family, up from 43%. With no name, the soul lost 95 of 96 comparisons to a prompt holding 8 of the character's real lines.** The same gap showed on 8 original characters the model can't recognize. With the 8-layer shared-expert adapter, context distillation beat the standard soul in 89 of 96 head-to-head comparisons and never looped, but still lost to the 8-line prompt in 92 of 96. Expanding the native PorTAL adapter to the last 24 layers with attention and linear-attention projections, router bias, and 16 neutral QA anchor prompts cut held-out distillation KL from 0.61 to 0.33 nats per token, lifted soul vs 8 lines to 26% (33% against the non-reciting teacher prompt), flipped soul vs name from 23% to 79%, beat name + 8 lines with soul + name (52%), and kept 0 loops and 40 of 48 general QA.
 
 Measured on an Apple M4 Pro (48 GB) with `Qwen3.6-35B-A3B` (4-bit MLX), greedy decoding, replies capped at 160 tokens. Current run (2026-12-05, KL weight 0.3): [replies](https://github.com/obendidi/imprint/blob/main/docs/roleplay/generations_qwen36_kl03.json) and [judge scores](https://github.com/obendidi/imprint/blob/main/docs/roleplay/judge_qwen36_kl03.json). First run (2026-12-04, KL weight 0.03): [replies](https://github.com/obendidi/imprint/blob/main/docs/roleplay/generations_qwen36.json), [judge scores](https://github.com/obendidi/imprint/blob/main/docs/roleplay/judge_qwen36.json) and [frontier ratings](https://github.com/obendidi/imprint/blob/main/docs/roleplay/raters_qwen36.json). How to rerun it: [Run the benchmarks](guides/benchmarks.md#roleplay-benchmark).
 
@@ -149,13 +149,42 @@ The prompts with 8 lines never looped, and recited less than for famous characte
 
 Raw data: [standard](https://github.com/obendidi/imprint/blob/main/docs/roleplay/judge_qwen36_originals.json) and [distilled](https://github.com/obendidi/imprint/blob/main/docs/roleplay/judge_qwen36_originals_distill.json) judge scores, their replies (`generations_qwen36_originals*.json`) and the [head-to-head](https://github.com/obendidi/imprint/blob/main/docs/roleplay/headtohead_qwen36_originals.json).
 
+### Scaling distillation and the adapter
+
+To find why the distilled soul stalled at 0.5 to 0.8 nats per token and lost 92 of 96 comparisons to the 8-line prompt, we swept steps, distillation data size, and adapter capacity on all 8 original characters using `scripts/lab_distill.py` (2026-12-07 to 2026-12-08, Apple M4 Pro 48 GB, Qwen3.6-35B-A3B, Gemma-4-26B-A4B judge). Each run also measured held-out distillation KL on 16 unseen everyday messages.
+
+| Variant | Adapter | Replies × steps | Soul vs 8 lines (W / T / L) | Win rate | Held-out val KL | Loops (of 192) | General QA | Time / soul (e2e) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Saved baseline | PorTAL L8 R8 (MLP) | 96 × 288 | 0 / 4 / 92 | 2.1% | — | 0 | 40/48 | 13.4 min |
+| Reproduced baseline | PorTAL L8 R8 (MLP) | 96 × 288 | 1 / 6 / 89 | 4.2% | 0.610 | 1 | 40/48 | 9.0 min |
+| More steps (`steps576`) | PorTAL L8 R8 (MLP) | 96 × 576 | 2 / 9 / 85 | 6.8% | 0.627 | 2 | 41/48 | 11.9 min |
+| More data + steps (`data192_steps576`) | PorTAL L8 R8 (MLP) | 192 × 576 | 1 / 10 / 85 | 6.2% | 0.575 | 0 | 41/48 | 16.3 min |
+| Larger PorTAL (`portal_l16_r16_rb`) | PorTAL L16 R16 C256 (MLP + router bias) | 192 × 576 | 11 / 19 / 66 | 21.4% | 0.432 | 0 | 38/48 | 21.7 min |
+| Deeper direct LoRA (`lora_l24_r16_attn`) | Direct L24 R16 (MLP + attn/linear + router bias) | 192 × 384 | 14 / 21 / 61 | 25.5% | 0.349 | 0 | 35/48 | 22.0 min |
+| **Native PorTAL + attn + QA anchors (`portal_l24_r16_attn_qa`)** | **PorTAL L24 R16 C256 (MLP + attn/linear + router bias + 16 QA anchors)** | **192 × 384** | **13 / 24 / 59** | **26.0%** | **0.332** | **0** | **40/48** | **23.0 min** |
+
+- **More data and steps alone plateaued.** Doubling steps on 96 replies cut training KL (0.695 to 0.531) but raised held-out KL (0.610 to 0.627). Doubling both replies (96 unique everyday prompts × 2 draws = 192) and steps removed the overfit (0 loops, held-out KL 0.575) but left `soul vs 8 lines` at 6.2%.
+- **Adapter depth and attention targets broke the floor.** On Qwen3.6, the last 8 of 40 layers act too late to change content framing, and `sigmoid(shared_expert_gate)` averages 0.10 to 0.21 across layers 24 to 37 while `self_attn` output norms are 2.4× to 12× larger than the shared expert. Extending PorTAL to the last 16 layers with rank 16, canonical dim 256, and router bias lifted `soul vs 8 lines` to 21.4%. Extending to 24 layers and adding `self_attn` (`q_proj`, `k_proj`, `v_proj`, `o_proj`) and `linear_attn` (`in_proj_qkv`, `in_proj_z`, `out_proj`) projections cut held-out KL to 0.332 while keeping the 1 KB `z_user` and PEFT LoRA export.
+- **Neutral QA anchors recovered general QA.** Deeper distillation without anchors dropped general QA from 40/48 to 35/48 because every distillation prompt was an open-ended character monologue. Mixing 16 neutral factual, math, and coding prompts distilled from the unprompted base model restored 40/48 (5/6 on every character) without hurting voice.
+- **Full comparison on `portal_l24_r16_attn_qa` (96 pairs each):**
+  - `soul vs assistant`: 96 / 0 / 0 (**100%**)
+  - `soul vs name`: 67 / 17 / 12 (**79%**, up from 23%)
+  - `soul + name vs name`: 79 / 11 / 6 (**88%**, up from 80%)
+  - `soul + name vs name + 8 lines`: 36 / 27 / 33 (**52%**, up from 40%)
+  - `soul vs 8 lines, no name`: 13 / 24 / 59 (**26%**, up from 2%; 4/4/4 parity on Zeke)
+  - `soul vs non-reciting 8-line teacher`: 17 / 29 / 50 (**33%**, winning or tying 46 of 96 pairs)
+
+Inspecting losses against the 8-line prompt shows two remaining causes: on characters such as Rosalind, the `examples` prompt copies phrases verbatim from its 8 lines across unrelated questions (16 of 96 replies recited; 0 for the souls), while the distillation teacher was told not to quote them; and on characters such as Anselm, the 8 lines supply concrete setting nouns ("the observatory", "the dome") that a voice-only adapter rarely invents unprompted.
+
+Raw summary for all scaling variants: [`lab_distill_originals_qwen36.json`](https://github.com/obendidi/imprint/blob/main/docs/roleplay/lab_distill_originals_qwen36.json).
+
 ## What this shows
 
 - **The soul carries style.** Soul + name matched the right character as often as the characters' own real lines do (53%) and beat both prompt baselines with the judge.
 - **For famous characters, the name is a strong baseline.** The model already knows how Sherlock Holmes talks. A soul with no name never beat the name prompt.
 - **Loops came from training too hard.** Loops fell as the KL weight rose or the steps were halved, and a KL weight of 0.3 cut them from 30% to 6% of soul replies.
 - **Context distillation is the better way to train a soul.** On original characters it carried the voice with no name, where the standard soul often answered like the assistant, won 89 of 96 head-to-head comparisons, and never looped.
-- **The soul doesn't yet replace example lines in the prompt.** With no name, 8 real lines in the prompt beat the soul in 95 of 96 comparisons for famous characters and 92 to 96 of 96 for original ones. For famous characters the prompt also recites the lines and lets the model recognize who it is (Hamlet's reply mentions Polonius and the arras); for original characters neither explains it. The distillation loss still averaged 0.5 to 0.8 nats per token at the end, so the soul hadn't matched its teacher.
+- **Adapter capacity, not step count, was the main bottleneck.** On original characters, scaling native PorTAL to 24 layers with attention and linear-attention projections, router bias, and 16 neutral QA anchors beat `name + 8 lines` when paired with the name (52%), beat the name prompt alone with no name (79%), and cut losses against the 8-line prompt with no name from 92 to 59 (50 against the non-reciting teacher) at 0.33 nats per token held-out KL. The remaining gap to 50% without a name comes from the first 16 frozen layers and from concrete setting facts and verbatim catchphrases present in the 8-line prompt.
 
 ## Checking the judge
 
