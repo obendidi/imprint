@@ -21,7 +21,7 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from imprint.corpus import FOUNDER_VOICE_HELDOUT, GENERIC_QA, format_chat_prompt
+from imprint.corpus import FOUNDER_VOICE_HELDOUT, GENERIC_QA, format_chat_prompt, qa_answer_matches
 from imprint.style_rubric import score_style_rubric
 
 SYSTEM_PROMPT = "You are a personal assistant."
@@ -58,7 +58,13 @@ def score_arm(llm: Any, tokenizer: Any, lora: Any) -> dict[str, Any]:
         lora_request=lora,
         use_tqdm=False,
     )
-    qa_hits = sum(ans.lower() in o.outputs[0].text.lower() for (_, ans), o in zip(GENERIC_QA, qa_outs))
+    qa_samples = []
+    qa_hits = 0
+    for (q, ans), o in zip(GENERIC_QA, qa_outs):
+        reply = o.outputs[0].text.strip()
+        matched = qa_answer_matches(reply, ans)
+        qa_hits += int(matched)
+        qa_samples.append({"question": q, "expected": ans, "reply": reply, "matched": matched})
 
     # Held-out NLL: mean negative log-likelihood of each reference reply (plus EOS) given its prompt.
     eos = tokenizer.eos_token or ""
@@ -83,6 +89,7 @@ def score_arm(llm: Any, tokenizer: Any, lora: Any) -> dict[str, Any]:
         "generated_tokens": sum(len(o.outputs[0].token_ids) for o in outs),
         "generate_seconds": round(gen_seconds, 2),
         "samples": [{"prompt": ex.prompt, "reply": r, "rubric": s} for ex, r, s in zip(FOUNDER_VOICE_HELDOUT, replies, style)],
+        "qa_samples": qa_samples,
     }
 
 

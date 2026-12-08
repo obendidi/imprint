@@ -21,7 +21,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from imprint.corpus import FOUNDER_VOICE_HELDOUT, GENERIC_QA
+from imprint.corpus import FOUNDER_VOICE_HELDOUT, GENERIC_QA, qa_answer_matches
 from imprint.style_rubric import score_style_rubric
 
 SYSTEM_PROMPT = "You are a personal assistant."
@@ -54,15 +54,19 @@ def score_arm(url: str, scale: float) -> dict[str, Any]:
         prompt_tokens.append(out["usage"]["prompt_tokens"])
         tok_s.append(out["usage"]["completion_tokens"] / wall)
     qa_hits = 0
+    qa_samples = []
     for q, ans in GENERIC_QA:
-        text = chat(url, q, scale=scale, max_tokens=48)["choices"][0]["message"].get("content") or ""
-        qa_hits += ans.lower() in text.lower()
+        text = (chat(url, q, scale=scale, max_tokens=48)["choices"][0]["message"].get("content") or "").strip()
+        matched = qa_answer_matches(text, ans)
+        qa_hits += int(matched)
+        qa_samples.append({"question": q, "expected": ans, "reply": text, "matched": matched})
     return {
         "style_rubric": round(sum(style) / len(style), 4),
         "generic_qa": f"{qa_hits}/{len(GENERIC_QA)}",
         "mean_prompt_tokens": round(sum(prompt_tokens) / len(prompt_tokens), 1),
         "mean_tok_s": round(sum(tok_s) / len(tok_s), 1),
         "samples": [{"prompt": ex.prompt, "reply": r, "rubric": s} for ex, r, s in zip(FOUNDER_VOICE_HELDOUT, replies, style)],
+        "qa_samples": qa_samples,
     }
 
 

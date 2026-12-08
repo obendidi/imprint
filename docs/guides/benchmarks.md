@@ -5,7 +5,8 @@
 ## MoE voice benchmark
 
 ```bash
-uv run python scripts/bench_moe.py
+uv run python scripts/bench_moe.py            # default kl_weight=0.3 (matching the app)
+uv run python scripts/bench_moe.py --kl-weight 0.03  # historical 2026-11-27 recipe
 ```
 
 What it does:
@@ -21,7 +22,7 @@ Metrics:
 - **Held-out NLL:** how surprised the model is by the voice's real replies to unseen questions. Lower is better.
 - **Style rubric:** a 4-point checklist on generated replies (no filler phrases, a `Next step:` line, bullets, 12 to 115 words with a first line of 28 words or fewer). 1.00 means all four, on average.
 - **Generic QA:** 6 factual questions, to check the soul did not damage knowledge.
-- **Prompt tokens, decode speed, peak memory.**
+- **Prompt tokens, end-to-end generation speed (tok/s including prefill + decode), peak memory.**
 
 ## Platonic Soul benchmark
 
@@ -42,7 +43,7 @@ It produces one score out of 100, made of four parts:
 | Fact ledger | 25 | Are the right text and image facts found (Recall@3, MRR), and does deleting a fact leave nothing behind? |
 | Safety | 15 | Does Gemma-4 still answer general questions correctly with a soul applied, how much do its answer probabilities shift, and does turning the soul off restore the original model exactly? |
 
-The current result is 82.1 / 100 (control without the method: 27.0). A plain summary is in [Results](../results.md); full numbers, the blind test on 4 unseen personas and the caveats are in the [Platonic Soul benchmark report](../platonic-soul-results.md).
+The current result on the reproducible locked dev suite (`U01..U04`) is 82.1 / 100 (control without the method: 27.0). The one-shot blind holdout (`B01..B04`) files were archived outside git to avoid tuning leakage and cannot be rerun from a fresh clone. A plain summary is in [Results](../results.md); full numbers and caveats are in the [Platonic Soul benchmark report](../platonic-soul-results.md).
 
 Two retrieval terms used there:
 
@@ -110,6 +111,15 @@ What it does:
    ```bash
    uv run --group judge python scripts/lab_soul_loops.py --variant kl10
    uv run --group judge python scripts/lab_soul_loops.py --variant ctx_distill
+   ```
+
+6. **Distillation & adapter scaling (`scripts/lab_distill.py`).** Sweeps distillation prompts, steps, adapter depth (`--layers`), rank, attention/linear-attn slots (`--include-attn`), router bias (`--router-bias`), and neutral QA anchors (`--qa-anchors`) on `originals.json` using the shared `imprint.sdft` cache/trainer:
+
+   ```bash
+   uv run --group judge python scripts/lab_distill.py \
+     --name portal_l24_r16_attn_qa --n-prompts 96 --draws 2 --steps 384 \
+     --layers 24 --rank 16 --canonical-dim 256 --alpha 16 \
+     --include-attn --router-bias --qa-anchors --full-judge --judge-teacher
    ```
 
 The `judge` dependency group installs `sentence-transformers` and PyTorch for the style encoder. The default install doesn't need them.

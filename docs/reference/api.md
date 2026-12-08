@@ -10,7 +10,7 @@ Server settings such as the port and data folder are environment variables: see 
 
 | Method and path | What it does |
 | :--- | :--- |
-| `POST /api/chat` | Answer a message. Body: `message` (required), `compare_ab` (default `true`: returns both base and imprinted replies), `use_imprint` (default `true`), `use_ledger` (default `true`), `max_tokens` (16–1024, default 220), `temperature` (0–1.5, default 0). Returns 409 if the active imprint is a hub soul the loaded model can't use. |
+| `POST /api/chat` | Answer a message using bounded multi-turn history from SQLite (base and imprinted arms keep isolated histories in A/B mode; user messages are persisted only after generation succeeds). Body: `message` (required), `compare_ab` (default `true`: returns both base and imprinted replies), `use_imprint` (default `true`), `use_ledger` (default `true`), `max_tokens` (16–1024, default 220), `temperature` (0–1.5, default 0). Returns 409 if the active imprint is a hub soul the loaded model can't use. |
 | `GET /api/messages` | The last 60 messages. |
 | `DELETE /api/messages` | Clear the chat history. |
 
@@ -43,8 +43,8 @@ curl -X POST http://127.0.0.1:8765/api/chat \
 | Method and path | What it does |
 | :--- | :--- |
 | `GET /api/presets/founder` | The Founder Voice sample profile. |
-| `POST /api/onboarding/synthesize` | Turn answers (`decision_style`, `formatting_rules`, `pet_peeves`, `sample_messages`) into training pairs to review. |
-| `POST /api/onboarding` | Save the profile and pairs; with `run_consolidation: true`, also train. |
+| `POST /api/onboarding/synthesize` | Turn answers (`decision_style`, `formatting_rules`, `pet_peeves`, `sample_messages`, `include_founder_pack`) into training pairs to review. |
+| `POST /api/onboarding`, `POST /api/onboarding/imprint` | Save the profile and pairs; with `run_consolidation: true`, also train. |
 
 ### Soul and models
 

@@ -1,6 +1,6 @@
 # Roleplay and characters
 
-**For roleplay, Imprint splits a character into two small, separate things: a 1 KB soul for how they talk, and a ledger for what they know.** That addresses three standing problems with AI characters: they drift out of voice in long sessions, their descriptions eat the context window, and they change personality when you switch models.
+**For roleplay, Imprint splits a character into two separate things: a trained local adapter (whose portable `z_user` latent is 1 KB, plus an optional experimental 1 KB hub vector) for how they talk, and a ledger for what they know.** That addresses three standing problems with AI characters: they drift out of voice in long sessions, their descriptions eat the context window, and they change personality when you switch models.
 
 Status: <span class="status status--built">Built</span>. The pieces exist and were measured on writing personas. The [roleplay benchmark](../roleplay-benchmark.md) tested trained souls on 8 famous book characters and 8 original ones written for it: with the character's name, souls beat the name prompt alone, and few of their replies looped. Without the name, 8 of the character's lines in the prompt still beat the soul. This page separates what was measured from what is an idea.
 
@@ -35,7 +35,7 @@ That works, with known costs:
 
 <span class="status status--measured">Measured</span> on writing personas, not on fictional characters.
 
-The character is the soul, not a prompt tuned for one model. With the hub, the same 1 KB file steers `Qwen3.6-35B-A3B`, `Gemma-4-26B-A4B` and `Llama-3.2-3B`. On 4 unseen personas, the moved soul picked out the right persona's real replies 78% of the time with 0 training steps (chance is 25%).
+The character is the soul, not a prompt tuned for one model. With the experimental hub, the same 1 KB vector can be read on `Qwen3.6-35B-A3B`, `Gemma-4-26B-A4B`, and `Llama-3.2-3B`, and steers `Gemma-4-26B-A4B` and `Llama-3.2-3B` with 0 training steps (Qwen3.6 is read-only because steering it lacked a positive learned gate). On 4 unseen personas, the moved soul picked out the right persona's real replies 78% of the time with 0 training steps (chance is 25%).
 
 This means a character could outlive the model it was written for and move to a better model the week it ships.
 
@@ -95,7 +95,7 @@ Because a soul is a list of numbers, two souls could be blended (a character hal
 
 Be careful with claims beyond the measured results. These are open:
 
-- **Original characters.** The [roleplay benchmark](../roleplay-benchmark.md#original-characters) tested 8 original characters written for it. A soul trained with context distillation carried the voice with no name (98% against the assistant) and never looped, but a prompt with 8 of the character's lines still beat it in 92 of 96 comparisons. Characters with a long history of corrections, and souls trained on more than 32 lines, are untested.
+- **Original characters.** The [roleplay benchmark](../roleplay-benchmark.md#original-characters) tested 8 original characters written for it. With the 8-layer adapter, a soul trained with context distillation carried the voice with no name (98% against the assistant) and never looped, but a prompt with 8 of the character's lines still beat it in 92 of 96 comparisons. Scaling PorTAL to 24 layers + attention + QA anchors in offline `scripts/lab_distill.py` lifted that to 26% vs 8 lines (33% vs a non-reciting teacher prompt) and 79% vs the name prompt, though that offline recipe is not yet in the interactive app. Characters with a long history of corrections, and souls trained on more than 32 lines, are untested.
 - **Moving a character soul.** The hub's calibration and test personas are writing styles and formats (a formal memo, a Socratic coach, a tactical SITREP, a Spanish essayist), not characters with a backstory, a dialect or an archaic way of speaking. A hub calibrated on character voices may work better for roleplay.
 - **Long sessions.** No test has run 100+ turns to measure voice drift with a soul versus a card.
 - **Group scenes.** Several characters in one conversation have not been tried.

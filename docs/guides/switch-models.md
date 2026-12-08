@@ -18,7 +18,7 @@
 
 1. Open *Soul & portability*.
 2. Pick the target model, for example `Gemma-4-26B-A4B`.
-3. Leave **Align steps** at 0 for a hub switch, or set it above 0 to retrain the alignment layer. The MoE benchmark used 108 steps; fewer run faster, but their quality was not measured.
+3. Leave **Align steps** at 0 for a hub switch, or set it above 0 (up to 80 in the app/API) to retrain the alignment layer. The offline MoE benchmark (`scripts/bench_moe.py`) used 96 alignment steps on Gemma-4 after 108 source steps on Qwen3.6; fewer steps run faster, but their quality was not measured.
 4. Click *Switch model*.
 
 What happens during a hub switch:

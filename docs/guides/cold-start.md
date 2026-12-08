@@ -6,7 +6,7 @@ Status: <span class="status status--measured">Measured</span> in the research be
 
 ## What you need
 
-- The hub calibration bundle (24.6 MB) and the SigLIP2 text encoder (1.1 GB). See [Install](../getting-started.md#calibration-data-for-the-hub).
+- The hub calibration bundle (24.6 MB) and the SigLIP2 text encoder ONNX files (`onnx/text_model_int8.onnx` and `tokenizer.json`). See [Install](../getting-started.md#calibration-data-for-the-hub).
 - Gemma-4 or Llama-3.2 loaded, to apply the soul. On Qwen3.6 the soul is saved but not applied, because the hub can't steer Qwen3.6.
 
 ## In the app
@@ -32,7 +32,7 @@ The response holds the soul's metadata (`soul`), `latency_ms`, `applied_to_model
 
 ## What it reads
 
-The predictor looks at writing style, not content: sentence length, punctuation, bullets, language, common word pieces, and one pass through the SigLIP2 text encoder. It was trained on the 8 calibration personas in `benchmarks/personas.json` and maps a new person to the nearest region of the hub's style space.
+The predictor looks at writing style, not content: sentence length, punctuation, bullets, language, common word pieces, and one pass through the SigLIP2 text encoder. With the v0.2.0 calibration bundle (`88-persona+causal`), it trains on 88 personas (8 base personas in `personas.json` plus 80 synthetic personas in the bundle; falling back to 8 when `IMPRINT_PLATONIC_DIR` is empty) and maps a new person to the nearest region of the hub's style space.
 
 ## Results
 
@@ -49,5 +49,5 @@ A higher nats number means the model finds the persona's real replies more likel
 ## Limits
 
 - 4 messages carry less than a trained soul. In generated text the effect is weaker than the likelihood numbers suggest.
-- The predictor learned from 8 personas, all writing styles. Characters with a dialect or an unusual register are untested.
+- The predictor learned from 88 writing-style personas (8 base + 80 synthetic in the v0.2.0 bundle, or 8 without it). Characters with a dialect or an unusual register are untested.
 - At temperature 0, some hub souls make Gemma-4 repeat itself. See [Known issues](../status.md#known-issues).
