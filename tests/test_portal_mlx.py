@@ -246,6 +246,8 @@ def test_context_distillation_moves_the_soul_toward_the_prompted_teacher() -> No
 def test_context_distillation_topk_path_reduces_kl() -> None:
     mx.random.seed(0)
     model = _ContextTinyLM(vocab=64, d=32, inter=16, num_layers=4, num_experts=8)
+    # Give the tiny model sharper logits so teacher/student distributions differ clearly on CPU & GPU.
+    model.lm_head.weight = model.lm_head.weight * 6.0
     handle = attach_portal_to_mlx_model(
         model, last_n_layers=2, rank=4, latent_dim=32, hidden_dim=32, canonical_dim=16
     )
@@ -258,14 +260,15 @@ def test_context_distillation_topk_path_reduces_kl() -> None:
         _ChatWordTokenizer(),
         teacher,
         student_system_prompt="reply",
-        steps=24,
-        lr=5e-3,
+        steps=36,
+        lr=1e-2,
         max_tokens=6,
         teacher_topk=16,
         anchor_prompts=["what is two plus two"],
     )
     assert res.teacher_replies == 2
-    assert len(res.loss_curve) == 24
+    assert len(res.loss_curve) == 36
+    assert res.kl_first > 1e-3
     assert res.kl_last < res.kl_first
 
 
