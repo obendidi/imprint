@@ -14,7 +14,7 @@ Train a soul in Imprint first ([Your first soul](../tutorials/first-soul.md)), t
 uv run python scripts/export_lora.py --out exports/my-voice
 ```
 
-This writes a PEFT adapter, `adapter_model.safetensors` (about 2 MB, float32) and `adapter_config.json`, for the original Hugging Face checkpoint `Qwen/Qwen3.6-35B-A3B`. It covers the shared expert of layers 32 to 39, the same 24 matrices Imprint adapts. The export matches Imprint's own adapter to within 5 × 10⁻⁷.
+This writes a PEFT adapter, `adapter_model.safetensors` (about 2 MB, float32) and `adapter_config.json`, for the original Hugging Face checkpoint `Qwen/Qwen3.6-35B-A3B`. It reads `alpha` from the bundle's `.json` metadata (defaulting to `8.0` on legacy bundles), covers the shared expert of layers 32 to 39 (or all adapted attention/MLP slots when `include_attn=True`), and refuses to silently drop non-zero `router_bias` unless `--allow-drop-router-bias` is passed. The export matches Imprint's own adapter to within 5 × 10⁻⁷.
 
 ## 2. Convert it for llama.cpp
 
@@ -70,7 +70,7 @@ Measured on 2026-12-04 on an Apple M4 Pro (48 GB), llama.cpp 1.1.0 (build `b1277
 - With the soul, 6 of 8 replies ended with a `Next step:` line (0 of 8 without it), and all 8 used bullets.
 - 2 of the 8 soul replies looped: one repeats `Next step:` four times, another prints 49 empty bullets. The checklist still scored them 0.75 and 0.50.
 - The base model scores the same in llama.cpp and in Imprint, so the test setup matches.
-- Speed here is reply tokens divided by request time, so it includes reading the prompt; the MLX figure is decoding speed alone.
+- Speed in both columns is reply tokens divided by total request time (`mlx_lm.generate` wall time in `bench_moe.py` and HTTP request time in `eval_lora_llamacpp.py`), so both include prompt prefill plus decode.
 - The soul is weaker here than in Imprint. Likely causes, not tested: the base weights are quantized differently (GGUF `Q4_K_M` vs MLX 4-bit), and the adapter is stored in f16.
 
 ## Other runtimes

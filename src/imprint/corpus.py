@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -523,6 +524,18 @@ GENERIC_QA: list[tuple[str, str]] = [
     ("If a server handles 120 requests per minute, how many requests does it handle in 15 seconds?", "30"),
     ("What is the capital of Japan?", "tokyo"),
 ]
+
+
+def qa_answer_matches(reply: str, expected: str) -> bool:
+    """Return True if `expected` appears as a standalone token (avoiding e.g. '3' inside '30')."""
+    token = expected.strip()
+    if not token:
+        return False
+    if token.isdigit():
+        pattern = rf"(?<!\w)(?<!\d\.){re.escape(token)}(?!\.\d)(?!\w)"
+    else:
+        pattern = rf"(?<!\w){re.escape(token)}(?!\w)"
+    return re.search(pattern, reply, flags=re.IGNORECASE) is not None
 
 
 # Fewer pasted messages than this rarely gives a soul that captures the voice.

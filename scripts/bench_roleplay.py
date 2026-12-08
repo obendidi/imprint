@@ -44,7 +44,7 @@ import mlx.nn as nn
 import mlx_lm
 from bench_moe import gen_once
 
-from imprint.corpus import GENERIC_QA
+from imprint.corpus import GENERIC_QA, qa_answer_matches
 from imprint.portal_mlx import attach_portal_to_mlx_model
 from imprint.sdft import (
     TrainingExample,
@@ -233,11 +233,21 @@ def generate_arm(
     return rows
 
 
-def generic_qa(handle: Any, tokenizer: Any, sys_prompt: str) -> int:
+def generic_qa_with_replies(
+    handle: Any, tokenizer: Any, sys_prompt: str
+) -> tuple[int, list[dict[str, Any]]]:
     hits = 0
+    samples: list[dict[str, Any]] = []
     for question, answer in GENERIC_QA:
         out, _, _, _ = gen_once(handle.model, tokenizer, sys_prompt, question, max_tokens=48)
-        hits += answer.lower() in out.lower()
+        matched = qa_answer_matches(out, answer)
+        hits += int(matched)
+        samples.append({"question": question, "expected": answer, "reply": out, "matched": matched})
+    return hits, samples
+
+
+def generic_qa(handle: Any, tokenizer: Any, sys_prompt: str) -> int:
+    hits, _ = generic_qa_with_replies(handle, tokenizer, sys_prompt)
     return hits
 
 

@@ -14,10 +14,10 @@ If you keep it elsewhere, set `IMPRINT_PLATONIC_DIR` to that folder. An empty `I
 
 ## "… Download it with: hf download onnx-community/siglip2-so400m-patch16-256-ONNX …"
 
-Cold start needs the SigLIP2 text encoder (1.1 GB). Run the download through uv so the `hf` command from Imprint's environment is used:
+Cold start needs the SigLIP2 text encoder ONNX files (vision ONNX is lazy-loaded only when encoding image facts). Run the download through uv so the `hf` command from Imprint's environment is used:
 
 ```bash
-uv run hf download onnx-community/siglip2-so400m-patch16-256-ONNX onnx/text_model_int8.onnx onnx/vision_model_int8.onnx tokenizer.json
+uv run hf download onnx-community/siglip2-so400m-patch16-256-ONNX onnx/text_model_int8.onnx tokenizer.json
 ```
 
 ## "… can be read from but not steered: the hub has no learned gate for it"
@@ -38,7 +38,7 @@ The new soul made your examples less likely or drifted too far from the base mod
 
 ## The reply loops or repeats a token
 
-With a hub soul on Gemma-4 at temperature 0 (the chat default), some souls make the model repeat a token, a list or a `<|channel>thought` marker. Trained souls can loop too: 1 of 3 saved replies on Gemma-4 and 2 of 8 in llama.cpp. This is a known issue without a fix yet. Try another soul, or pass a `temperature` above 0 through `POST /api/chat`. Whether sampling avoids the loop hasn't been tested.
+With a hub soul on Gemma-4 at temperature 0 (the chat default), some souls make the model repeat a token, a list or a `<|channel>thought` marker; that hub-soul issue does not have a fix yet. For trained adapters, raising `kl_weight` to `0.3` (now the app default) reduced roleplay loops from 30% (58/192) to 6% (12/192), and offline context distillation reached 0/192 loops; earlier runs trained at `kl_weight=0.03` looped on 1 of 3 saved replies on Gemma-4 and 2 of 8 in llama.cpp. If you still see loops, re-consolidate with `kl_weight >= 0.3` or pass a `temperature` above 0 through `POST /api/chat` (sampling has not been benchmarked).
 
 ## The soul's reply doesn't sound like the soul
 

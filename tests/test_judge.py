@@ -140,3 +140,17 @@ def test_copied_share_counts_word_for_word_reuse_of_known_lines() -> None:
     assert copied_share(recited, known) > 0.5
     assert copied_share(own_words, known) == 0.0
     assert copied_share("Too short.", known) == 0.0
+
+
+def test_qa_answer_matches_rejects_partial_number_and_substring_false_positives() -> None:
+    from imprint.corpus import qa_answer_matches
+
+    assert qa_answer_matches("The answer is 3.", "3") is True
+    assert qa_answer_matches("3", "3") is True
+    assert qa_answer_matches("It handles 30 requests.", "3") is False
+    assert qa_answer_matches("There are 13 items.", "3") is False
+    assert qa_answer_matches("Roughly 3.14.", "3") is False
+    assert qa_answer_matches("About 0.3 seconds.", "3") is False
+    assert qa_answer_matches("Mars is the Red Planet.", "mars") is True
+    assert qa_answer_matches("A marsh is a wetland.", "mars") is False
+    assert qa_answer_matches("Tokyo.", "tokyo") is True

@@ -21,7 +21,7 @@ One voice ("Founder Voice": conclusion first, short bullets, no filler, a `Next 
 | General QA, Qwen3.6 | 5/6 | 6/6 | 6/6 |
 | General QA, Gemma-4 | 6/6 | 6/6 | 6/6 |
 | Prompt tokens per message | 40 | 155 | 40 |
-| Decode speed on Qwen3.6 | 85.2 tok/s | 67.0 tok/s | 67.4 tok/s |
+| Generation speed on Qwen3.6 (end-to-end) | 85.2 tok/s | 67.0 tok/s | 67.4 tok/s |
 
 - The direct Gemma-4 row was measured on 2026-12-04 with the same recipe (36 examples, 108 steps); training took 115 s and peaked at 21.5 GB. In these single runs, moving the Qwen3.6 soul to Gemma-4 (0.91) beat training on Gemma-4 directly (0.84). Raw output: [`docs/gemma_direct_benchmark.json`](https://github.com/obendidi/imprint/blob/main/docs/gemma_direct_benchmark.json).
 - For the "after moving to Gemma-4" row, the soul stayed frozen and only the thin per-model alignment layer was retrained. The soul's 256 numbers were bit-identical before and after the move.
@@ -59,13 +59,13 @@ Measured 2026-12-05 with a KL weight of 0.3. In the first run, with 0.03, 58 of 
 - Soul + name beat the name prompt in 57% of the judge's comparisons and name + 8 lines in 56%.
 - With no name, the soul never beat the name prompt, and the prompt with 8 real lines beat it in 95 of 96 comparisons. Half of that prompt's replies recite the lines, so the gap is partly copying, but not only.
 - On the first run's replies, the two frontier models agreed with each other on 85% of pairs and with the local judge on 59% and 60%.
-- On 8 original characters written for the benchmark, a soul trained with context distillation beat the standard soul in 89 of 96 head-to-head comparisons and never looped, but 8 of the character's lines in the prompt still beat it in 92 of 96.
+- On 8 original characters written for the benchmark, an 8-layer soul trained with context distillation beat the standard soul in 89 of 96 head-to-head comparisons and never looped, but 8 of the character's lines in the prompt still beat it in 92 of 96. Scaling PorTAL to 24 layers + attention/linear-attn + router bias + 16 QA anchors in offline `scripts/lab_distill.py` lifted `soul vs 8 lines` to 26% (33% vs non-reciting teacher), `soul vs name` to 79%, and kept 0/192 loops and 40/48 general QA. Caveats: this L24 recipe ran in the offline lab script (not yet wired into the interactive app's 8-layer consolidator), and a matched `portal_l24_r16_attn` no-anchor ablation has not been run yet (the 35/48 no-anchor comparison used direct LoRA).
 
 Full results, per-character numbers and caveats: [Roleplay benchmark](roleplay-benchmark.md).
 
 ## Zero-training switch and cold start
 
-The research benchmark (`scripts/eval_platonic.py`) checks the hub on three model families: Qwen3.6, Gemma-4 and Llama-3.2. Its final check was a blind test, run once with no tuning: 4 personas the hub had never seen (a German checklist writer, a Socratic coach, a tactical SITREP writer, a Spanish essayist), 4 fresh prompts and 12 fresh facts.
+The research benchmark (`scripts/eval_platonic.py`) checks the hub on three model families: Qwen3.6, Gemma-4 and Llama-3.2. Its final check was a one-shot blind test (`B01..B04`) run once with no tuning: 4 personas the hub had never seen (a German checklist writer, a Socratic coach, a tactical SITREP writer, a Spanish essayist), 4 fresh prompts and 12 fresh facts. *(Archived caveat: `B01..B04` blind holdout files were kept outside git to prevent tuning leakage and cannot be rerun from a fresh clone; `scripts/eval_platonic.py` reproduces the locked `U01..U04` dev suite.)*
 
 | Blind test | Result |
 | :--- | :--- |

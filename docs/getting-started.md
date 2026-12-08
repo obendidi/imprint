@@ -12,7 +12,7 @@
 | Replies | canned sample replies | real model output |
 | Tools | [`uv`](https://docs.astral.sh/uv/), Python 3.11+ | same |
 
-This version runs models with MLX, Apple's machine-learning library, so it needs Apple Silicon. Nothing in the method depends on it: running souls in Ollama, vLLM or llama.cpp is on the [roadmap](roadmap.md). Smaller models are listed in [Supported models](reference/models.md) but not benchmarked.
+This version trains and runs models interactively with MLX, Apple's machine-learning library, so training needs Apple Silicon. Finished trained adapters can be exported as PEFT LoRA weights and run in llama.cpp ([Run a soul in llama.cpp](guides/llama-cpp.md)); vLLM export/eval is built (not yet run on a GPU), while Ollama no longer loads LoRA adapters. Smaller models are listed in [Supported models](reference/models.md) but not benchmarked.
 
 ## Install
 
@@ -63,10 +63,10 @@ mkdir -p ~/.cache/imprint/platonic && curl -fsSL https://github.com/obendidi/imp
 
 To keep it elsewhere, extract it to another folder and set `IMPRINT_PLATONIC_DIR` to that path. Without it, those features return an error that says what is missing; everything else works.
 
-Cold start also needs the SigLIP2 text encoder (1.1 GB):
+Cold start also needs the SigLIP2 text encoder ONNX files (vision ONNX is lazy-loaded only when encoding image facts):
 
 ```bash
-uv run hf download onnx-community/siglip2-so400m-patch16-256-ONNX onnx/text_model_int8.onnx onnx/vision_model_int8.onnx tokenizer.json
+uv run hf download onnx-community/siglip2-so400m-patch16-256-ONNX onnx/text_model_int8.onnx tokenizer.json
 ```
 
 The first time a model is steered, Imprint runs 16 short calibration prompts through it and caches the result in the same folder.

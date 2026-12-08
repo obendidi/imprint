@@ -34,7 +34,7 @@
 | `calibration_tier` | string | Which calibration made it. `88-persona+causal` is the full v0.2.0 bundle; `preview` marks souls from preview mode. |
 | `created_at` | number | Unix time in seconds. |
 
-The export (`GET /api/export/soul`) and the app's status show the same object without `data_b64`, under `soul`.
+The export (`GET /api/export/soul`) returns this full object including `data_b64` under `soul`; `GET /api/status` returns the same metadata without `data_b64`.
 
 ## What the numbers mean
 

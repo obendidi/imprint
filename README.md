@@ -1,7 +1,7 @@
 <h1 align="center">Imprint</h1>
 
 <p align="center">
-  <b>Your AI's voice in a 1 KB file you own.</b><br>
+  <b>Your AI's voice in a trained local adapter you own.</b><br>
   Imprint makes an open-weights model reply in the voice you want, and keeps that voice when you switch models.
 </p>
 
@@ -25,7 +25,7 @@
 
 Most assistants get their style from a long profile pasted into every prompt. It costs tokens on every message, it fades as the chat gets longer, and it has to be redone for each new model.
 
-Imprint stores the voice you want as a **soul**: 256 numbers (1 KB) that adjust the model from the inside, so the system prompt stays 5 words. The voice can be yours, a character's or a brand's. Facts (names, dates, notes, lore) go in a separate local database you can read, edit and delete. Everything runs on your machine.
+Imprint stores the voice you want in a **trained local adapter** (PorTAL, whose portable per-user latent `z_user` is 256 float32 numbers / 1 KB and whose per-model LoRA weights are ~1 MB in 8-layer default mode, plus an optional experimental 1 KB hub vector `soul.json` for zero-training steering). Because the voice lives in weights, the system prompt stays 5 words. The voice can be yours, a character's or a brand's. Facts (names, dates, notes, lore) go in a separate local database you can read, edit and delete. Everything runs on your machine.
 
 **No AGENTS.md, no writing skill.** The whole system prompt is `You are a personal assistant.` The soul is learned from example replies in that voice instead of written rules, to capture the subtleties you want your model to have that are hard to put in a skill or agent config.
 
@@ -72,7 +72,7 @@ IMPRINT_ENGINE=mock uv run imprint    # preview mode: canned replies, no downloa
 
 Open <http://127.0.0.1:8765>. Preview mode shows every screen with sample replies; its scores mean nothing.
 
-To use a real model, run `uv run imprint`. The first chat downloads Qwen3.6-35B-A3B (20.4 GB) from Hugging Face; plan for 48 GB of memory. With less, start on Gemma-4 (21.5 GB peak while training): see [Install](https://obendidi.github.io/imprint/getting-started/#with-less-memory-start-on-gemma-4). Model switches without training also need a 24.6 MB calibration bundle, and cold start a 1.1 GB text encoder: see [Getting started](https://obendidi.github.io/imprint/getting-started/).
+To use a real model, run `uv run imprint`. The first chat downloads Qwen3.6-35B-A3B (20.4 GB) from Hugging Face; plan for 48 GB of memory. With less, start on Gemma-4 (21.5 GB peak while training): see [Install](https://obendidi.github.io/imprint/getting-started/#with-less-memory-start-on-gemma-4). Model switches without training also need a 24.6 MB calibration bundle, and cold start needs the SigLIP2 text encoder ONNX files: see [Getting started](https://obendidi.github.io/imprint/getting-started/).
 
 **Next:** [Your first soul](https://obendidi.github.io/imprint/tutorials/first-soul/) walks through the app, from describing a voice to checking what the soul changed.
 
@@ -103,7 +103,7 @@ Measured on an Apple M4 Pro (48 GB), 4-bit MLX models, with `scripts/bench_moe.p
 | Style score, soul trained directly on Gemma-4 | 0.56 | 1.00 | 0.84 |
 | General questions right (Qwen3.6) | 5/6 | 6/6 | 6/6 |
 | Prompt tokens per message | 40 | 155 | 40 |
-| Decode speed on Qwen3.6 | 85.2 tok/s | 67.0 tok/s | 67.4 tok/s |
+| Generation speed on Qwen3.6 (end-to-end) | 85.2 tok/s | 67.0 tok/s | 67.4 tok/s |
 
 The style score is a 4-point checklist for this voice (no filler, conclusion first, short bullets, a `Next step:` line), not a human rating. For the "after moving" row, the Qwen3.6 soul stayed frozen and only a thin per-model layer was retrained; the "directly" row trained a soul on Gemma-4 itself (measured 2026-12-04). The checklist doesn't catch loops: an outside loop check flagged 1 of the 3 saved soul replies in each Gemma-4 row and none on Qwen3.6 or in the base and profile columns.
 
@@ -127,7 +127,7 @@ Imprint is a research prototype, measured on one machine with small test sets. B
 - Training a soul needs MLX, so Apple Silicon. A trained soul then runs in llama.cpp ([guide](https://obendidi.github.io/imprint/guides/llama-cpp/)); vLLM support is built but not yet run on a GPU, and Ollama no longer loads adapters.
 - Souls can loop at temperature 0: 1 of 8 hub-moved test souls on Gemma-4, and 6% of replies from souls trained on famous book characters, down from 30% before a training fix that the app now uses too ([roleplay benchmark](https://obendidi.github.io/imprint/roleplay-benchmark/)).
 - One voice per data folder. Use a separate `IMPRINT_DATA_DIR` for each voice or character.
-- On the roleplay benchmark, 8 of a character's lines in the prompt still beat a soul with no name, for famous and original characters alike.
+- On the roleplay benchmark, 8 of a character's lines in the prompt still beat a soul with no name, for famous and original characters alike. Expanding PorTAL to 24 layers + attention + QA anchors in the offline `scripts/lab_distill.py` recipe narrowed the gap to 26% vs 8 lines (33% vs a non-reciting teacher prompt) and 79% vs the name prompt, but that offline distillation recipe is not yet wired into the interactive app's 8-layer consolidator.
 - Long sessions (100+ turns) and human ratings have not been tested. Two frontier models stand in for human raters on the roleplay benchmark.
 
 Full list: [Limits and status](https://obendidi.github.io/imprint/status/).

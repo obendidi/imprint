@@ -14,6 +14,7 @@ Benchmarks open-weights MoE models (Qwen3.6-35B-A3B-4bit & Gemma-4-26B-A4B-it-QA
 
 from __future__ import annotations
 
+import argparse
 import gc
 import json
 import time
@@ -30,6 +31,7 @@ from imprint.corpus import (
     FULL_MD_PROFILE_PROMPT,
     GENERIC_QA,
     format_chat_prompt,
+    qa_answer_matches,
 )
 from imprint.judge import loop_check
 from imprint.portal_mlx import attach_portal_to_mlx_model
@@ -92,10 +94,13 @@ def eval_arm(
         )
 
     qa_hits = 0
+    qa_samples = []
     for q, ans in GENERIC_QA:
         out, _, _, _ = gen_once(handle.model, tokenizer, sys_prompt, q, max_tokens=48)
-        if ans.lower() in out.lower():
+        matched = qa_answer_matches(out, ans)
+        if matched:
             qa_hits += 1
+        qa_samples.append({"question": q, "expected": ans, "reply": out, "matched": matched})
 
     # NLL & KL on held-out examples matching this arm's exact gate setting
     nll, kl = evaluate_examples_nll_and_kl(
@@ -105,15 +110,18 @@ def eval_arm(
         minimal_system_prompt=sys_prompt,
         adapter_on=adapter_on,
     )
+    mean_e2e_tok_s = round(sum(tok_s_list) / len(tok_s_list), 2)
     return {
         "heldout_nll": round(nll, 4),
         "heldout_kl_vs_base": round(kl, 4),
         "style_rubric": round(sum(style_scores) / len(style_scores), 4),
         "generic_qa_acc": round(qa_hits / len(GENERIC_QA), 4),
         "mean_prompt_tokens": round(sum(prompt_toks_list) / len(prompt_toks_list), 1),
-        "mean_decode_tok_s": round(sum(tok_s_list) / len(tok_s_list), 2),
+        "mean_decode_tok_s": mean_e2e_tok_s,
+        "mean_end_to_end_tok_s": mean_e2e_tok_s,
         "loop_flagged": sum(s["loop_flagged"] for s in style_samples),
         "samples": style_samples,
+        "qa_samples": qa_samples,
     }
 
 
@@ -125,7 +133,7 @@ def benchmark_model(
     port_from_soul: bool = False,
     steps: int = 108,
     lr: float = 5e-4,
-    kl_weight: float = 0.03,
+    kl_weight: float = 0.3,
     run_router_bias_ablation: bool = False,
 ) -> dict[str, Any]:
     print(f"\n=== Benchmarking {model_id} (port={port_from_soul}, train={len(FOUNDER_VOICE_TRAIN)}, heldout={len(FOUNDER_VOICE_HELDOUT)}) ===", flush=True)
@@ -312,6 +320,14 @@ def write_markdown_report(report: dict[str, Any], out_md: Path) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Run the Imprint MLX MoE benchmark.")
+    parser.add_argument(
+        "--kl-weight",
+        type=float,
+        default=0.3,
+        help="KL anchor weight for SDFT consolidation (default: 0.3, matching the app; use 0.03 for the historical 2026-11-27 recipe).",
+    )
+    args = parser.parse_args()
     soul_path = REPO_ROOT / "data" / "imprints" / "soul_portable"
     active_bundle_path = REPO_ROOT / "data" / "imprints" / "active_imprint"
     runs = []
@@ -323,7 +339,7 @@ def main() -> None:
             port_from_soul=False,
             steps=108,
             lr=5e-4,
-            kl_weight=0.03,
+            kl_weight=args.kl_weight,
             run_router_bias_ablation=True,
         )
     )
@@ -335,7 +351,7 @@ def main() -> None:
             port_from_soul=True,
             steps=96,
             lr=7e-4,
-            kl_weight=0.03,
+            kl_weight=args.kl_weight,
             run_router_bias_ablation=False,
         )
     )

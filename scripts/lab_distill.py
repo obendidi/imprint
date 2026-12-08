@@ -44,7 +44,7 @@ from bench_roleplay import (  # noqa: E402
     N_PROMPT_EXAMPLES,
     SOUL_SYS,
     distill_sys,
-    generic_qa,
+    generic_qa_with_replies,
     name_sys,
 )
 
@@ -711,7 +711,7 @@ def main() -> None:
                         "copied_share": round(copied_share(reply, train_lines), 3),
                     }
                 )
-        qa = generic_qa(handle, tokenizer, SOUL_SYS)
+        qa, qa_samples = generic_qa_with_replies(handle, tokenizer, SOUL_SYS)
         handle.gate(False)
 
         e2e_wall = round(t_gen + t_tfwd + t_anchor_gen + t_anchor_fwd + m["t_prefix"] + m["t_train"], 1)
@@ -724,6 +724,7 @@ def main() -> None:
             "t_teacher_fwd": round(t_tfwd, 1),
             "wall_seconds": e2e_wall,
             "generic_qa": f"{qa}/{len(GENERIC_QA)}",
+            "generic_qa_replies": qa_samples,
             "loops_soul": char_loops["soul"],
             "loops_soul_name": char_loops["soul_name"],
         }
