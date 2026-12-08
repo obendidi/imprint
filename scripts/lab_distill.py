@@ -69,6 +69,7 @@ from imprint.sdft import (  # noqa: E402
     TrainingExample,
     _chat_prefix_ids,
     _greedy_reply_ids,
+    _topk_kl_divergence,
     evaluate_examples_nll_and_kl,
 )
 
@@ -198,6 +199,26 @@ VAL_DISTILL_PROMPTS = [
     "How do you explain tides to someone who has only lived inland?",
     "Do you prefer making things or fixing things?",
     "What do you think of people who keep strict lists for everything?",
+]
+
+# 16 neutral factual/math/code anchor prompts (disjoint from GENERIC_QA) to preserve factual QA.
+QA_ANCHOR_PROMPTS = [
+    "What is 14 * 19? Reply with the exact number.",
+    "What is the capital of France? Reply concisely.",
+    "What HTTP status code means 'Unauthorized'? Reply concisely.",
+    "In Python, what does sum([4, 5, 6]) return?",
+    "If a train travels 90 kilometers in 90 minutes, how many kilometers does it travel in 20 minutes?",
+    "Which chemical element has the symbol O? Reply concisely.",
+    "What is 144 divided by 12? Reply with the exact number.",
+    "What is the largest ocean on Earth? Reply concisely.",
+    "In Python, what does 'hello'.upper() return?",
+    "How many seconds are in 3 minutes? Reply with the exact number.",
+    "Which planet is closest to the Sun? Reply concisely.",
+    "What HTTP status code means 'Internal Server Error'? Reply concisely.",
+    "In Python, what does len([10, 20, 30, 40]) return?",
+    "What is the boiling point of water at sea level in Celsius? Reply concisely.",
+    "If 4 workers finish a task in 6 hours, how many worker-hours did the task take?",
+    "What is the capital of Canada? Reply concisely.",
 ]
 
 ALL_TRAIN_PROMPTS = DISTILL_PROMPTS + EXTRA_DISTILL_PROMPTS
@@ -591,9 +612,7 @@ def _forward_tail_qwen35(model: Any, h_in: mx.array, start_idx: int, s_start: in
 
 
 def _topk_kl(student_logits: mx.array, t_idx: mx.array, t_pk: mx.array, t_lpk: mx.array) -> mx.array:
-    s_lp = nn.log_softmax(student_logits.astype(mx.float32), axis=-1)
-    s_lpk = mx.take_along_axis(s_lp, t_idx, axis=-1)
-    return mx.mean(mx.sum(t_pk * (t_lpk - s_lpk), axis=-1))
+    return _topk_kl_divergence(student_logits, t_idx, t_pk, t_lpk)
 
 
 def evaluate_val_distill_kl(
@@ -616,6 +635,7 @@ def train_cached_distill(
     train_items: list[dict[str, Any]],
     val_items: list[dict[str, Any]],
     *,
+    anchor_items: list[dict[str, Any]] | None = None,
     steps: int,
     lr: float,
     seed: int = 0,
@@ -639,6 +659,20 @@ def train_cached_distill(
                 mx.array(it["t_idx"][None]),
                 mx.array(it["t_pk"][None], dtype=mx.float32),
                 mx.array(it["t_lpk"][None], dtype=mx.float32),
+                False,
+            )
+        )
+    for it in anchor_items or []:
+        h = _forward_prefix_qwen35(handle.model, mx.array([it["s_ids"]], dtype=mx.int32), start_idx)
+        mx.eval(h)
+        train_cached.append(
+            (
+                h,
+                it["s_start"],
+                mx.array(it["t_idx"][None]),
+                mx.array(it["t_pk"][None], dtype=mx.float32),
+                mx.array(it["t_lpk"][None], dtype=mx.float32),
+                True,
             )
         )
     t_prefix = time.perf_counter() - t0
@@ -684,12 +718,15 @@ def train_cached_distill(
         for step in range(steps):
             if not order:
                 order = list(rng.permutation(len(train_cached)))
-            h_in, s_start, t_idx, t_pk, t_lpk = train_cached[order.pop()]
+            h_in, s_start, t_idx, t_pk, t_lpk, is_anchor = train_cached[order.pop()]
             loss, grads = loss_and_grad(handle.adapter, h_in, s_start, t_idx, t_pk, t_lpk)
             grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
             optimizer.update(handle.adapter, grads)
             mx.eval(handle.adapter.parameters(), optimizer.state, loss)
-            curve.append(float(loss.item()))
+            if not is_anchor:
+                curve.append(float(loss.item()))
+            if (step + 1) % 64 == 0:
+                mx.clear_cache()
     finally:
         handle.model.eval()
     t_train = time.perf_counter() - t1
@@ -702,6 +739,7 @@ def train_cached_distill(
     return {
         "steps": steps,
         "teacher_replies": len(train_items),
+        "anchor_replies": len(anchor_items or []),
         "distill_kl_first": round(float(np.mean(curve[:window])), 4),
         "distill_kl_last": round(float(np.mean(curve[-window:])), 4),
         "val_kl_before": round(val_kl_before, 4),
@@ -727,10 +765,12 @@ def main() -> None:
     parser.add_argument("--router-bias", action="store_true", help="enable per-user router bias")
     parser.add_argument("--include-attn", action="store_true", help="also adapt attention/linear-attn projections")
     parser.add_argument("--direct-lora", action="store_true", help="use direct per-layer LoRA (diagnostic)")
+    parser.add_argument("--qa-anchors", action="store_true", help="mix 16 neutral factual QA anchor replies to preserve generic_qa")
     parser.add_argument("--gen-batch-size", type=int, default=1, help="teacher generation batch size")
     parser.add_argument("--cache-tag", help="override teacher cache tag")
     parser.add_argument("--no-judge", action="store_true", help="skip Gemma-4 pairwise judging")
-    parser.add_argument("--full-judge", action="store_true", help="judge all 5 soul comparisons (default: soul vs examples + soul vs assistant)")
+    parser.add_argument("--full-judge", action="store_true", help="judge all 5 soul comparisons (default: soul vs examples)")
+    parser.add_argument("--judge-teacher", action="store_true", help="also judge soul vs non-reciting teacher prompt (examples_v2)")
     args = parser.parse_args()
 
     data = json.loads(ORIGINALS.read_text())
@@ -742,9 +782,10 @@ def main() -> None:
     cache_tag = args.cache_tag or f"orig_p{args.n_prompts}_d{args.draws}_b{args.gen_batch_size}"
 
     t_all = time.perf_counter()
+    mx.set_cache_limit(1024**3)
     mx.reset_peak_memory()
     model, tokenizer = mlx_lm.load(MODELS["qwen36"])
-    if args.direct_lora or args.include_attn:
+    if args.direct_lora:
         handle: Any = attach_direct_lora(
             model,
             last_n_layers=args.layers,
@@ -763,21 +804,70 @@ def main() -> None:
             canonical_dim=args.canonical_dim,
             alpha=alpha,
             use_router_bias=args.router_bias,
+            include_attn=args.include_attn,
         )
     initial = [(k, mx.array(np.array(v, copy=True))) for k, v in nn.utils.tree_flatten(handle.adapter.parameters())]
     adapter_params = sum(v.size for _, v in initial)
     print(
         f"Variant {args.name}: layers={args.layers} rank={args.rank} canon={args.canonical_dim} "
         f"alpha={alpha} router_bias={args.router_bias} attn={args.include_attn} "
-        f"direct={args.direct_lora} params={adapter_params:,} steps={args.steps} "
-        f"data={args.n_prompts}x{args.draws} lr={args.lr}",
+        f"direct={args.direct_lora} qa_anchors={args.qa_anchors} params={adapter_params:,} "
+        f"steps={args.steps} data={args.n_prompts}x{args.draws} lr={args.lr}",
         flush=True,
     )
 
+    anchor_items: list[dict[str, Any]] = []
+    t_anchor_gen = t_anchor_fwd = 0.0
+    if args.qa_anchors:
+        anchor_pairs = [(SOUL_SYS, q) for q in QA_ANCHOR_PROMPTS]
+        anchor_items, t_anchor_gen, t_anchor_fwd = load_or_build_teacher_cache(
+            handle, tokenizer, {"id": "shared"}, anchor_pairs, "orig_qa_anchor16", gen_batch_size=8
+        )
+
+    teacher_v2_path = CACHE_DIR / "orig_examples_v2.json"
+    teacher_v2_gens: list[dict[str, Any]] = []
+    if args.judge_teacher:
+        if teacher_v2_path.exists():
+            teacher_v2_gens = json.loads(teacher_v2_path.read_text())
+        else:
+            handle.gate(False)
+            handle.model.eval()
+            for ch_all in data["characters"]:
+                t_sys = distill_sys([p["reply"] for p in ch_all["train"][:N_PROMPT_EXAMPLES]])
+                for i, prompt in enumerate(prompts):
+                    reply, p_toks, c_toks, wall = gen_once(
+                        handle.model, tokenizer, t_sys, prompt, max_tokens=MAX_TOKENS
+                    )
+                    teacher_v2_gens.append(
+                        {
+                            "character": ch_all["id"],
+                            "prompt_index": i,
+                            "prompt": prompt,
+                            "arm": "examples_v2",
+                            "reply": reply,
+                            "prompt_tokens": p_toks,
+                            "reply_tokens": c_toks,
+                            "tok_s": round(c_toks / wall, 1),
+                        }
+                    )
+            teacher_v2_path.parent.mkdir(parents=True, exist_ok=True)
+            teacher_v2_path.write_text(json.dumps(teacher_v2_gens, indent=2, ensure_ascii=False) + "\n")
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    partial_path = OUT_DIR / f"{args.name}.partial.json"
     generations: list[dict[str, Any]] = []
     training: dict[str, dict[str, Any]] = {}
+    if partial_path.exists():
+        partial = json.loads(partial_path.read_text())
+        generations = partial.get("generations", [])
+        training = partial.get("training", {})
+        print(f"Resuming {args.name}: {len(training)}/{len(characters)} characters already cached", flush=True)
+
     for ch in characters:
         cid = ch["id"]
+        if cid in training:
+            print(f"  {cid:10s}: skipped (already in partial checkpoint)", flush=True)
+            continue
         v_pairs = build_val_pairs(ch)
         train_items, t_gen, t_tfwd = load_or_build_distill_set(
             handle,
@@ -803,7 +893,15 @@ def main() -> None:
         nll_before, _ = evaluate_examples_nll_and_kl(
             handle, tokenizer, examples, minimal_system_prompt=SOUL_SYS
         )
-        m = train_cached_distill(handle, train_items, val_items, steps=args.steps, lr=args.lr, seed=0)
+        m = train_cached_distill(
+            handle,
+            train_items,
+            val_items,
+            anchor_items=anchor_items,
+            steps=args.steps,
+            lr=args.lr,
+            seed=0,
+        )
         nll_after, kl_drift = evaluate_examples_nll_and_kl(
             handle, tokenizer, examples, minimal_system_prompt=SOUL_SYS
         )
@@ -836,7 +934,7 @@ def main() -> None:
         qa = generic_qa(handle, tokenizer, SOUL_SYS)
         handle.gate(False)
 
-        e2e_wall = round(t_gen + t_tfwd + m["t_prefix"] + m["t_train"], 1)
+        e2e_wall = round(t_gen + t_tfwd + t_anchor_gen + t_anchor_fwd + m["t_prefix"] + m["t_train"], 1)
         training[cid] = {
             **m,
             "nll_before": round(nll_before, 4),
@@ -857,6 +955,12 @@ def main() -> None:
             f"e2e={e2e_wall:.0f}s (train={m['t_train']:.0f}s)",
             flush=True,
         )
+        partial_path.write_text(
+            json.dumps({"training": training, "generations": generations}, indent=2, ensure_ascii=False)
+            + "\n"
+        )
+        gc.collect()
+        mx.clear_cache()
 
     peak_gb = round(mx.get_peak_memory() / 1e9, 2)
     del handle, model, tokenizer
@@ -870,9 +974,9 @@ def main() -> None:
         prompt_arms = ("assistant", "name", "name_examples", "examples")
         all_gens = [
             g for g in saved["generations"] if g["character"] in char_set and g["arm"] in prompt_arms
-        ] + generations
+        ] + [g for g in teacher_v2_gens if g["character"] in char_set] + generations
         if args.full_judge:
-            judge_roleplay.COMPARISONS = [
+            comps = [
                 ("soul", "examples"),
                 ("soul", "assistant"),
                 ("soul", "name"),
@@ -880,7 +984,10 @@ def main() -> None:
                 ("soul_name", "name_examples"),
             ]
         else:
-            judge_roleplay.COMPARISONS = [("soul", "examples")]
+            comps = [("soul", "examples")]
+        if args.judge_teacher:
+            comps.append(("soul", "examples_v2"))
+        judge_roleplay.COMPARISONS = comps
         pairwise = judge_roleplay.pairwise_scores(data, all_gens, judge_roleplay.JUDGES[MODELS["qwen36"]])
 
     report = {
@@ -903,6 +1010,7 @@ def main() -> None:
             "router_bias": args.router_bias,
             "include_attn": args.include_attn,
             "direct_lora": args.direct_lora,
+            "qa_anchors": args.qa_anchors,
             "adapter_params": adapter_params,
             "gen_batch_size": args.gen_batch_size,
             "cache_tag": cache_tag,
@@ -940,6 +1048,8 @@ def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out_path = OUT_DIR / f"{args.name}.json"
     out_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+    if partial_path.exists():
+        partial_path.unlink()
     print(f"\nSUMMARY {args.name}:", json.dumps(report["summary"], indent=2), flush=True)
     print(f"Wrote {out_path}", flush=True)
 

@@ -85,3 +85,46 @@ def test_export_rejects_unknown_model(tmp_path: Path) -> None:
     _, bundle = _trained_bundle(tmp_path)
     with pytest.raises(ValueError, match="No Hugging Face checkpoint"):
         export_peft_lora(bundle, tmp_path / "out", model_id="someone/unknown-model")
+
+
+def test_peft_export_with_attention_and_linear_attn_slots(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mx.random.seed(11)
+    specs = [
+        TargetSpec(0, 2, 0, "gate_proj", D, INTER, module_kind="mlp"),
+        TargetSpec(1, 2, 0, "up_proj", D, INTER, module_kind="mlp"),
+        TargetSpec(2, 2, 0, "down_proj", INTER, D, module_kind="mlp"),
+        TargetSpec(3, 2, 0, "in_proj_qkv", D, D * 2, module_kind="linear_attn"),
+        TargetSpec(4, 2, 0, "out_proj", D, D, module_kind="linear_attn"),
+        TargetSpec(5, 3, 1, "gate_proj", D, INTER, module_kind="mlp"),
+        TargetSpec(6, 3, 1, "up_proj", D, INTER, module_kind="mlp"),
+        TargetSpec(7, 3, 1, "down_proj", INTER, D, module_kind="mlp"),
+        TargetSpec(8, 3, 1, "q_proj", D, D * 2, module_kind="self_attn"),
+        TargetSpec(9, 3, 1, "o_proj", D * 2, D, module_kind="self_attn"),
+    ]
+    adapter = PorTALAdapter(specs, latent_dim=8, hidden_dim=16, canonical_dim=4, rank=RANK, num_layers=2)
+    adapter.z_user = mx.random.normal((8,))
+    for key in adapter.alignment.align_shapes:
+        attr = f"p_out_{key}"
+        setattr(adapter.alignment, attr, mx.random.normal(getattr(adapter.alignment, attr).shape) * 0.1)
+    bundle = tmp_path / "attn_bundle"
+    adapter.save_bundle(bundle, model_id="test/hybrid")
+
+    monkeypatch.setitem(
+        lora_export.HF_TARGETS,
+        "test/hybrid",
+        HFTarget("org/hybrid", num_hidden_layers=4, module_template="model.layers.{layer}.mlp.shared_expert.{proj}"),
+    )
+    summary = export_peft_lora(bundle.with_suffix(".npz"), tmp_path / "out_attn", model_id="test/hybrid", alpha=ALPHA)
+    assert summary["modules"] == len(specs)
+    tensors = load_file(str(tmp_path / "out_attn" / "adapter_model.safetensors"))
+    assert len(tensors) == len(specs) * 2
+    assert "base_model.model.model.layers.2.linear_attn.out_proj.lora_A.weight" in tensors
+    assert "base_model.model.model.layers.3.self_attn.q_proj.lora_B.weight" in tensors
+    # Verify exact delta match on an attention slot
+    a_mx, b_mx = adapter.materialize_slots()[8]
+    la = tensors["base_model.model.model.layers.3.self_attn.q_proj.lora_A.weight"]
+    lb = tensors["base_model.model.model.layers.3.self_attn.q_proj.lora_B.weight"]
+    np.testing.assert_allclose(la.T, np.array(a_mx), rtol=1e-4, atol=1e-6)
+    np.testing.assert_allclose(lb.T, np.array(b_mx), rtol=1e-4, atol=1e-6)
