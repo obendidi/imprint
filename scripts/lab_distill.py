@@ -26,10 +26,8 @@ from typing import Any
 
 import mlx.core as mx
 import mlx.nn as nn
-import mlx.optimizers as optim
 import mlx_lm
 import numpy as np
-from mlx_lm.models.base import create_attention_mask, create_ssm_mask
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -62,13 +60,14 @@ from imprint.portal_mlx import (  # noqa: E402
     get_model_layers,
     unwrap_base_linear,
     unwrap_base_router,
+    unwrap_portal_from_mlx_model,
 )
 from imprint.sdft import (  # noqa: E402
+    DistillationCacheItem,
     TrainingExample,
-    _chat_prefix_ids,
-    _generate_teacher_replies,
-    _topk_kl_divergence,
     evaluate_examples_nll_and_kl,
+    precompute_distillation_cache,
+    train_from_distillation_cache,
 )
 
 REPO_ROOT = SCRIPT_DIR.parent
@@ -274,19 +273,6 @@ def build_val_pairs(character: dict, *, seed: int = 9999) -> list[tuple[str, str
     ]
 
 
-def _generate_replies(
-    model: Any,
-    tokenizer: Any,
-    t_prefixes: list[list[int]],
-    *,
-    batch_size: int,
-    max_tokens: int = MAX_TOKENS,
-) -> list[list[int]]:
-    return _generate_teacher_replies(
-        model, tokenizer, t_prefixes, max_tokens=max_tokens, batch_size=batch_size
-    )
-
-
 def load_or_build_teacher_cache(
     handle: Any,
     tokenizer: Any,
@@ -296,100 +282,22 @@ def load_or_build_teacher_cache(
     *,
     gen_batch_size: int = 1,
     topk: int = TOPK,
-) -> tuple[list[dict[str, Any]], float, float]:
-    """Return `(items, t_gen_seconds, t_teacher_fwd_seconds)` from disk cache or compute & save.
-
-    Each item dict holds:
-      - `s_ids`: list[int]  (student prefix + reply)
-      - `s_start`: int
-      - `t_idx`: np.ndarray [L, topk] int32
-      - `t_pk`: np.ndarray [L, topk] float16
-      - `t_lpk`: np.ndarray [L, topk] float16
-    """
-    cdir = CACHE_DIR / cache_tag
-    cdir.mkdir(parents=True, exist_ok=True)
-    meta_path = cdir / f"{character['id']}.json"
-    npz_path = cdir / f"{character['id']}.npz"
-
-    if meta_path.exists() and npz_path.exists():
-        meta = json.loads(meta_path.read_text())
-        if meta["count"] == len(pairs) and meta["topk"] == topk:
-            npz = np.load(npz_path)
-            items = []
-            for i in range(meta["count"]):
-                items.append(
-                    {
-                        "s_ids": meta["s_ids"][i],
-                        "s_start": meta["s_start"][i],
-                        "t_idx": npz[f"idx_{i}"],
-                        "t_pk": npz[f"pk_{i}"],
-                        "t_lpk": npz[f"lpk_{i}"],
-                    }
-                )
-            return items, float(meta["t_gen"]), float(meta["t_teacher_fwd"])
-
-    handle.gate(False)
-    handle.model.eval()
-    t_prefixes = [_chat_prefix_ids(tokenizer, sys_p, msg) for sys_p, msg in pairs]
-    s_prefixes = [_chat_prefix_ids(tokenizer, SOUL_SYS, msg) for _, msg in pairs]
-
-    t0 = time.perf_counter()
-    replies = _generate_replies(
-        handle.model, tokenizer, t_prefixes, batch_size=gen_batch_size, max_tokens=MAX_TOKENS
+    is_anchor: bool = False,
+    model_id: str = MODELS["qwen36"],
+) -> tuple[list[DistillationCacheItem], float, float]:
+    """Load or build a content-fingerprinted teacher cache via `imprint.sdft`."""
+    return precompute_distillation_cache(
+        handle,
+        tokenizer,
+        pairs,
+        student_system_prompt=SOUL_SYS,
+        max_tokens=MAX_TOKENS,
+        teacher_topk=topk,
+        gen_batch_size=gen_batch_size,
+        is_anchor=is_anchor,
+        cache_path=CACHE_DIR / cache_tag / character["id"],
+        model_id=model_id,
     )
-    t_gen = time.perf_counter() - t0
-
-    t1 = time.perf_counter()
-    items = []
-    arrays: dict[str, np.ndarray] = {}
-    s_ids_list: list[list[int]] = []
-    s_start_list: list[int] = []
-    for i, (tp, sp, rep) in enumerate(zip(t_prefixes, s_prefixes, replies)):
-        t_logits = handle.model(mx.array([tp + rep]))[:, len(tp) - 1 : -1, :]
-        t_lp = nn.log_softmax(t_logits.astype(mx.float32), axis=-1)
-        idx = mx.argpartition(-t_lp, kth=topk - 1, axis=-1)[..., :topk]
-        lp_k = mx.take_along_axis(t_lp, idx, axis=-1)
-        p_k = mx.exp(lp_k)
-        mx.eval(idx, p_k, lp_k)
-        idx_np = np.array(idx[0], dtype=np.int32)
-        pk_np = np.array(p_k[0], dtype=np.float16)
-        lpk_np = np.array(lp_k[0], dtype=np.float16)
-        s_ids = sp + rep
-        s_ids_list.append(s_ids)
-        s_start_list.append(len(sp))
-        arrays[f"idx_{i}"] = idx_np
-        arrays[f"pk_{i}"] = pk_np
-        arrays[f"lpk_{i}"] = lpk_np
-        items.append(
-            {
-                "s_ids": s_ids,
-                "s_start": len(sp),
-                "t_idx": idx_np,
-                "t_pk": pk_np,
-                "t_lpk": lpk_np,
-            }
-        )
-        if (i + 1) % 32 == 0:
-            mx.clear_cache()
-    t_teacher_fwd = time.perf_counter() - t1
-
-    np.savez(npz_path, **arrays)
-    meta_path.write_text(
-        json.dumps(
-            {
-                "character": character["id"],
-                "count": len(pairs),
-                "topk": topk,
-                "gen_batch_size": gen_batch_size,
-                "t_gen": round(t_gen, 2),
-                "t_teacher_fwd": round(t_teacher_fwd, 2),
-                "s_ids": s_ids_list,
-                "s_start": s_start_list,
-            }
-        )
-    )
-    mx.clear_cache()
-    return items, t_gen, t_teacher_fwd
 
 
 def load_or_build_distill_set(
@@ -401,7 +309,7 @@ def load_or_build_distill_set(
     draws: int,
     gen_batch_size: int,
     cache_tag: str | None = None,
-) -> tuple[list[dict[str, Any]], float, float]:
+) -> tuple[list[DistillationCacheItem], float, float]:
     """Load/build teacher items, reusing the base 48x2 cache when expanding `n_prompts`."""
     if cache_tag is not None or n_prompts <= len(DISTILL_PROMPTS):
         tag = cache_tag or f"orig_p{n_prompts}_d{draws}_b{gen_batch_size}"
@@ -507,6 +415,7 @@ def attach_direct_lora(
     use_router_bias: bool,
 ) -> DirectLoRAHandle:
     """Attach direct per-layer LoRA to `shared_expert` and optionally `self_attn` / `linear_attn`."""
+    unwrap_portal_from_mlx_model(model)
     layers = get_model_layers(model)
     n_total = len(layers)
     n_adapt = min(last_n_layers, n_total)
@@ -558,168 +467,37 @@ def attach_direct_lora(
     return handle
 
 
-def _forward_prefix_qwen35(model: Any, s_ids: mx.array, start_idx: int) -> mx.array:
-    """Run frozen prefix layers `0..start_idx-1` on Qwen3.5/3.6 MoE (bit-exact)."""
-    inner = model.language_model.model
-    layers = get_model_layers(model)
-    h = inner.embed_tokens(s_ids)
-    if start_idx == 0:
-        return h
-    fa_mask = create_attention_mask(h, None)
-    ssm_mask = create_ssm_mask(h, None)
-    for layer in layers[:start_idx]:
-        h = layer(h, mask=ssm_mask if layer.is_linear else fa_mask, cache=None)
-    return h
-
-
-def _forward_tail_qwen35(model: Any, h_in: mx.array, start_idx: int, s_start: int) -> mx.array:
-    """Run layers `start_idx..end` + norm + lm_head on the response span."""
-    lm = model.language_model
-    inner = lm.model
-    layers = get_model_layers(model)
-    x = h_in
-    fa_mask = create_attention_mask(x, None)
-    ssm_mask = create_ssm_mask(x, None)
-    for layer in layers[start_idx:]:
-        x = layer(x, mask=ssm_mask if layer.is_linear else fa_mask, cache=None)
-    return lm.lm_head(inner.norm(x)[:, s_start - 1 : -1, :])
-
-
-def _topk_kl(student_logits: mx.array, t_idx: mx.array, t_pk: mx.array, t_lpk: mx.array) -> mx.array:
-    return _topk_kl_divergence(student_logits, t_idx, t_pk, t_lpk)
-
-
-def evaluate_val_distill_kl(
-    handle: Any, val_cached: list[tuple[mx.array, int, mx.array, mx.array, mx.array]], start_idx: int
-) -> float:
-    handle.gate(True)
-    handle.model.eval()
-    handle.refresh_cache()
-    kls = []
-    for h_in, s_start, t_idx, t_pk, t_lpk in val_cached:
-        logits = _forward_tail_qwen35(handle.model, h_in, start_idx, s_start)
-        kl = _topk_kl(logits, t_idx, t_pk, t_lpk)
-        mx.eval(kl)
-        kls.append(float(kl.item()))
-    return float(np.mean(kls))
-
-
 def train_cached_distill(
     handle: Any,
-    train_items: list[dict[str, Any]],
-    val_items: list[dict[str, Any]],
+    train_items: list[DistillationCacheItem],
+    val_items: list[DistillationCacheItem],
     *,
-    anchor_items: list[dict[str, Any]] | None = None,
+    anchor_items: list[DistillationCacheItem] | None = None,
     steps: int,
     lr: float,
     seed: int = 0,
 ) -> dict[str, Any]:
-    layers = get_model_layers(handle.model)
-    adapted_idxs = sorted({sp.layer_idx for sp in handle.specs})
-    start_idx = min(adapted_idxs)
-
-    # 1. Precompute frozen student prefix activations (bit-exact)
-    handle.gate(False)
-    handle.model.eval()
-    t0 = time.perf_counter()
-    train_cached = []
-    for it in train_items:
-        h = _forward_prefix_qwen35(handle.model, mx.array([it["s_ids"]], dtype=mx.int32), start_idx)
-        mx.eval(h)
-        train_cached.append(
-            (
-                h,
-                it["s_start"],
-                mx.array(it["t_idx"][None]),
-                mx.array(it["t_pk"][None], dtype=mx.float32),
-                mx.array(it["t_lpk"][None], dtype=mx.float32),
-                False,
-            )
-        )
-    for it in anchor_items or []:
-        h = _forward_prefix_qwen35(handle.model, mx.array([it["s_ids"]], dtype=mx.int32), start_idx)
-        mx.eval(h)
-        train_cached.append(
-            (
-                h,
-                it["s_start"],
-                mx.array(it["t_idx"][None]),
-                mx.array(it["t_pk"][None], dtype=mx.float32),
-                mx.array(it["t_lpk"][None], dtype=mx.float32),
-                True,
-            )
-        )
-    t_prefix = time.perf_counter() - t0
-
-    val_cached = []
-    for it in val_items:
-        h = _forward_prefix_qwen35(handle.model, mx.array([it["s_ids"]], dtype=mx.int32), start_idx)
-        mx.eval(h)
-        val_cached.append(
-            (
-                h,
-                it["s_start"],
-                mx.array(it["t_idx"][None]),
-                mx.array(it["t_pk"][None], dtype=mx.float32),
-                mx.array(it["t_lpk"][None], dtype=mx.float32),
-            )
-        )
-    mx.clear_cache()
-
-    val_kl_before = evaluate_val_distill_kl(handle, val_cached, start_idx)
-
-    # 2. Training loop
-    mx.random.seed(seed)
-    rng = np.random.default_rng(seed)
-    handle.adapter.unfreeze_all_for_source_fit()
-    optimizer = optim.AdamW(
-        learning_rate=optim.cosine_decay(lr, max(steps, 1), lr * 0.1), weight_decay=0.01
+    m = train_from_distillation_cache(
+        handle,
+        train_items,
+        val_items=val_items,
+        anchor_items=anchor_items,
+        steps=steps,
+        lr=lr,
+        cache_frozen_prefix=True,
+        seed=seed,
     )
-
-    def loss_fn(adapter_mod: Any, h_in: mx.array, s_start: int, t_idx: mx.array, t_pk: mx.array, t_lpk: mx.array) -> mx.array:
-        handle.gate(True)
-        handle.set_training_slots(adapter_mod.materialize_slots())
-        logits = _forward_tail_qwen35(handle.model, h_in, start_idx, s_start)
-        return _topk_kl(logits, t_idx, t_pk, t_lpk)
-
-    loss_and_grad = nn.value_and_grad(handle.adapter, loss_fn)
-    order: list[int] = []
-    curve: list[float] = []
-    t1 = time.perf_counter()
-    try:
-        for idx_l in range(start_idx, len(layers)):
-            layers[idx_l].train()
-        for step in range(steps):
-            if not order:
-                order = list(rng.permutation(len(train_cached)))
-            h_in, s_start, t_idx, t_pk, t_lpk, is_anchor = train_cached[order.pop()]
-            loss, grads = loss_and_grad(handle.adapter, h_in, s_start, t_idx, t_pk, t_lpk)
-            grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
-            optimizer.update(handle.adapter, grads)
-            mx.eval(handle.adapter.parameters(), optimizer.state, loss)
-            if not is_anchor:
-                curve.append(float(loss.item()))
-            if (step + 1) % 64 == 0:
-                mx.clear_cache()
-    finally:
-        handle.model.eval()
-    t_train = time.perf_counter() - t1
-
-    val_kl_after = evaluate_val_distill_kl(handle, val_cached, start_idx)
-    del train_cached, val_cached
     mx.clear_cache()
-
-    window = max(1, min(16, len(curve)))
     return {
-        "steps": steps,
-        "teacher_replies": len(train_items),
-        "anchor_replies": len(anchor_items or []),
-        "distill_kl_first": round(float(np.mean(curve[:window])), 4),
-        "distill_kl_last": round(float(np.mean(curve[-window:])), 4),
-        "val_kl_before": round(val_kl_before, 4),
-        "val_kl_after": round(val_kl_after, 4),
-        "t_prefix": round(t_prefix, 1),
-        "t_train": round(t_train, 1),
+        "steps": m.steps,
+        "teacher_replies": m.teacher_replies,
+        "anchor_replies": m.anchor_replies,
+        "distill_kl_first": round(m.kl_first, 4),
+        "distill_kl_last": round(m.kl_last, 4),
+        "val_kl_before": round(m.val_kl_before or 0.0, 4),
+        "val_kl_after": round(m.val_kl_after or 0.0, 4),
+        "t_prefix": round(m.t_prefix, 1),
+        "t_train": round(m.t_train, 1),
     }
 
 
@@ -790,12 +568,18 @@ def main() -> None:
         flush=True,
     )
 
-    anchor_items: list[dict[str, Any]] = []
+    anchor_items: list[DistillationCacheItem] = []
     t_anchor_gen = t_anchor_fwd = 0.0
     if args.qa_anchors:
         anchor_pairs = [(SOUL_SYS, q) for q in QA_ANCHOR_PROMPTS]
         anchor_items, t_anchor_gen, t_anchor_fwd = load_or_build_teacher_cache(
-            handle, tokenizer, {"id": "shared"}, anchor_pairs, "orig_qa_anchor16", gen_batch_size=8
+            handle,
+            tokenizer,
+            {"id": "shared"},
+            anchor_pairs,
+            "orig_qa_anchor16",
+            gen_batch_size=8,
+            is_anchor=True,
         )
 
     teacher_v2_path = CACHE_DIR / "orig_examples_v2.json"
@@ -827,15 +611,37 @@ def main() -> None:
             teacher_v2_path.parent.mkdir(parents=True, exist_ok=True)
             teacher_v2_path.write_text(json.dumps(teacher_v2_gens, indent=2, ensure_ascii=False) + "\n")
 
+    run_settings = {
+        "n_prompts": args.n_prompts,
+        "draws": args.draws,
+        "teacher_replies": args.n_prompts * args.draws,
+        "steps": args.steps,
+        "lr": args.lr,
+        "layers": args.layers,
+        "rank": args.rank,
+        "canonical_dim": args.canonical_dim,
+        "hidden_dim": args.hidden_dim,
+        "alpha": alpha,
+        "router_bias": args.router_bias,
+        "include_attn": args.include_attn,
+        "direct_lora": args.direct_lora,
+        "qa_anchors": args.qa_anchors,
+        "adapter_params": adapter_params,
+        "gen_batch_size": args.gen_batch_size,
+        "cache_tag": cache_tag,
+    }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     partial_path = OUT_DIR / f"{args.name}.partial.json"
     generations: list[dict[str, Any]] = []
     training: dict[str, dict[str, Any]] = {}
     if partial_path.exists():
         partial = json.loads(partial_path.read_text())
-        generations = partial.get("generations", [])
-        training = partial.get("training", {})
-        print(f"Resuming {args.name}: {len(training)}/{len(characters)} characters already cached", flush=True)
+        if partial.get("settings") == run_settings:
+            generations = partial.get("generations", [])
+            training = partial.get("training", {})
+            print(f"Resuming {args.name}: {len(training)}/{len(characters)} characters already cached", flush=True)
+        else:
+            print(f"Ignoring stale partial checkpoint {partial_path.name} (settings changed)", flush=True)
 
     for ch in characters:
         cid = ch["id"]
@@ -930,7 +736,11 @@ def main() -> None:
             flush=True,
         )
         partial_path.write_text(
-            json.dumps({"training": training, "generations": generations}, indent=2, ensure_ascii=False)
+            json.dumps(
+                {"settings": run_settings, "training": training, "generations": generations},
+                indent=2,
+                ensure_ascii=False,
+            )
             + "\n"
         )
         gc.collect()
@@ -970,25 +780,7 @@ def main() -> None:
         "model_id": MODELS["qwen36"],
         "dataset": ORIGINALS.name,
         "characters": char_ids,
-        "settings": {
-            "n_prompts": args.n_prompts,
-            "draws": args.draws,
-            "teacher_replies": args.n_prompts * args.draws,
-            "steps": args.steps,
-            "lr": args.lr,
-            "layers": args.layers,
-            "rank": args.rank,
-            "canonical_dim": args.canonical_dim,
-            "hidden_dim": args.hidden_dim,
-            "alpha": alpha,
-            "router_bias": args.router_bias,
-            "include_attn": args.include_attn,
-            "direct_lora": args.direct_lora,
-            "qa_anchors": args.qa_anchors,
-            "adapter_params": adapter_params,
-            "gen_batch_size": args.gen_batch_size,
-            "cache_tag": cache_tag,
-        },
+        "settings": run_settings,
         "summary": {
             "mean_distill_kl_last": round(
                 float(np.mean([t["distill_kl_last"] for t in training.values()])), 4

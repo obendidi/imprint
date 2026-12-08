@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from imprint.config import MODEL_PRESETS, Settings
+from imprint.corpus import format_chat_prompt
 from imprint.platonic import MODEL_REGISTRY, TargetSoulHandle
 from imprint.soul_hub import HubRuntime, HubUnavailable, Soul, hub_family, load_soul, save_soul
 from imprint.storage import ConsolidationRun, FactItem, ImprintStore
@@ -323,22 +324,7 @@ class MLXImprintEngine(BaseImprintEngine):
             profile_summary=profile.get("summary", ""),
             include_profile_in_prompt=include_profile_in_prompt,
         )
-        messages = [
-            {"role": "system", "content": sys_prompt},
-            {"role": "user", "content": u_msg},
-        ]
-        if hasattr(self.tokenizer, "apply_chat_template"):
-            try:
-                prompt_str = self.tokenizer.apply_chat_template(
-                    messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
-                )
-            except TypeError:
-                prompt_str = self.tokenizer.apply_chat_template(
-                    messages, tokenize=False, add_generation_prompt=True
-                )
-        else:
-            prompt_str = f"System: {sys_prompt}\nUser: {u_msg}\nAssistant:"
-
+        prompt_str = format_chat_prompt(self.tokenizer, sys_prompt, u_msg)
         prompt_ids = self.tokenizer.encode(prompt_str)
         sampler = make_sampler(temp=temperature)
 

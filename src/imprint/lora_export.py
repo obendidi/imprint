@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-PROJ_NAMES = ("gate_proj", "up_proj", "down_proj")
+from imprint.config import PROJ_NAMES, SHORT_ALIGN_NAMES
 
 
 @dataclass(frozen=True)
@@ -87,9 +87,11 @@ def materialize_lora_slots(
     z = p["z_user"]
     layer_emb, proj_emb = p["core.layer_emb"], p["core.proj_emb"]
     num_layers, n_proj = layer_emb.shape[0], proj_emb.shape[0]
-    canonical_dim = p["alignment.p_in_gate"].shape[1]
+    p_in_key = next((k for k in p if k.startswith("alignment.p_in_")), None)
+    if p_in_key is None:
+        raise ValueError("Bundle is missing alignment.p_in_* tensors")
+    canonical_dim = p[p_in_key].shape[1]
 
-    short_defaults = {"gate_proj": "gate", "up_proj": "up", "down_proj": "down"}
     raw_slots = meta.get("slots") if isinstance(meta, dict) else None
     raw_proj_names = meta.get("proj_names") if isinstance(meta, dict) else None
     if isinstance(raw_slots, list) and isinstance(raw_proj_names, list):
@@ -100,8 +102,12 @@ def materialize_lora_slots(
         layer_idx = np.array([s[0] for s in slot_entries], dtype=np.int64)
         proj_idx = np.array([proj_to_idx[s[2]] for s in slot_entries], dtype=np.int64)
     else:
+        if n_proj > len(PROJ_NAMES):
+            raise ValueError(
+                f"Bundle has {n_proj} projection types; metadata JSON with 'slots' and 'proj_names' is required"
+            )
         slot_entries = [
-            (rel, "mlp", PROJ_NAMES[pj], short_defaults[PROJ_NAMES[pj]])
+            (rel, "mlp", PROJ_NAMES[pj], SHORT_ALIGN_NAMES[PROJ_NAMES[pj]])
             for rel in range(num_layers)
             for pj in range(n_proj)
         ]
@@ -132,11 +138,13 @@ def export_peft_lora(
     out_dir: Path,
     *,
     model_id: str,
-    alpha: float = 8.0,
+    alpha: float | None = None,
+    allow_drop_router_bias: bool = False,
 ) -> dict[str, object]:
     """Write a PEFT LoRA adapter for the Hugging Face checkpoint behind `model_id`.
 
-    Raises `ValueError` when `model_id` has no known Hugging Face checkpoint.
+    Reads `alpha` from the sibling `.json` metadata when not explicitly passed, and refuses to
+    silently drop non-zero trained `router_bias` unless `allow_drop_router_bias=True`.
     """
     from safetensors.numpy import save_file
 
@@ -149,6 +157,20 @@ def export_peft_lora(
         params = {k: npz[k] for k in npz.files}
     meta_path = bundle_npz.with_suffix(".json")
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else None
+    resolved_alpha = (
+        float(alpha)
+        if alpha is not None
+        else float(meta["alpha"])
+        if isinstance(meta, dict) and "alpha" in meta
+        else 8.0
+    )
+    router_bias = params.get("alignment.router_bias")
+    dropped_router_bias = bool(router_bias is not None and np.any(np.asarray(router_bias) != 0))
+    if dropped_router_bias and not allow_drop_router_bias:
+        raise ValueError(
+            "Bundle contains non-zero alignment.router_bias, which PEFT LoRA cannot represent. "
+            "Pass allow_drop_router_bias=True (or --allow-drop-router-bias) to export the LoRA weights without router bias."
+        )
     slots = materialize_lora_slots(params, meta=meta)
     num_layers = max(s[0] for s in slots) + 1
     first_layer = target.num_hidden_layers - num_layers
@@ -175,7 +197,7 @@ def export_peft_lora(
         "task_type": "CAUSAL_LM",
         "base_model_name_or_path": target.base_model_id,
         "r": rank,
-        "lora_alpha": alpha,
+        "lora_alpha": resolved_alpha,
         "lora_dropout": 0.0,
         "bias": "none",
         "fan_in_fan_out": False,
@@ -191,6 +213,7 @@ def export_peft_lora(
         "layers": [first_layer, target.num_hidden_layers - 1],
         "modules": len(slots),
         "rank": rank,
-        "lora_alpha": alpha,
+        "lora_alpha": resolved_alpha,
+        "dropped_router_bias": dropped_router_bias,
         "params": int(sum(t.size for t in tensors.values())),
     }

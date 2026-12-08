@@ -13,6 +13,24 @@ class TrainingExample:
     style_hint: str = ""
 
 
+def format_chat_prompt(tokenizer: Any, system_prompt: str, user_prompt: str) -> str:
+    """Format a `(system, user)` turn using the tokenizer's chat template (thinking off when supported)."""
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
+    ]
+    if hasattr(tokenizer, "apply_chat_template"):
+        try:
+            return tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
+            )
+        except TypeError:
+            return tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True
+            )
+    return f"System: {system_prompt}\nUser: {user_prompt}\nAssistant: "
+
+
 FOUNDER_VOICE_PROFILE = {
     "display_name": "Founder Executive Voice",
     "summary": (

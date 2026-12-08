@@ -128,3 +128,58 @@ def test_peft_export_with_attention_and_linear_attn_slots(
     lb = tensors["base_model.model.model.layers.3.self_attn.q_proj.lora_B.weight"]
     np.testing.assert_allclose(la.T, np.array(a_mx), rtol=1e-4, atol=1e-6)
     np.testing.assert_allclose(lb.T, np.array(b_mx), rtol=1e-4, atol=1e-6)
+
+
+def test_peft_export_reads_alpha_from_meta_and_guards_router_bias(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mx.random.seed(19)
+    specs = [
+        TargetSpec(0, 3, 0, "q_proj", D, D, module_kind="self_attn"),
+        TargetSpec(1, 3, 0, "v_proj", D, D, module_kind="self_attn"),
+    ]
+    adapter = PorTALAdapter(
+        specs,
+        latent_dim=8,
+        hidden_dim=16,
+        canonical_dim=4,
+        rank=RANK,
+        num_layers=1,
+        num_experts=4,
+        alpha=16.0,
+        use_router_bias=True,
+    )
+    adapter.z_user = mx.random.normal((8,))
+    for key in adapter.alignment.align_shapes:
+        attr = f"p_out_{key}"
+        setattr(adapter.alignment, attr, mx.random.normal(getattr(adapter.alignment, attr).shape) * 0.1)
+    adapter.alignment.router_bias = mx.ones((1, 4)) * 0.25
+    bundle = tmp_path / "rb_bundle"
+    adapter.save_bundle(bundle, model_id="test/rb")
+
+    monkeypatch.setitem(
+        lora_export.HF_TARGETS,
+        "test/rb",
+        HFTarget("org/rb", num_hidden_layers=4, module_template="model.layers.{layer}.mlp.shared_expert.{proj}"),
+    )
+    # Non-zero router bias is refused unless explicitly opted in
+    with pytest.raises(ValueError, match="router_bias"):
+        export_peft_lora(bundle.with_suffix(".npz"), tmp_path / "out_refused", model_id="test/rb")
+
+    # Explicit opt-in exports with alpha read from bundle meta (16.0, not default 8.0) and without p_in_gate
+    summary = export_peft_lora(
+        bundle.with_suffix(".npz"),
+        tmp_path / "out_ok",
+        model_id="test/rb",
+        allow_drop_router_bias=True,
+    )
+    assert summary["lora_alpha"] == 16.0
+    assert summary["dropped_router_bias"] is True
+    config = json.loads((tmp_path / "out_ok" / "adapter_config.json").read_text())
+    assert config["lora_alpha"] == 16.0
+
+    # Calling materialize_lora without metadata JSON on a >3-proj bundle raises ValueError (not IndexError)
+    with np.load(bundle.with_suffix(".npz")) as npz:
+        raw_params = {k: npz[k] for k in npz.files}
+    with pytest.raises(ValueError, match="metadata JSON"):
+        materialize_lora(raw_params)

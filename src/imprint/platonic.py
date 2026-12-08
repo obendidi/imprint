@@ -21,6 +21,7 @@ import mlx.core as mx
 import mlx.nn as nn
 import numpy as np
 
+from imprint.corpus import format_chat_prompt
 from imprint.platonic_paths import (
     find_first_file,
     resolve_platonic_dir,
@@ -45,23 +46,6 @@ MODEL_REGISTRY: dict[str, dict[str, Any]] = {
         "hidden_size": 3072,
     },
 }
-
-
-def format_chat_prompt(tokenizer: Any, system_prompt: str, user_prompt: str) -> str:
-    messages = [
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": user_prompt},
-    ]
-    if hasattr(tokenizer, "apply_chat_template"):
-        try:
-            return tokenizer.apply_chat_template(
-                messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
-            )
-        except TypeError:
-            return tokenizer.apply_chat_template(
-                messages, tokenize=False, add_generation_prompt=True
-            )
-    return f"System: {system_prompt}\nUser: {user_prompt}\nAssistant: "
 
 
 def encode_prompt_and_reply(

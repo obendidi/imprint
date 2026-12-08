@@ -29,6 +29,7 @@ from imprint.corpus import (
     FOUNDER_VOICE_TRAIN,
     FULL_MD_PROFILE_PROMPT,
     GENERIC_QA,
+    format_chat_prompt,
 )
 from imprint.judge import loop_check
 from imprint.portal_mlx import attach_portal_to_mlx_model
@@ -44,18 +45,7 @@ MINIMAL_SYS = "You are a personal assistant."
 def gen_once(
     model: Any, tokenizer: Any, sys_prompt: str, user_prompt: str, max_tokens: int = 140
 ) -> tuple[str, int, int, float]:
-    messages = [
-        {"role": "system", "content": sys_prompt},
-        {"role": "user", "content": user_prompt},
-    ]
-    try:
-        prompt_str = tokenizer.apply_chat_template(
-            messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
-        )
-    except TypeError:
-        prompt_str = tokenizer.apply_chat_template(
-            messages, tokenize=False, add_generation_prompt=True
-        )
+    prompt_str = format_chat_prompt(tokenizer, sys_prompt, user_prompt)
     p_toks = len(tokenizer.encode(prompt_str))
     sampler = make_sampler(temp=0.0)
     t0 = time.perf_counter()
