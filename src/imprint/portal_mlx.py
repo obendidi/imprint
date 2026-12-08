@@ -135,6 +135,17 @@ def _resolve_shared_mlp_and_router(layer: Any) -> tuple[Any, tuple[Any, str] | N
     raise ValueError(f"Unsupported decoder layer layout: {type(layer).__name__}")
 
 
+def _detach_tree(obj: Any) -> Any:
+    """Recursively detach `mx.array` leaves (handles tensor and Gemma-4 tuple outputs)."""
+    if isinstance(obj, mx.array):
+        return mx.stop_gradient(obj)
+    if isinstance(obj, tuple):
+        return tuple(_detach_tree(x) for x in obj)
+    if isinstance(obj, list):
+        return [_detach_tree(x) for x in obj]
+    return obj
+
+
 class StopGradLayerWrapper(nn.Module):
     """Detaches autograd before the first adapted layer so frozen prefix layers keep zero activations."""
 
@@ -143,10 +154,7 @@ class StopGradLayerWrapper(nn.Module):
         self.base = base
 
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
-        out = self.base(*args, **kwargs)
-        if isinstance(out, mx.array):
-            return mx.stop_gradient(out)
-        return out
+        return _detach_tree(self.base(*args, **kwargs))
 
     def __getattr__(self, name: str) -> Any:
         if name == "base":
@@ -429,12 +437,32 @@ class PorTALAdapter(nn.Module):
 
     def load_bundle(self, path: Path, *, load_alignment: bool = True) -> dict[str, Any]:
         path = Path(path)
-        npz = np.load(path.with_suffix(".npz"))
+        expected = dict(nn.utils.tree_flatten(self.parameters()))
+        expected_subset = {
+            k: v for k, v in expected.items() if load_alignment or not k.startswith("alignment.")
+        }
         updates: list[tuple[str, mx.array]] = []
-        for k in npz.files:
-            if not load_alignment and k.startswith("alignment."):
-                continue
-            updates.append((k, mx.array(npz[k])))
+        loaded_keys: set[str] = set()
+        with np.load(path.with_suffix(".npz")) as npz:
+            for k in npz.files:
+                if not load_alignment and k.startswith("alignment."):
+                    continue
+                if k not in expected_subset:
+                    raise ValueError(f"Unexpected bundle tensor {k!r} in {path.with_suffix('.npz')}")
+                arr = npz[k]
+                exp_shape = tuple(expected_subset[k].shape)
+                if tuple(arr.shape) != exp_shape:
+                    raise ValueError(
+                        f"Bundle tensor {k!r} shape {tuple(arr.shape)} does not match "
+                        f"adapter shape {exp_shape}"
+                    )
+                updates.append((k, mx.array(arr)))
+                loaded_keys.add(k)
+        missing = sorted(set(expected_subset) - loaded_keys)
+        if missing:
+            raise ValueError(
+                f"Bundle {path.with_suffix('.npz')} is missing adapter tensors: {missing}"
+            )
         self.load_weights(updates, strict=False)
         meta_path = path.with_suffix(".json")
         return json.loads(meta_path.read_text()) if meta_path.exists() else {}

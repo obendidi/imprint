@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 import threading
 import time
 from collections.abc import Iterator
@@ -20,6 +21,10 @@ from imprint.config import MODEL_PRESETS, Settings
 from imprint.platonic import MODEL_REGISTRY, TargetSoulHandle
 from imprint.soul_hub import HubRuntime, HubUnavailable, Soul, hub_family, load_soul, save_soul
 from imprint.storage import ConsolidationRun, FactItem, ImprintStore
+
+
+def _finite_round(val: float, digits: int = 4) -> float:
+    return round(val, digits) if math.isfinite(val) else -1.0
 
 
 @dataclass
@@ -110,7 +115,12 @@ class MLXImprintEngine(BaseImprintEngine):
         self.settings = settings
         self.store = store
         self._lock = threading.Lock()
-        self.model_id = settings.model_id
+        saved_model = store.get_profile().get("active_model_id", "")
+        self.model_id = (
+            settings.model_id
+            if (settings.model_id_explicit or not saved_model)
+            else saved_model
+        )
         self.model: Any = None
         self.tokenizer: Any = None
         self.handle: Any = None
@@ -141,6 +151,8 @@ class MLXImprintEngine(BaseImprintEngine):
         )
         self.hub_handle = None
         self.model_id = model_id
+        self.loaded = True
+        self.load_error = None
 
     def _unload_model(self) -> None:
         import gc
@@ -151,8 +163,31 @@ class MLXImprintEngine(BaseImprintEngine):
         self.tokenizer = None
         self.handle = None
         self.hub_handle = None
+        self.loaded = False
         gc.collect()
         mx.clear_cache()
+
+    def _load_active_bundle(self) -> None:
+        if not self.active_bundle_path.with_suffix(".npz").exists():
+            return
+        meta_path = self.active_bundle_path.with_suffix(".json")
+        meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+        same_model = meta.get("model_id") == self.model_id
+        self.handle.adapter.load_bundle(self.active_bundle_path, load_alignment=same_model)
+        self.handle.refresh_cache()
+
+    def _restore_source_model(self, source_model_id: str) -> None:
+        self._unload_model()
+        self.model_id = source_model_id
+        try:
+            self._load_model(source_model_id)
+            self._load_active_bundle()
+            if self.store.get_profile()["imprint_kind"] == "hub":
+                self._reattach_hub_soul()
+        except Exception as exc:
+            self._unload_model()
+            self.model_id = source_model_id
+            self.load_error = str(exc)
 
     def ensure_loaded(self) -> None:
         if self.loaded:
@@ -160,16 +195,13 @@ class MLXImprintEngine(BaseImprintEngine):
         with self._lock:
             if self.loaded:
                 return
-            self._load_model(self.model_id)
-            if self.active_bundle_path.with_suffix(".npz").exists():
-                meta = self.handle.adapter.load_bundle(
-                    self.active_bundle_path, load_alignment=True
-                )
-                if meta.get("model_id") != self.model_id:
-                    # Different base model: keep frozen soul/core, reset alignment to zero-init
-                    self.handle.adapter.load_bundle(self.active_bundle_path, load_alignment=False)
-                self.handle.refresh_cache()
-            self.loaded = True
+            try:
+                self._load_model(self.model_id)
+                self._load_active_bundle()
+            except Exception as exc:
+                self._unload_model()
+                self.load_error = str(exc)
+                raise
             self.store.update_profile(active_model_id=self.model_id)
             if self.store.get_profile()["imprint_kind"] == "hub":
                 self._reattach_hub_soul()
@@ -353,7 +385,9 @@ class MLXImprintEngine(BaseImprintEngine):
         self.ensure_loaded()
         from imprint.sdft import TrainingExample, run_sdft_consolidation
 
-        corrections = self.store.list_corrections()
+        corrections = sorted(
+            self.store.list_corrections(), key=lambda c: (c.consumed, c.id)
+        )
         profile = self.store.get_profile()
         style_hint = profile.get("summary", "")
         examples = [
@@ -401,9 +435,9 @@ class MLXImprintEngine(BaseImprintEngine):
                 id=0,
                 model_id=self.model_id,
                 steps=metrics.steps,
-                nll_before=round(metrics.nll_before, 4),
-                nll_after=round(metrics.nll_after, 4),
-                kl_drift=round(metrics.kl_drift, 4),
+                nll_before=_finite_round(metrics.nll_before),
+                nll_after=_finite_round(metrics.nll_after),
+                kl_drift=_finite_round(metrics.kl_drift),
                 eval_gate_passed=metrics.eval_gate_passed,
                 promoted=metrics.promoted,
                 num_examples=len(examples),
@@ -413,7 +447,14 @@ class MLXImprintEngine(BaseImprintEngine):
             )
         )
         if metrics.promoted:
-            self.store.mark_corrections_consumed([c.id for c in corrections if not c.consumed])
+            visited = (
+                set(metrics.visited_indices)
+                if metrics.visited_indices
+                else set(range(len(corrections)))
+            )
+            self.store.mark_corrections_consumed(
+                [corrections[i].id for i in visited if not corrections[i].consumed]
+            )
             self.store.update_profile(
                 active_imprint_version=profile["active_imprint_version"] + 1,
                 active_model_id=self.model_id,
@@ -421,7 +462,7 @@ class MLXImprintEngine(BaseImprintEngine):
             )
         return {
             "run": asdict(run),
-            "loss_curve": [round(x, 4) for x in metrics.loss_curve],
+            "loss_curve": [_finite_round(x) for x in metrics.loss_curve],
             "soul_bytes": self.handle.adapter.soul_bytes(),
             "soul": soul.summary() if soul is not None else None,
             "soul_error": soul_error,
@@ -437,48 +478,67 @@ class MLXImprintEngine(BaseImprintEngine):
         from imprint.sdft import TrainingExample, run_sdft_consolidation
 
         source_model_id = self.model_id
+        profile = self.store.get_profile()
+        style_hint = profile.get("summary", "")
+        corrections = sorted(
+            self.store.list_corrections(), key=lambda c: (c.consumed, c.id)
+        )
         examples = [
-            TrainingExample(prompt=c.prompt, preferred_response=c.preferred_response)
-            for c in self.store.list_corrections()
+            TrainingExample(
+                prompt=c.prompt,
+                preferred_response=c.preferred_response,
+                style_hint=c.note or style_hint,
+            )
+            for c in corrections
         ]
+        if not examples:
+            raise ValueError(
+                "Add at least one preferred reply or correction before switching models with alignment steps."
+            )
 
         with self._lock:
             self.handle.adapter.export_soul_only(self.transfer_path, source_model_id=source_model_id)
-            self._unload_model()
-            self._load_model(target_model_id)
-            # Load ONLY frozen z_user + PorTALCore (alignment stays exact zero-init)
-            self.handle.adapter.load_bundle(self.transfer_path, load_alignment=False)
-            self.handle.refresh_cache()
-            metrics = run_sdft_consolidation(
-                self.handle,
-                self.tokenizer,
-                examples,
-                minimal_system_prompt=self.store.get_profile()["system_prompt"],
-                mode="port",
-                steps=steps,
-                lr=1.5e-3,
-                kl_weight=0.05,
-            )
+            try:
+                self._unload_model()
+                self._load_model(target_model_id)
+                # Load ONLY frozen z_user + PorTALCore (alignment stays exact zero-init)
+                self.handle.adapter.load_bundle(self.transfer_path, load_alignment=False)
+                self.handle.refresh_cache()
+                metrics = run_sdft_consolidation(
+                    self.handle,
+                    self.tokenizer,
+                    examples,
+                    minimal_system_prompt=profile["system_prompt"],
+                    mode="port",
+                    steps=steps,
+                    lr=1.5e-3,
+                    kl_weight=0.3,
+                )
+            except Exception as exc:
+                self.load_error = str(exc)
+                self._restore_source_model(source_model_id)
+                raise
             if metrics.promoted:
                 self.handle.adapter.save_bundle(
                     self.active_bundle_path,
                     model_id=target_model_id,
                     metadata={"ported_from": source_model_id},
                 )
-                self.store.update_profile(imprint_kind="trained")
-            elif self.store.get_profile()["imprint_kind"] == "hub":
-                self._reattach_hub_soul()
+                soul_bytes = self.handle.adapter.soul_bytes()
+                self.store.update_profile(active_model_id=target_model_id, imprint_kind="trained")
+            else:
+                soul_bytes = self.handle.adapter.soul_bytes()
+                self._restore_source_model(source_model_id)
 
-        self.store.update_profile(active_model_id=target_model_id)
         return {
             "source_model_id": source_model_id,
             "target_model_id": target_model_id,
             "method": "alignment",
             "steps": steps,
-            "z_user_frozen_bytes": self.handle.adapter.soul_bytes(),
-            "nll_before": round(metrics.nll_before, 4),
-            "nll_after": round(metrics.nll_after, 4),
-            "kl_drift": round(metrics.kl_drift, 4),
+            "z_user_frozen_bytes": soul_bytes,
+            "nll_before": _finite_round(metrics.nll_before),
+            "nll_after": _finite_round(metrics.nll_after),
+            "kl_drift": _finite_round(metrics.kl_drift),
             "promoted": metrics.promoted,
             "wall_seconds": round(metrics.wall_seconds, 2),
         }
@@ -498,11 +558,16 @@ class MLXImprintEngine(BaseImprintEngine):
             if soul is None:
                 soul = self._extract_soul()
             self.handle.adapter.export_soul_only(self.transfer_path, source_model_id=source_model_id)
-            self._unload_model()
-            self._load_model(target_model_id)
-            self.handle.adapter.load_bundle(self.transfer_path, load_alignment=False)
-            self.handle.refresh_cache()
-            info = self._attach_hub_soul(soul)
+            try:
+                self._unload_model()
+                self._load_model(target_model_id)
+                self.handle.adapter.load_bundle(self.transfer_path, load_alignment=False)
+                self.handle.refresh_cache()
+                info = self._attach_hub_soul(soul)
+            except Exception as exc:
+                self.load_error = str(exc)
+                self._restore_source_model(source_model_id)
+                raise
         self.store.update_profile(active_model_id=target_model_id, imprint_kind="hub")
         return {
             "source_model_id": source_model_id,
@@ -563,7 +628,7 @@ class MockImprintEngine(BaseImprintEngine):
         self.store = store
         self.model_id = settings.model_id
         self.router_bias_enabled = settings.enable_router_bias
-        self.soul_file = settings.data_dir / "imprints" / "soul.json"
+        self.soul_file = settings.data_dir / "imprints" / "soul_preview.json"
 
     def soul_json(self) -> dict[str, Any] | None:
         soul = load_soul(self.soul_file)
@@ -759,6 +824,20 @@ class MockImprintEngine(BaseImprintEngine):
     def set_router_bias(self, enabled: bool) -> dict[str, Any]:
         self.router_bias_enabled = enabled
         return {"router_bias_enabled": enabled}
+
+
+def has_real_imprint_data(data_dir: Path) -> bool:
+    """True when `data_dir` holds real MLX imprint artifacts that preview mode must not mutate."""
+    imprints = data_dir / "imprints"
+    if (imprints / "active_imprint.npz").is_file() or (imprints / "soul.json").is_file():
+        return True
+    db_path = data_dir / "imprint.db"
+    if db_path.is_file():
+        store = ImprintStore(db_path)
+        for run in store.list_consolidations(limit=50):
+            if not str(run.get("artifact_path", "")).startswith("preview://"):
+                return True
+    return False
 
 
 def load_benchmark_report(repo_root: Path) -> dict[str, Any]:

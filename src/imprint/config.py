@@ -75,6 +75,7 @@ class Settings:
     lora_rank: int = 8
     latent_dim: int = 256
     enable_router_bias: bool = False
+    model_id_explicit: bool = False
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -93,4 +94,5 @@ class Settings:
             lora_rank=int(os.environ.get("IMPRINT_LORA_RANK", "8")),
             latent_dim=int(os.environ.get("IMPRINT_LATENT_DIM", "256")),
             enable_router_bias=os.environ.get("IMPRINT_ROUTER_BIAS", "0") in {"1", "true", "yes"},
+            model_id_explicit="IMPRINT_MODEL" in os.environ,
         )

@@ -6,7 +6,8 @@ Grounded in:
 - RL's Razor (arXiv:2509.04259): catastrophic forgetting scales with KL drift from the base model,
   so we add an explicit KL penalty against the base (adapter-off) logits on every step.
 - Eval Gate: every consolidation run snapshots `adapter` parameters before updating, evaluates
-  held-out NLL and KL drift after training, and rolls back automatically on regression.
+  NLL and KL drift on the consolidation examples after training, and rolls back automatically on
+  regression or error.
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ class ConsolidationMetrics:
     promoted: bool
     wall_seconds: float
     loss_curve: list[float]
+    visited_indices: tuple[int, ...] = ()
 
 
 def _encode_pair(
@@ -245,30 +247,38 @@ def run_sdft_consolidation(
 
     layers = get_model_layers(handle.model)
     adapted_layer_idxs = {sp.layer_idx for sp in handle.specs}
+    visited: set[int] = set()
     try:
-        for idx in adapted_layer_idxs:
-            layers[idx].train()
+        try:
+            for idx in adapted_layer_idxs:
+                layers[idx].train()
 
-        for step in range(steps):
-            ids, resp_start, base_logits, teacher_logits = encoded[step % len(encoded)]
-            loss, grads = loss_and_grad(
-                handle.adapter, ids, resp_start, base_logits, teacher_logits
-            )
-            grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
-            optimizer.update(handle.adapter, grads)
-            mx.eval(handle.adapter.parameters(), optimizer.state, loss)
-            loss_curve.append(float(loss.item()))
-    finally:
-        handle.model.eval()
+            for step in range(steps):
+                ex_idx = step % len(encoded)
+                visited.add(ex_idx)
+                ids, resp_start, base_logits, teacher_logits = encoded[ex_idx]
+                loss, grads = loss_and_grad(
+                    handle.adapter, ids, resp_start, base_logits, teacher_logits
+                )
+                grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
+                optimizer.update(handle.adapter, grads)
+                mx.eval(handle.adapter.parameters(), optimizer.state, loss)
+                loss_curve.append(float(loss.item()))
+        finally:
+            handle.model.eval()
 
-    handle.refresh_cache()
-    nll_after, kl_drift = evaluate_examples_nll_and_kl(
-        handle,
-        tokenizer,
-        examples,
-        minimal_system_prompt=minimal_system_prompt,
-        max_seq_len=max_seq_len,
-    )
+        handle.refresh_cache()
+        nll_after, kl_drift = evaluate_examples_nll_and_kl(
+            handle,
+            tokenizer,
+            examples,
+            minimal_system_prompt=minimal_system_prompt,
+            max_seq_len=max_seq_len,
+        )
+    except BaseException:
+        handle.adapter.load_weights(backup, strict=False)
+        handle.refresh_cache()
+        raise
 
     # Eval gate: NLL must improve (or stay equal) without exceeding the KL drift ceiling or NaN
     eval_gate_passed = (
@@ -292,6 +302,7 @@ def run_sdft_consolidation(
         promoted=promoted,
         wall_seconds=wall,
         loss_curve=loss_curve,
+        visited_indices=tuple(sorted(visited)),
     )
 
 
@@ -306,13 +317,21 @@ class DistillationMetrics:
 
 
 def _chat_prefix_ids(tokenizer: Any, system_prompt: str, user_prompt: str) -> list[int]:
-    text = tokenizer.apply_chat_template(
-        [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
-        tokenize=False,
-        add_generation_prompt=True,
-        enable_thinking=False,
-    )
-    return tokenizer.encode(text, add_special_tokens=False)
+    if hasattr(tokenizer, "apply_chat_template"):
+        msgs = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+        try:
+            text = tokenizer.apply_chat_template(
+                msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False
+            )
+        except TypeError:
+            text = tokenizer.apply_chat_template(
+                msgs, tokenize=False, add_generation_prompt=True
+            )
+        return tokenizer.encode(text, add_special_tokens=False)
+    return tokenizer.encode(f"System: {system_prompt}\nUser: {user_prompt}\nAssistant: ")
 
 
 def _greedy_reply_ids(model: Any, tokenizer: Any, prefix: list[int], max_tokens: int) -> list[int]:
@@ -341,31 +360,34 @@ def _generate_teacher_replies(
     if batch_size <= 1 or len(prefixes) <= 1:
         return [_greedy_reply_ids(model, tokenizer, p, max_tokens) for p in prefixes]
 
-    from mlx_lm.generate import batch_generate
+    from mlx_lm.generate import BatchGenerator
     from mlx_lm.sample_utils import make_sampler
 
-    eos = set(tokenizer.eos_token_ids)
+    eos = sorted(tokenizer.eos_token_ids)
     sampler = make_sampler(temp=0.0)
     replies: list[list[int]] = []
     for start in range(0, len(prefixes), batch_size):
         chunk = prefixes[start : start + batch_size]
-        res = batch_generate(
+        gen = BatchGenerator(
             model,
-            tokenizer,
-            chunk,
             max_tokens=max_tokens,
+            stop_tokens=[[t] for t in eos] if eos else None,
             sampler=sampler,
-            return_token_ids=True,
-            verbose=False,
+            prefill_batch_size=len(chunk),
+            completion_batch_size=len(chunk),
         )
-        for tids in res.token_ids:
-            seq = [int(x) for x in tids]
-            for j, tok_id in enumerate(seq):
-                if tok_id in eos:
-                    seq = seq[: j + 1]
-                    break
-            if not seq:
-                seq = [next(iter(eos))]
+        try:
+            uids = gen.insert(chunk, [max_tokens] * len(chunk))
+            results: dict[int, list[int]] = {uid: [] for uid in uids}
+            while responses := gen.next_generated():
+                for r in responses:
+                    results[r.uid].append(int(r.token))
+        finally:
+            gen.close()
+        for uid in uids:
+            seq = results[uid]
+            if not seq and eos:
+                seq = [eos[0]]
             replies.append(seq)
     return replies
 

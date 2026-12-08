@@ -150,3 +150,39 @@ def test_profile_system_prompt_and_imprint_kind_migrate_onto_old_database(tmp_pa
     assert store.update_profile(imprint_kind="hub")["imprint_kind"] == "hub"
     with pytest.raises(sqlite3.IntegrityError):
         store.update_profile(imprint_kind="other")
+
+
+def test_store_closes_every_sqlite_connection(tmp_path: Path, monkeypatch: object) -> None:
+    import sqlite3
+
+    store = ImprintStore(tmp_path / "imprint.db")
+    opened: list[sqlite3.Connection] = []
+    real_connect = store._connect
+
+    def _tracking_connect() -> sqlite3.Connection:
+        conn = real_connect()
+        opened.append(conn)
+        return conn
+
+    monkeypatch.setattr(store, "_connect", _tracking_connect)  # type: ignore[attr-defined]
+    store.get_profile()
+    store.update_profile(display_name="Atomic")
+    f = store.add_fact(category="project", title="T", content="C")
+    store.list_facts()
+    store.add_message(role="user", content="hi")
+    store.list_messages()
+    store.clear_messages()
+    c = store.add_correction(prompt="p", base_response="b", preferred_response="pref")
+    store.list_corrections()
+    store.mark_corrections_consumed([c.id])
+    store.delete_correction(c.id)
+    store.list_consolidations()
+    store.delete_fact(f.id)
+
+    assert len(opened) >= 12
+    for conn in opened:
+        try:
+            conn.execute("SELECT 1")
+            raise AssertionError("SQLite connection was leaked open")
+        except sqlite3.ProgrammingError as exc:
+            assert "closed database" in str(exc)

@@ -29,9 +29,7 @@ import mlx.nn as nn
 import mlx.optimizers as optim
 import mlx_lm
 import numpy as np
-from mlx_lm.generate import batch_generate
 from mlx_lm.models.base import create_attention_mask, create_ssm_mask
-from mlx_lm.sample_utils import make_sampler
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -68,7 +66,7 @@ from imprint.portal_mlx import (  # noqa: E402
 from imprint.sdft import (  # noqa: E402
     TrainingExample,
     _chat_prefix_ids,
-    _greedy_reply_ids,
+    _generate_teacher_replies,
     _topk_kl_divergence,
     evaluate_examples_nll_and_kl,
 )
@@ -284,33 +282,9 @@ def _generate_replies(
     batch_size: int,
     max_tokens: int = MAX_TOKENS,
 ) -> list[list[int]]:
-    eos = set(tokenizer.eos_token_ids)
-    if batch_size <= 1:
-        return [_greedy_reply_ids(model, tokenizer, tp, max_tokens) for tp in t_prefixes]
-    replies: list[list[int]] = []
-    sampler = make_sampler(temp=0.0)
-    for start in range(0, len(t_prefixes), batch_size):
-        chunk = t_prefixes[start : start + batch_size]
-        res = batch_generate(
-            model,
-            tokenizer,
-            chunk,
-            max_tokens=max_tokens,
-            sampler=sampler,
-            return_token_ids=True,
-            verbose=False,
-        )
-        for tids in res.token_ids:
-            seq = [int(x) for x in tids]
-            # Keep through first EOS token if present
-            for j, tok_id in enumerate(seq):
-                if tok_id in eos:
-                    seq = seq[: j + 1]
-                    break
-            if not seq:
-                seq = [next(iter(eos))]
-            replies.append(seq)
-    return replies
+    return _generate_teacher_replies(
+        model, tokenizer, t_prefixes, max_tokens=max_tokens, batch_size=batch_size
+    )
 
 
 def load_or_build_teacher_cache(
