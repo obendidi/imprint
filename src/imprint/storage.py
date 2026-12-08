@@ -189,9 +189,8 @@ class ImprintStore:
                 )
 
     # --- Profile ---
-    def get_profile(self) -> dict[str, Any]:
-        with self._connect() as conn:
-            row = conn.execute("SELECT * FROM profile WHERE id = 1").fetchone()
+    @staticmethod
+    def _row_to_profile(row: sqlite3.Row) -> dict[str, Any]:
         return {
             "display_name": row["display_name"],
             "summary": row["summary"],
@@ -202,6 +201,11 @@ class ImprintStore:
             "system_prompt": row["system_prompt"],
             "imprint_kind": row["imprint_kind"],
         }
+
+    def get_profile(self) -> dict[str, Any]:
+        with self._session() as conn:
+            row = conn.execute("SELECT * FROM profile WHERE id = 1").fetchone()
+        return self._row_to_profile(row)
 
     def update_profile(
         self,
@@ -214,9 +218,10 @@ class ImprintStore:
         system_prompt: str | None = None,
         imprint_kind: str | None = None,
     ) -> dict[str, Any]:
-        current = self.get_profile()
         now = time.time()
-        with self._connect() as conn:
+        with self._session() as conn:
+            row = conn.execute("SELECT * FROM profile WHERE id = 1").fetchone()
+            current = self._row_to_profile(row)
             conn.execute(
                 """
                 UPDATE profile
@@ -246,11 +251,12 @@ class ImprintStore:
                     imprint_kind if imprint_kind is not None else current["imprint_kind"],
                 ),
             )
-        return self.get_profile()
+            updated = conn.execute("SELECT * FROM profile WHERE id = 1").fetchone()
+        return self._row_to_profile(updated)
 
     # --- Fact Ledger ---
     def list_facts(self) -> list[FactItem]:
-        with self._connect() as conn:
+        with self._session() as conn:
             rows = conn.execute("SELECT * FROM facts ORDER BY updated_at DESC, id DESC").fetchall()
         return [FactItem(**dict(r)) for r in rows]
 
@@ -365,7 +371,7 @@ class ImprintStore:
         metrics: dict[str, Any] | None = None,
     ) -> int:
         now = time.time()
-        with self._connect() as conn:
+        with self._session() as conn:
             cur = conn.execute(
                 """
                 INSERT INTO messages
@@ -385,7 +391,7 @@ class ImprintStore:
             return int(cur.lastrowid)
 
     def list_messages(self, limit: int = 50) -> list[dict[str, Any]]:
-        with self._connect() as conn:
+        with self._session() as conn:
             rows = conn.execute(
                 "SELECT * FROM messages ORDER BY id DESC LIMIT ?", (limit,)
             ).fetchall()
@@ -406,7 +412,7 @@ class ImprintStore:
         return out
 
     def clear_messages(self) -> None:
-        with self._connect() as conn:
+        with self._session() as conn:
             conn.execute("DELETE FROM messages")
 
     # --- Corrections (SDFT training queue) ---
@@ -419,7 +425,7 @@ class ImprintStore:
         note: str = "",
     ) -> CorrectionItem:
         now = time.time()
-        with self._connect() as conn:
+        with self._session() as conn:
             cur = conn.execute(
                 """
                 INSERT INTO corrections (prompt, base_response, preferred_response, note, consumed, created_at)
@@ -443,7 +449,7 @@ class ImprintStore:
         if only_pending:
             sql += " WHERE consumed = 0"
         sql += " ORDER BY id DESC"
-        with self._connect() as conn:
+        with self._session() as conn:
             rows = conn.execute(sql).fetchall()
         return [
             CorrectionItem(
@@ -459,7 +465,7 @@ class ImprintStore:
         ]
 
     def delete_correction(self, correction_id: int) -> bool:
-        with self._connect() as conn:
+        with self._session() as conn:
             cur = conn.execute("DELETE FROM corrections WHERE id = ?", (correction_id,))
         return cur.rowcount > 0
 
@@ -467,12 +473,12 @@ class ImprintStore:
         if not ids:
             return
         placeholders = ",".join("?" for _ in ids)
-        with self._connect() as conn:
+        with self._session() as conn:
             conn.execute(f"UPDATE corrections SET consumed = 1 WHERE id IN ({placeholders})", ids)
 
     # --- Consolidation Runs ---
     def record_consolidation(self, run: ConsolidationRun) -> ConsolidationRun:
-        with self._connect() as conn:
+        with self._session() as conn:
             cur = conn.execute(
                 """
                 INSERT INTO consolidations
@@ -498,7 +504,7 @@ class ImprintStore:
         return run
 
     def list_consolidations(self, limit: int = 20) -> list[dict[str, Any]]:
-        with self._connect() as conn:
+        with self._session() as conn:
             rows = conn.execute(
                 "SELECT * FROM consolidations ORDER BY id DESC LIMIT ?", (limit,)
             ).fetchall()

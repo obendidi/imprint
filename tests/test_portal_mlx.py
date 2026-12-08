@@ -384,3 +384,135 @@ def test_portal_include_attn_hybrid_zero_init_and_training(tmp_path: Path) -> No
     handle.adapter.save_bundle(bundle, model_id="tiny/hybrid")
     meta = json.loads(bundle.with_suffix(".json").read_text())
     assert len(meta["slots"]) == len(handle.specs)
+
+
+def test_stop_grad_layer_wrapper_detaches_gemma_tuple_outputs() -> None:
+    from imprint.portal_mlx import StopGradLayerWrapper
+
+    class _TupleLayer(nn.Module):
+        def __init__(self, d: int) -> None:
+            super().__init__()
+            self.proj = nn.Linear(d, d, bias=False)
+
+        def __call__(self, x: mx.array) -> tuple[mx.array, tuple[mx.array, mx.array], int]:
+            h = self.proj(x)
+            return h, (h * 0.5, h * 0.25), 5
+
+    upstream = nn.Linear(8, 8, bias=False)
+    wrapped = StopGradLayerWrapper(_TupleLayer(8))
+    x = mx.ones((1, 3, 8))
+
+    def loss_fn(mod: nn.Module) -> mx.array:
+        h, (k, v), offset = wrapped(mod(x))
+        assert offset == 5
+        return mx.sum(h) + mx.sum(k) + mx.sum(v)
+
+    _, grads = nn.value_and_grad(upstream, loss_fn)(upstream)
+    mx.eval(grads)
+    assert float(mx.max(mx.abs(grads["weight"])).item()) == 0.0
+
+
+def test_load_bundle_rejects_mismatched_shapes_and_missing_keys(tmp_path: Path) -> None:
+    import pytest
+
+    mx.random.seed(0)
+    src = _TinyMoELM(vocab=64, d=32, inter=16, num_layers=4, num_experts=8, gemma_style=False)
+    src_h = attach_portal_to_mlx_model(
+        src, last_n_layers=2, rank=4, latent_dim=32, hidden_dim=32, canonical_dim=16
+    )
+    bundle = tmp_path / "qwen_bundle"
+    src_h.adapter.save_bundle(bundle, model_id="tiny/qwen")
+
+    tgt = _TinyMoELM(vocab=64, d=48, inter=24, num_layers=3, num_experts=6, gemma_style=True)
+    tgt_h = attach_portal_to_mlx_model(
+        tgt, last_n_layers=2, rank=4, latent_dim=32, hidden_dim=32, canonical_dim=16
+    )
+    with pytest.raises(ValueError, match="does not match adapter shape"):
+        tgt_h.adapter.load_bundle(bundle, load_alignment=True)
+
+    # Missing core weights also raise loudly
+    bad_bundle = tmp_path / "incomplete"
+    np.savez(bad_bundle.with_suffix(".npz"), z_user=np.zeros((32,), dtype=np.float32))
+    with pytest.raises(ValueError, match="missing adapter tensors"):
+        tgt_h.adapter.load_bundle(bad_bundle, load_alignment=False)
+
+
+def test_sdft_rolls_back_weights_on_exception(monkeypatch: object) -> None:
+    import pytest
+
+    mx.random.seed(0)
+    model = _TinyMoELM(vocab=64, d=32, inter=16, num_layers=4, num_experts=8)
+    handle = attach_portal_to_mlx_model(
+        model, last_n_layers=2, rank=4, latent_dim=32, hidden_dim=32, canonical_dim=16
+    )
+    z_before = np.array(handle.adapter.z_user, copy=True)
+    p_out_before = np.array(handle.adapter.alignment.p_out_gate, copy=True)
+
+    import imprint.sdft as sdft_mod
+
+    calls = {"n": 0}
+    real_eval = sdft_mod.evaluate_examples_nll_and_kl
+
+    def _boom(*args: object, **kwargs: object) -> tuple[float, float]:
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise RuntimeError("post-eval failure")
+        return real_eval(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(sdft_mod, "evaluate_examples_nll_and_kl", _boom)  # type: ignore[attr-defined]
+    examples = [TrainingExample(prompt="ship now", preferred_response="ship today next step verify")]
+    with pytest.raises(RuntimeError, match="post-eval failure"):
+        run_sdft_consolidation(handle, _WordTokenizer(), examples, steps=4, lr=5e-3)
+
+    np.testing.assert_array_equal(z_before, np.array(handle.adapter.z_user))
+    np.testing.assert_array_equal(p_out_before, np.array(handle.adapter.alignment.p_out_gate))
+
+
+def test_batched_teacher_replies_preserve_eos_and_match_sequential() -> None:
+    from imprint.sdft import _generate_teacher_replies
+
+    class _ScriptedStopLM(nn.Module):
+        """Deterministic LM emitting token `prev + 1` until EOS (63), with immediate EOS when prev == 62."""
+
+        def __init__(self, vocab: int = 64) -> None:
+            super().__init__()
+            self.layers = [nn.Linear(1, 1, bias=False)]
+            self.vocab = vocab
+
+        def __call__(self, ids: mx.array, cache: object | None = None) -> mx.array:
+            if cache:
+                b, t = ids.shape
+                zeros = mx.zeros((b, 1, t, 1), dtype=mx.float32)
+                cache[0].update_and_fetch(zeros, zeros)  # type: ignore[index]
+            # ids: [B, T] -> emit next_tok = min(ids + 1, 63)
+            next_tok = mx.minimum(ids + 1, 63)
+            logits = mx.full((*ids.shape, self.vocab), -10.0, dtype=mx.float32)
+            # Place +10.0 at next_tok using eye lookup
+            return logits + 20.0 * mx.eye(self.vocab, dtype=mx.float32)[next_tok]
+
+    tok = _ChatWordTokenizer()
+    model = _ScriptedStopLM()
+    # Prompt 1 ends at 60 -> emits [61, 62, 63]; Prompt 2 ends at 62 -> immediate EOS [63]
+    prefixes = [[10, 60], [10, 62]]
+    seq_replies = _generate_teacher_replies(model, tok, prefixes, max_tokens=8, batch_size=1)
+    batched_replies = _generate_teacher_replies(model, tok, prefixes, max_tokens=8, batch_size=2)
+
+    assert seq_replies == [[61, 62, 63], [63]]
+    assert batched_replies == seq_replies
+
+
+def test_chat_prefix_ids_falls_back_when_enable_thinking_unsupported() -> None:
+    from imprint.sdft import _chat_prefix_ids
+
+    class _NoThinkingTok(_WordTokenizer):
+        def apply_chat_template(
+            self, messages: list[dict[str, str]], *, tokenize: bool = False, add_generation_prompt: bool = True
+        ) -> str:
+            return " | ".join(m["content"] for m in messages)
+
+        def encode(self, text: str, add_special_tokens: bool = False) -> list[int]:
+            return super().encode(text)
+
+    ids_chat = _chat_prefix_ids(_NoThinkingTok(), "sys", "hello")
+    ids_plain = _chat_prefix_ids(_WordTokenizer(), "sys", "hello")
+    assert len(ids_chat) >= 2 and len(ids_plain) >= 2

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +17,7 @@ from imprint.engine import (
     BaseImprintEngine,
     MLXImprintEngine,
     MockImprintEngine,
+    has_real_imprint_data,
     load_benchmark_report,
     load_platonic_benchmark_report,
 )
@@ -98,6 +99,8 @@ def create_app(
     store: ImprintStore | None = None,
 ) -> FastAPI:
     cfg = settings or Settings.from_env()
+    if engine is None and store is None and cfg.engine_mode == "mock" and has_real_imprint_data(cfg.data_dir):
+        cfg = replace(cfg, data_dir=cfg.data_dir / "preview")
     db = store or ImprintStore(cfg.data_dir / "imprint.db")
     eng: BaseImprintEngine
     if engine is not None:
@@ -312,6 +315,8 @@ def create_app(
             return eng.port_to_model(req.target_model_id, steps=req.steps)
         except HubUnavailable as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
