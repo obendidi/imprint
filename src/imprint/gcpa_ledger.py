@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 from typing import Any
@@ -15,37 +16,68 @@ from imprint.platonic_paths import find_first_file, resolve_platonic_dir
 from imprint.storage import ImprintStore
 
 
+def _hf_hub_cache_dir() -> Path:
+    if raw := os.environ.get("HUGGINGFACE_HUB_CACHE", "").strip():
+        return Path(raw).expanduser()
+    if raw := os.environ.get("HF_HOME", "").strip():
+        return Path(raw).expanduser() / "hub"
+    return Path.home() / ".cache" / "huggingface" / "hub"
+
+
 def _find_siglip2_snapshot() -> Path:
-    hub_dir = Path.home() / ".cache/huggingface/hub/models--onnx-community--siglip2-so400m-patch16-256-ONNX/snapshots"
-    snaps = sorted(hub_dir.glob("*"))
+    hub_dir = _hf_hub_cache_dir() / "models--onnx-community--siglip2-so400m-patch16-256-ONNX" / "snapshots"
+    snaps = sorted(
+        (
+            p
+            for p in hub_dir.glob("*")
+            if p.is_dir()
+            and (p / "onnx" / "text_model_int8.onnx").is_file()
+            and (p / "tokenizer.json").is_file()
+        ),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
     if not snaps:
         raise FileNotFoundError(f"SigLIP2 ONNX snapshot not found in {hub_dir}")
     return snaps[0]
 
 
 class SigLIP2Encoder:
-    """Offline SigLIP2-SO400M int8 ONNX encoder (1152-d L2-normalized image & text embeddings)."""
+    """Offline SigLIP2-SO400M int8 ONNX encoder (1152-d L2-normalized text & lazy image embeddings)."""
 
     def __init__(self, snapshot_dir: Path | None = None) -> None:
         self.snapshot_dir = snapshot_dir or _find_siglip2_snapshot()
-        opts = ort.SessionOptions()
-        opts.intra_op_num_threads = 4
-        opts.inter_op_num_threads = 1
+        self._ort_opts = ort.SessionOptions()
+        self._ort_opts.intra_op_num_threads = 4
+        self._ort_opts.inter_op_num_threads = 1
         self.text_sess = ort.InferenceSession(
-            str(self.snapshot_dir / "onnx/text_model_int8.onnx"),
-            sess_options=opts,
+            str(self.snapshot_dir / "onnx" / "text_model_int8.onnx"),
+            sess_options=self._ort_opts,
             providers=["CPUExecutionProvider"],
         )
-        self.vision_sess = ort.InferenceSession(
-            str(self.snapshot_dir / "onnx/vision_model_int8.onnx"),
-            sess_options=opts,
-            providers=["CPUExecutionProvider"],
-        )
+        self._vision_sess: ort.InferenceSession | None = None
+        self._vision_input: str | None = None
         self.tokenizer = Tokenizer.from_file(str(self.snapshot_dir / "tokenizer.json"))
         self.tokenizer.enable_truncation(max_length=64)
         self.tokenizer.enable_padding(length=64, pad_id=0)
         self._text_input = self.text_sess.get_inputs()[0].name
-        self._vision_input = self.vision_sess.get_inputs()[0].name
+
+    def _get_vision_session(self) -> tuple[ort.InferenceSession, str]:
+        if self._vision_sess is None:
+            vision_path = self.snapshot_dir / "onnx" / "vision_model_int8.onnx"
+            if not vision_path.is_file():
+                raise FileNotFoundError(
+                    f"SigLIP2 vision ONNX model not found at {vision_path}. "
+                    "Download onnx/vision_model_int8.onnx for image encoding."
+                )
+            self._vision_sess = ort.InferenceSession(
+                str(vision_path),
+                sess_options=self._ort_opts,
+                providers=["CPUExecutionProvider"],
+            )
+            self._vision_input = self._vision_sess.get_inputs()[0].name
+        assert self._vision_input is not None
+        return self._vision_sess, self._vision_input
 
     def encode_texts(self, texts: list[str]) -> np.ndarray:
         if not texts:
@@ -67,7 +99,8 @@ class SigLIP2Encoder:
             arr = (np.asarray(img, dtype=np.float32) / 255.0) * 2.0 - 1.0
             batch.append(np.transpose(arr, (2, 0, 1)))  # HWC -> CHW
         pixels = np.stack(batch, axis=0)
-        outs = self.vision_sess.run(None, {self._vision_input: pixels})
+        vision_sess, vision_input = self._get_vision_session()
+        outs = vision_sess.run(None, {vision_input: pixels})
         vecs = next(o for o in outs if o.ndim == 2).astype(np.float32)
         norms = np.linalg.norm(vecs, axis=-1, keepdims=True) + 1e-8
         return vecs / norms
@@ -165,6 +198,20 @@ class UniversalLedgerIndex:
         self._id_map: dict[int, str] = {}
         self._image_ids: set[int] = set()
         self._db_path: Path | None = None
+        self._alignment_id: str = ""
+
+    def _compute_alignment_id(self) -> str:
+        h = hashlib.sha256()
+        for mean, basis in self._projections:
+            for arr in (mean, basis):
+                a = np.ascontiguousarray(arr, dtype="<f4")
+                h.update(str(a.shape).encode())
+                h.update(a.tobytes())
+        for arr in self._corrector:
+            a = np.ascontiguousarray(arr, dtype="<f4")
+            h.update(str(a.shape).encode())
+            h.update(a.tobytes())
+        return h.hexdigest()[:16]
 
     def fit_public_anchors(
         self, encoder_a_vecs: np.ndarray, encoder_b_vecs: np.ndarray
@@ -199,6 +246,7 @@ class UniversalLedgerIndex:
         basis_a = ((a.T @ left_a) / singular_a) @ rot_a
         basis_b = (((b.T @ left_b) / singular_b) * weight_b) @ rot_b
         self._projections = ((mean_a, basis_a), (mean_b, basis_b))
+        self._alignment_id = self._compute_alignment_id()
         self._id_map.clear()
         self._image_ids.clear()
 
@@ -249,6 +297,7 @@ class UniversalLedgerIndex:
                 embedding=vector.tobytes(),
                 external_id=str(f["id"]),
                 modality=modality,
+                alignment_id=self._alignment_id,
             )
             ext_to_db[f["id"]] = row.id
             self._id_map[row.id] = str(f["id"])
@@ -276,7 +325,7 @@ class UniversalLedgerIndex:
         if query_vec_b.ndim != 1 or not np.isfinite(query_vec_b).all():
             raise ValueError("Expected one finite query embedding vector")
         direction = self._project(query_vec_b, encoder=1)
-        records = store.list_fact_embedding_records()
+        records = store.list_fact_embedding_records_with_alignment()
         if not records:
             return []
         expected_dim = len(direction)
@@ -284,7 +333,9 @@ class UniversalLedgerIndex:
         ext_ids: list[str] = []
         image_flags: list[bool] = []
         vecs: list[np.ndarray] = []
-        for fact_id, external_id, modality, blob in records:
+        for fact_id, external_id, modality, blob, row_alignment_id in records:
+            if row_alignment_id and self._alignment_id and row_alignment_id != self._alignment_id:
+                continue
             vec = np.frombuffer(blob, dtype="<f4")
             if len(vec) != expected_dim:
                 continue

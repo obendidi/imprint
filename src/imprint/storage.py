@@ -122,7 +122,8 @@ class ImprintStore:
                     fact_id INTEGER PRIMARY KEY REFERENCES facts(id) ON DELETE CASCADE,
                     vec BLOB NOT NULL,
                     external_id TEXT NOT NULL DEFAULT '',
-                    modality TEXT NOT NULL DEFAULT 'text'
+                    modality TEXT NOT NULL DEFAULT 'text',
+                    alignment_id TEXT NOT NULL DEFAULT ''
                 );
 
                 CREATE TABLE IF NOT EXISTS messages (
@@ -173,6 +174,10 @@ class ImprintStore:
             if "modality" not in cols:
                 conn.execute(
                     "ALTER TABLE fact_embeddings ADD COLUMN modality TEXT NOT NULL DEFAULT 'text'"
+                )
+            if "alignment_id" not in cols:
+                conn.execute(
+                    "ALTER TABLE fact_embeddings ADD COLUMN alignment_id TEXT NOT NULL DEFAULT ''"
                 )
             profile_cols = {
                 row["name"] for row in conn.execute("PRAGMA table_info(profile)").fetchall()
@@ -269,6 +274,7 @@ class ImprintStore:
         embedding: bytes | None = None,
         external_id: str = "",
         modality: str = "text",
+        alignment_id: str = "",
     ) -> FactItem:
         now = time.time()
         with self._session() as conn:
@@ -279,8 +285,14 @@ class ImprintStore:
             fact_id = int(cur.lastrowid)
             if embedding is not None:
                 conn.execute(
-                    "INSERT INTO fact_embeddings (fact_id, vec, external_id, modality) VALUES (?, ?, ?, ?)",
-                    (fact_id, embedding, external_id or str(fact_id), modality or "text"),
+                    "INSERT INTO fact_embeddings (fact_id, vec, external_id, modality, alignment_id) VALUES (?, ?, ?, ?, ?)",
+                    (
+                        fact_id,
+                        embedding,
+                        external_id or str(fact_id),
+                        modality or "text",
+                        alignment_id,
+                    ),
                 )
         return FactItem(
             id=fact_id,
@@ -307,6 +319,24 @@ class ImprintStore:
                     row["external_id"] or str(row["fact_id"]),
                     row["modality"] or "text",
                     row["vec"],
+                )
+                for row in rows
+            ]
+
+    def list_fact_embedding_records_with_alignment(
+        self,
+    ) -> list[tuple[int, str, str, bytes, str]]:
+        with self._session() as conn:
+            rows = conn.execute(
+                "SELECT fact_id, external_id, modality, vec, alignment_id FROM fact_embeddings ORDER BY fact_id"
+            ).fetchall()
+            return [
+                (
+                    row["fact_id"],
+                    row["external_id"] or str(row["fact_id"]),
+                    row["modality"] or "text",
+                    row["vec"],
+                    row["alignment_id"] or "",
                 )
                 for row in rows
             ]

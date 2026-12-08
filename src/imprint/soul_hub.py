@@ -32,11 +32,26 @@ from imprint.platonic import (
     has_null_space,
     load_train_rows,
 )
-from imprint.platonic_paths import resolve_writable_cache_dir
+from imprint.platonic_paths import find_first_file, resolve_platonic_dir, resolve_writable_cache_dir
 
 SOUL_FORMAT = "imprint-hub-soul/v1"
 SOUL_DIM = 256
 PERSONAS_PATH = Path(__file__).resolve().parents[2] / "benchmarks" / "personas.json"
+
+
+def _resolve_personas_path() -> Path:
+    candidates: list[Path] = []
+    platonic_dir = resolve_platonic_dir()
+    if platonic_dir is not None:
+        candidates.extend([platonic_dir / "personas.json", platonic_dir / "benchmarks" / "personas.json"])
+    candidates.append(PERSONAS_PATH)
+    found = find_first_file(candidates)
+    if found is None:
+        raise HubUnavailable(
+            "Cold-start persona bank (personas.json) not found in IMPRINT_PLATONIC_DIR or repo benchmarks/. "
+            f"{CALIBRATION_HELP}"
+        )
+    return found
 CALIBRATION_HELP = (
     "Download the calibration bundle: mkdir -p ~/.cache/imprint/platonic && curl -fsSL "
     "https://github.com/obendidi/imprint/releases/download/v0.2.0-platonic/platonic-calibration-v0.2.0.tar.gz "
@@ -233,9 +248,10 @@ class HubRuntime:
                     raise HubUnavailable(
                         f"{exc}. Download it with: hf download "
                         "onnx-community/siglip2-so400m-patch16-256-ONNX "
-                        "onnx/text_model_int8.onnx onnx/vision_model_int8.onnx tokenizer.json"
+                        "onnx/text_model_int8.onnx tokenizer.json"
                     ) from exc
-                personas = json.loads(PERSONAS_PATH.read_text())["train_personas"]
+                personas_path = _resolve_personas_path()
+                personas = json.loads(personas_path.read_text())["train_personas"]
                 targets = {p["id"]: self._persona_coords[p["id"]] for p in personas}
                 jepa = GoodViewUserJEPA(latent_dim=hub.latent_dim)
                 jepa.train(personas, targets, siglip.encode_texts)

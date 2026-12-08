@@ -100,3 +100,48 @@ def test_ledger_error_guards_and_min_anchors(tmp_path: Path, monkeypatch: pytest
     bad_q[0] = np.nan
     with pytest.raises(ValueError):
         idx.search(store, "Hello", bad_q, top_k=1)
+
+
+def test_alignment_fingerprint_skips_stale_rows_and_hf_home_lookup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from imprint.gcpa_ledger import _find_siglip2_snapshot
+
+    monkeypatch.setenv("IMPRINT_GCPA_ANCHORS", "")
+    a1, b1 = _make_paired_anchors(n=12, da=16, db=20, seed=10)
+    a2, b2 = _make_paired_anchors(n=12, da=16, db=20, seed=99)
+
+    store = ImprintStore(tmp_path / "fp.db")
+    idx1 = UniversalLedgerIndex(hub_dim=8)
+    idx1.fit_public_anchors(a1, b1)
+    idx1.index_facts(
+        store,
+        [{"id": "OLD", "category": "note", "title": "Old space", "content": "Indexed under align 1."}],
+        {"OLD": a1[0]},
+    )
+
+    idx2 = UniversalLedgerIndex(hub_dim=8)
+    idx2.fit_public_anchors(a2, b2)
+    idx2.index_facts(
+        store,
+        [{"id": "NEW", "category": "note", "title": "New space", "content": "Indexed under align 2."}],
+        {"NEW": a2[0]},
+    )
+    preds = idx2.search(store, "space", b2[0], top_k=5)
+    assert preds == ["NEW"]
+
+    # _find_siglip2_snapshot respects HF_HOME and only requires text_model_int8.onnx + tokenizer.json
+    snap = (
+        tmp_path
+        / "hf_home"
+        / "hub"
+        / "models--onnx-community--siglip2-so400m-patch16-256-ONNX"
+        / "snapshots"
+        / "rev1"
+    )
+    (snap / "onnx").mkdir(parents=True)
+    (snap / "onnx" / "text_model_int8.onnx").write_bytes(b"fake")
+    (snap / "tokenizer.json").write_text("{}")
+    monkeypatch.delenv("HUGGINGFACE_HUB_CACHE", raising=False)
+    monkeypatch.setenv("HF_HOME", str(tmp_path / "hf_home"))
+    assert _find_siglip2_snapshot() == snap

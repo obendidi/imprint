@@ -13,12 +13,22 @@ class TrainingExample:
     style_hint: str = ""
 
 
-def format_chat_prompt(tokenizer: Any, system_prompt: str, user_prompt: str) -> str:
-    """Format a `(system, user)` turn using the tokenizer's chat template (thinking off when supported)."""
-    messages = [
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": user_prompt},
-    ]
+def format_chat_prompt(
+    tokenizer: Any,
+    system_prompt: str,
+    user_prompt: str,
+    *,
+    history: list[dict[str, str]] | None = None,
+) -> str:
+    """Format a chat turn (with optional prior history) using the tokenizer's chat template."""
+    messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
+    if history:
+        for turn in history:
+            role = turn.get("role", "")
+            content = turn.get("content", "")
+            if role in ("user", "assistant") and content:
+                messages.append({"role": role, "content": content})
+    messages.append({"role": "user", "content": user_prompt})
     if hasattr(tokenizer, "apply_chat_template"):
         try:
             return tokenizer.apply_chat_template(
@@ -28,7 +38,12 @@ def format_chat_prompt(tokenizer: Any, system_prompt: str, user_prompt: str) -> 
             return tokenizer.apply_chat_template(
                 messages, tokenize=False, add_generation_prompt=True
             )
-    return f"System: {system_prompt}\nUser: {user_prompt}\nAssistant: "
+    parts = [f"System: {system_prompt}"]
+    for turn in messages[1:]:
+        label = "User" if turn["role"] == "user" else "Assistant"
+        parts.append(f"{label}: {turn['content']}")
+    parts.append("Assistant: ")
+    return "\n".join(parts)
 
 
 FOUNDER_VOICE_PROFILE = {
