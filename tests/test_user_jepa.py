@@ -129,3 +129,27 @@ def test_user_jepa_bank_tier_autoload_and_disable(tmp_path: Path, monkeypatch: p
     info2 = jepa2.train(base, {p["id"]: all_targets[p["id"]] for p in base}, _fake_embed)
     assert info2["extra_loaded"] == 0.0
     assert info2["n_personas"] == 4.0
+
+
+def test_user_jepa_save_and_load_state_roundtrip_and_fingerprint(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("IMPRINT_PLATONIC_DIR", "")
+    personas = _fake_personas(4)
+    rng = np.random.default_rng(5)
+    targets = {p["id"]: rng.standard_normal(256).astype(np.float32) for p in personas}
+    jepa = GoodViewUserJEPA(latent_dim=256)
+    jepa.train(personas, targets, _fake_embed)
+
+    cache_path = tmp_path / "jepa_cache"
+    jepa.save_state(cache_path, fingerprint="fp-v1")
+    loaded = GoodViewUserJEPA.load_state(cache_path, fingerprint="fp-v1")
+    assert loaded is not None
+
+    msgs = ["Thesis: ship fast.\nEvidence: lower latency."]
+    z_orig, _ = jepa.predict_soul(msgs, _fake_embed)
+    z_loaded, _ = loaded.predict_soul(msgs, _fake_embed)
+    np.testing.assert_array_equal(z_orig, z_loaded)
+
+    # Fingerprint mismatch invalidates cached state
+    assert GoodViewUserJEPA.load_state(cache_path, fingerprint="fp-v2") is None

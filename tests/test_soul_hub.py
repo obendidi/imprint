@@ -124,3 +124,63 @@ def test_resolve_personas_path_prefers_platonic_dir_and_raises_hub_unavailable(
     monkeypatch.setenv("IMPRINT_PLATONIC_DIR", "")
     with pytest.raises(HubUnavailable, match="personas.json"):
         soul_hub._resolve_personas_path()
+
+
+def test_cold_start_models_persists_and_reloads_user_jepa_without_retrain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    import imprint.gcpa_ledger as gcpa_ledger
+    import imprint.user_jepa as user_jepa
+
+    _write_calibration(tmp_path)
+    personas = [
+        {
+            "id": f"P{i + 1:02d}",
+            "name": f"Persona {i}",
+            "examples": [
+                {"prompt": f"q{j}", "response": f"Persona {i} distinctive style reply {j}."}
+                for j in range(4)
+            ],
+        }
+        for i in range(6)
+    ]
+    (tmp_path / "personas.json").write_text(json.dumps({"train_personas": personas}))
+    monkeypatch.setenv("IMPRINT_PLATONIC_DIR", str(tmp_path))
+    monkeypatch.setenv("IMPRINT_USER_JEPA_BANK", "0")
+
+    class _FakeSigLIP:
+        snapshot_dir = tmp_path / "fake-siglip"
+
+        def encode_texts(self, texts: list[str]) -> np.ndarray:
+            out = np.zeros((len(texts), 16), dtype=np.float32)
+            for idx, txt in enumerate(texts):
+                for ch in txt.encode("utf-8"):
+                    out[idx, ch % 16] += 1.0
+            norms = np.linalg.norm(out, axis=-1, keepdims=True) + 1e-8
+            return out / norms
+
+    monkeypatch.setattr(gcpa_ledger, "SigLIP2Encoder", _FakeSigLIP)
+
+    train_calls = 0
+    orig_train = user_jepa.GoodViewUserJEPA.train
+
+    def counted_train(self: object, *args: object, **kwargs: object) -> dict[str, float]:
+        nonlocal train_calls
+        train_calls += 1
+        return orig_train(self, *args, **kwargs)
+
+    monkeypatch.setattr(user_jepa.GoodViewUserJEPA, "train", counted_train)
+
+    rt1 = HubRuntime()
+    soul1, _ = rt1.predict_soul(["Persona 1 distinctive style reply"])
+    assert train_calls == 1
+    assert (tmp_path / "cache" / "user_jepa_state.npz").is_file()
+    assert (tmp_path / "cache" / "user_jepa_state.json").is_file()
+
+    # Fresh HubRuntime reloads cached predictor from disk without calling train() again
+    rt2 = HubRuntime()
+    soul2, _ = rt2.predict_soul(["Persona 1 distinctive style reply"])
+    assert train_calls == 1
+    np.testing.assert_array_equal(soul1.z, soul2.z)

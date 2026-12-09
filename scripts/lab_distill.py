@@ -233,15 +233,23 @@ def _verify_disjoint(eval_prompts: list[str]) -> None:
 
 
 def build_teacher_pairs(
-    character: dict, *, n_prompts: int, draws: int, seed: int = 0
+    character: dict, *, n_prompts: int, draws: int, seed: int = 0, shared_sys_draws: int = 0
 ) -> list[tuple[str, str]]:
     """Build `(teacher_system_prompt, message)` pairs.
 
-    For `n_prompts == 48, draws == 2, seed == 0`, this matches `bench_roleplay.distill_teacher`
-    exactly. Additional prompts (`>48`) are sampled with a deterministic stream so the first
-    96 items stay identical when expanding from 48 to 96 or 144 prompts.
+    When `shared_sys_draws > 0`, samples `shared_sys_draws` distinct 8-line system prompts and
+    reuses them evenly across messages so `precompute_distillation_cache` shares their KV/SSM
+    prefix caches (~3x faster prefill). When `0` (default), draws an independent 8-line prompt
+    per message matching historical `bench_roleplay.distill_teacher`.
     """
     lines = [p["reply"] for p in character["train"]]
+    if shared_sys_draws > 0:
+        rng = random.Random(seed)
+        sys_pool = [distill_sys(rng.sample(lines, N_PROMPT_EXAMPLES)) for _ in range(shared_sys_draws)]
+        prompts = ALL_TRAIN_PROMPTS[:n_prompts]
+        total = n_prompts * draws
+        return [(sys_pool[i % shared_sys_draws], prompts[i % n_prompts]) for i in range(total)]
+
     pairs: list[tuple[str, str]] = []
     # First 48 prompts x 2 draws = exact baseline stream (seed=0)
     rng_base = random.Random(seed)
@@ -308,12 +316,16 @@ def load_or_build_distill_set(
     n_prompts: int,
     draws: int,
     gen_batch_size: int,
+    shared_sys_draws: int = 0,
     cache_tag: str | None = None,
 ) -> tuple[list[DistillationCacheItem], float, float]:
     """Load/build teacher items, reusing the base 48x2 cache when expanding `n_prompts`."""
-    if cache_tag is not None or n_prompts <= len(DISTILL_PROMPTS):
-        tag = cache_tag or f"orig_p{n_prompts}_d{draws}_b{gen_batch_size}"
-        pairs = build_teacher_pairs(character, n_prompts=n_prompts, draws=draws, seed=0)
+    if shared_sys_draws > 0 or cache_tag is not None or n_prompts <= len(DISTILL_PROMPTS):
+        suffix = f"_s{shared_sys_draws}" if shared_sys_draws > 0 else ""
+        tag = cache_tag or f"orig_p{n_prompts}_d{draws}_b{gen_batch_size}{suffix}"
+        pairs = build_teacher_pairs(
+            character, n_prompts=n_prompts, draws=draws, seed=0, shared_sys_draws=shared_sys_draws
+        )
         return load_or_build_teacher_cache(
             handle, tokenizer, character, pairs, tag, gen_batch_size=gen_batch_size
         )
@@ -351,8 +363,10 @@ class DirectLoRAAdapter(nn.Module):
             mx.zeros((num_layers, num_experts)) if num_experts > 0 else mx.zeros((num_layers, 1))
         )
 
-    def materialize_slots(self) -> list[tuple[mx.array, mx.array]]:
-        return list(zip(self.a_mats, self.b_mats))
+    def materialize_slots(self, *, dtype: mx.Dtype | None = None) -> list[tuple[mx.array, mx.array]]:
+        if dtype is None:
+            return list(zip(self.a_mats, self.b_mats))
+        return [(a.astype(dtype), b.astype(dtype)) for a, b in zip(self.a_mats, self.b_mats)]
 
     def unfreeze_all_for_source_fit(self) -> None:
         self.unfreeze()
@@ -518,7 +532,13 @@ def main() -> None:
     parser.add_argument("--include-attn", action="store_true", help="also adapt attention/linear-attn projections")
     parser.add_argument("--direct-lora", action="store_true", help="use direct per-layer LoRA (diagnostic)")
     parser.add_argument("--qa-anchors", action="store_true", help="mix 16 neutral factual QA anchor replies to preserve generic_qa")
-    parser.add_argument("--gen-batch-size", type=int, default=1, help="teacher generation batch size")
+    parser.add_argument("--gen-batch-size", type=int, default=32, help="teacher generation batch size")
+    parser.add_argument(
+        "--shared-sys-draws",
+        type=int,
+        default=0,
+        help="reuse K shared 8-line system prompts across messages for prefix KV/SSM cache sharing (0 = independent per prompt)",
+    )
     parser.add_argument("--cache-tag", help="override teacher cache tag")
     parser.add_argument("--no-judge", action="store_true", help="skip Gemma-4 pairwise judging")
     parser.add_argument("--full-judge", action="store_true", help="judge all 5 soul comparisons (default: soul vs examples)")
@@ -628,6 +648,7 @@ def main() -> None:
         "qa_anchors": args.qa_anchors,
         "adapter_params": adapter_params,
         "gen_batch_size": args.gen_batch_size,
+        "shared_sys_draws": args.shared_sys_draws,
         "cache_tag": cache_tag,
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -656,10 +677,11 @@ def main() -> None:
             n_prompts=args.n_prompts,
             draws=args.draws,
             gen_batch_size=args.gen_batch_size,
+            shared_sys_draws=args.shared_sys_draws,
             cache_tag=args.cache_tag,
         )
         val_items, _, _ = load_or_build_teacher_cache(
-            handle, tokenizer, ch, v_pairs, "orig_val16", gen_batch_size=1
+            handle, tokenizer, ch, v_pairs, "orig_val16", gen_batch_size=16
         )
 
         # Reset adapter to fresh zero-init state

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import time
 import zlib
@@ -1878,3 +1879,145 @@ class GoodViewUserJEPA:
         z_hat = z_raw.astype(np.float32)
         ms = (time.perf_counter() - t0) * 1000.0
         return z_hat, ms
+
+    def save_state(self, path: Path, *, fingerprint: str = "") -> None:
+        """Atomically persist fitted predictor weights/stats as `.npz` + `.json` (no pickle)."""
+        if not self._trained:
+            raise RuntimeError("Cannot save GoodViewUserJEPA before train()")
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        array_attrs = (
+            "_style_mu",
+            "_style_sd",
+            "_hash_mu",
+            "_hc_mu",
+            "_hw_mu",
+            "_hs_mu",
+            "_emb_mu",
+            "_jepa_mu",
+            "_x_mu",
+            "_v_basis",
+            "_w1",
+            "_b1",
+            "_w2",
+            "_b2",
+            "_w_skip",
+            "_wp1",
+            "_bp1",
+            "_wp2",
+            "_s_train",
+            "_hc_train",
+            "_hw_train",
+            "_hs_train",
+            "_e_train",
+            "_j_train",
+            "_target_dim_std",
+            "_active_dim_mask",
+        )
+        arrays: dict[str, np.ndarray] = {}
+        present_arrays: list[str] = []
+        for attr in array_attrs:
+            val = getattr(self, attr)
+            if val is not None:
+                arrays[attr] = np.asarray(val)
+                present_arrays.append(attr)
+
+        slot_meta: list[dict[str, Any]] = []
+        for j, sm in enumerate(self._slot_models):
+            entry: dict[str, Any] = {
+                "active": bool(sm["active"]),
+                "weights": [float(x) for x in sm["weights"]],
+                "gamma": float(sm["gamma"]),
+                "base_scale": float(sm["base_scale"]),
+                "k_scale": float(sm["k_scale"]),
+            }
+            if sm["active"]:
+                arrays[f"slot_{j}_alpha"] = np.asarray(sm["alpha"])
+                arrays[f"slot_{j}_bias"] = np.asarray(sm["bias"])
+            slot_meta.append(entry)
+
+        meta = {
+            "format": "imprint-user-jepa/v1",
+            "fingerprint": fingerprint,
+            "latent_dim": self.latent_dim,
+            "jepa_dim": self.jepa_dim,
+            "hidden_dim": self.hidden_dim,
+            "seed": self.seed,
+            "has_targets": self._has_targets,
+            "poly_c": self._poly_c,
+            "max_stretch": self._max_stretch,
+            "target_mean_norm": self._target_mean_norm,
+            "oof_mean_norm": self._oof_mean_norm,
+            "slot_target_mean_norm": self._slot_target_mean_norm,
+            "slot_oof_mean_norm": self._slot_oof_mean_norm,
+            "slot_stretch": self._slot_stretch,
+            "present_arrays": present_arrays,
+            "slot_models": slot_meta,
+        }
+        npz_target = path.with_suffix(".npz")
+        npz_tmp = npz_target.with_name(f".{npz_target.stem}.tmp.{os.getpid()}.npz")
+        meta_target = path.with_suffix(".json")
+        meta_tmp = meta_target.with_name(f".{meta_target.stem}.tmp.{os.getpid()}.json")
+        try:
+            np.savez(npz_tmp, **arrays)
+            os.replace(npz_tmp, npz_target)
+            meta_tmp.write_text(json.dumps(meta))
+            os.replace(meta_tmp, meta_target)
+        except BaseException:
+            for p in (npz_tmp, meta_tmp):
+                if p.exists():
+                    p.unlink()
+            raise
+
+    @classmethod
+    def load_state(cls, path: Path, *, fingerprint: str = "") -> GoodViewUserJEPA | None:
+        """Load cached predictor if present and matching `fingerprint`, else return None."""
+        path = Path(path)
+        meta_path = path.with_suffix(".json")
+        npz_path = path.with_suffix(".npz")
+        if not (meta_path.is_file() and npz_path.is_file()):
+            return None
+        try:
+            meta = json.loads(meta_path.read_text())
+        except Exception:
+            return None
+        if meta.get("format") != "imprint-user-jepa/v1":
+            return None
+        if fingerprint and meta.get("fingerprint") != fingerprint:
+            return None
+        try:
+            inst = cls(
+                latent_dim=int(meta["latent_dim"]),
+                jepa_dim=int(meta["jepa_dim"]),
+                hidden_dim=int(meta["hidden_dim"]),
+                seed=int(meta["seed"]),
+            )
+            inst._has_targets = bool(meta["has_targets"])
+            inst._poly_c = float(meta["poly_c"])
+            inst._max_stretch = float(meta["max_stretch"])
+            inst._target_mean_norm = float(meta["target_mean_norm"])
+            inst._oof_mean_norm = float(meta["oof_mean_norm"])
+            inst._slot_target_mean_norm = [float(x) for x in meta["slot_target_mean_norm"]]
+            inst._slot_oof_mean_norm = [float(x) for x in meta["slot_oof_mean_norm"]]
+            inst._slot_stretch = [float(x) for x in meta["slot_stretch"]]
+            with np.load(npz_path, allow_pickle=False) as npz:
+                for attr in meta["present_arrays"]:
+                    setattr(inst, attr, np.array(npz[attr], copy=True))
+                slot_models: list[dict[str, Any]] = []
+                for j, sm in enumerate(meta["slot_models"]):
+                    entry: dict[str, Any] = {
+                        "active": bool(sm["active"]),
+                        "weights": tuple(float(x) for x in sm["weights"]),
+                        "gamma": float(sm["gamma"]),
+                        "base_scale": float(sm["base_scale"]),
+                        "k_scale": float(sm["k_scale"]),
+                    }
+                    if entry["active"]:
+                        entry["alpha"] = np.array(npz[f"slot_{j}_alpha"], copy=True)
+                        entry["bias"] = np.array(npz[f"slot_{j}_bias"], copy=True)
+                    slot_models.append(entry)
+                inst._slot_models = slot_models
+        except Exception:
+            return None
+        inst._trained = True
+        return inst

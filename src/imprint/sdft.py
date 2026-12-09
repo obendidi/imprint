@@ -12,6 +12,7 @@ Grounded in:
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -26,6 +27,12 @@ import mlx.optimizers as optim
 import numpy as np
 
 from imprint.corpus import TrainingExample, format_chat_prompt
+from imprint.fast_mlx import (
+    fast_gated_delta_context,
+    fast_topk_kl_divergence,
+    forward_qwen35_prefix_batched,
+    forward_qwen35_tail_logits_batched,
+)
 from imprint.portal_mlx import PorTALHandle
 
 __all__ = [
@@ -127,6 +134,8 @@ def evaluate_examples_nll_and_kl(
     """Measure mean response NLL and mean KL drift vs base (adapter OFF)."""
     if not examples:
         return 0.0, 0.0
+    if adapter_on:
+        handle.refresh_cache()
     nlls: list[float] = []
     kls: list[float] = []
     for ex in examples:
@@ -142,7 +151,6 @@ def evaluate_examples_nll_and_kl(
             continue
 
         handle.gate(True)
-        handle.refresh_cache()
         nll, adapted_logits = _sequence_nll_and_logits(handle.model, ids, resp_start)
         kl = _kl_divergence(adapted_logits, base_logits)
         mx.eval(nll, kl)
@@ -156,6 +164,201 @@ def _snapshot_adapter(handle: PorTALHandle) -> list[tuple[str, mx.array]]:
         (k, mx.array(np.array(v, copy=True)))
         for k, v in nn.utils.tree_flatten(handle.adapter.parameters())
     ]
+
+
+@mx.compile
+def _sdft_collapsed_loss(
+    student_logits: mx.array,
+    targets: mx.array,
+    comb_log_q: mx.array,
+    ce_weight: float,
+    kl_scale: float,
+) -> mx.array:
+    ce = nn.losses.cross_entropy(student_logits, targets, reduction="mean")
+    if kl_scale <= 0.0:
+        return ce_weight * ce
+    log_p = nn.log_softmax(student_logits.astype(mx.float32), axis=-1)
+    kl_comb = mx.mean(mx.sum(mx.exp(log_p) * (log_p - comb_log_q.astype(mx.float32)), axis=-1))
+    return ce_weight * ce + kl_scale * kl_comb
+
+
+def _run_sdft_fast_qwen35(
+    handle: PorTALHandle,
+    tokenizer: Any,
+    examples: list[TrainingExample],
+    *,
+    minimal_system_prompt: str,
+    mode: str,
+    steps: int,
+    lr: float,
+    kl_weight: float,
+    max_kl_gate: float,
+    max_seq_len: int,
+    start_idx: int,
+    backup: list[tuple[str, mx.array]],
+    t0: float,
+) -> ConsolidationMetrics:
+    """Fast path for Qwen3.5/3.6: batched frozen-prefix + collapsed KL + zero-ckpt Metal GDN."""
+    from imprint.portal_mlx import get_model_layers
+
+    layers = get_model_layers(handle.model)
+    adapted_layer_idxs = sorted({sp.layer_idx for sp in handle.specs})
+
+    s_seqs: list[list[int]] = []
+    s_starts: list[int] = []
+    targets_list: list[mx.array] = []
+    t_seqs: list[list[int]] = []
+    t_starts: list[int] = []
+    t_map: list[int] = []
+    for i, ex in enumerate(examples):
+        ids, rs = _encode_pair(
+            tokenizer, minimal_system_prompt, ex.prompt, ex.preferred_response, max_seq_len
+        )
+        s_seqs.append(ids[0].tolist())
+        s_starts.append(rs)
+        targets_list.append(ids[:, rs:])
+        if ex.style_hint.strip():
+            t_sys = f"{minimal_system_prompt}\nFollow these preferences strictly: {ex.style_hint}"
+            t_ids, t_rs = _encode_pair(tokenizer, t_sys, ex.prompt, ex.preferred_response, max_seq_len)
+            if (t_ids.shape[1] - t_rs) == (ids.shape[1] - rs):
+                t_seqs.append(t_ids[0].tolist())
+                t_starts.append(t_rs)
+                t_map.append(i)
+
+    handle.gate(False)
+    handle.model.eval()
+    _verify_qwen35_prefix_parity(
+        handle.model, mx.array([s_seqs[0]], dtype=mx.int32), start_idx, s_starts[0]
+    )
+
+    h_student = forward_qwen35_prefix_batched(handle.model, s_seqs, start_idx, batch_size=12)
+    b_logits_list = forward_qwen35_tail_logits_batched(
+        handle.model, h_student, s_starts, start_idx, batch_size=12, out_dtype=mx.bfloat16
+    )
+    t_logits_list: list[mx.array | None] = [None] * len(s_seqs)
+    if t_seqs:
+        h_teacher = forward_qwen35_prefix_batched(handle.model, t_seqs, start_idx, batch_size=12)
+        t_out = forward_qwen35_tail_logits_batched(
+            handle.model, h_teacher, t_starts, start_idx, batch_size=12, out_dtype=mx.bfloat16
+        )
+        for ti_pos, orig_i in enumerate(t_map):
+            t_logits_list[orig_i] = t_out[ti_pos]
+
+    # Precompute log_qb and algebraically collapsed comb_log_q = (0.35*log_qt + kl_w*log_qb)/(0.35+kl_w)
+    log_qb_list: list[mx.array] = []
+    comb_items: list[tuple[mx.array, int, mx.array, mx.array, float, float]] = []
+    for h_in, rs, tgt, b_l, t_l in zip(h_student, s_starts, targets_list, b_logits_list, t_logits_list):
+        log_qb = nn.log_softmax(b_l.astype(mx.float32), axis=-1)
+        if t_l is not None:
+            log_qt = nn.log_softmax(t_l.astype(mx.float32), axis=-1)
+            kl_scale = 0.35 + kl_weight
+            comb_q = ((0.35 * log_qt + kl_weight * log_qb) / max(kl_scale, 1e-8)).astype(mx.bfloat16)
+            ce_w = 0.65
+        else:
+            kl_scale = kl_weight
+            comb_q = log_qb.astype(mx.bfloat16)
+            ce_w = 1.0
+        log_qb_bf = log_qb.astype(mx.bfloat16)
+        mx.eval(log_qb_bf, comb_q)
+        log_qb_list.append(log_qb_bf)
+        comb_items.append((h_in, rs, tgt, comb_q, ce_w, kl_scale))
+
+    def _eval_fast_suffix() -> tuple[float, float]:
+        handle.gate(True)
+        handle.model.eval()
+        handle.refresh_cache(inference_dtype=mx.bfloat16 if h_student[0].dtype == mx.bfloat16 else None)
+        adapted_list = forward_qwen35_tail_logits_batched(
+            handle.model, h_student, s_starts, start_idx, batch_size=12, out_dtype=mx.bfloat16
+        )
+        nlls_e: list[float] = []
+        kls_e: list[float] = []
+        for al, log_qb_bf, tgt in zip(adapted_list, log_qb_list, targets_list):
+            ce = nn.losses.cross_entropy(al, tgt, reduction="mean")
+            lp = nn.log_softmax(al.astype(mx.float32), axis=-1)
+            kl = mx.mean(mx.sum(mx.exp(lp) * (lp - log_qb_bf.astype(mx.float32)), axis=-1))
+            mx.eval(ce, kl)
+            nlls_e.append(float(ce.item()))
+            kls_e.append(float(kl.item()))
+        return float(np.mean(nlls_e)), float(np.mean(kls_e))
+
+    nll_before, _ = _eval_fast_suffix()
+
+    if mode == "z_only":
+        handle.adapter.freeze_for_user_update()
+    elif mode == "router_only":
+        handle.adapter.freeze_for_router_only()
+    elif mode == "port":
+        handle.adapter.freeze_for_cross_family_port()
+    else:
+        handle.adapter.unfreeze_all_for_source_fit()
+
+    lr_schedule = optim.cosine_decay(lr, max(steps, 1), lr * 0.1)
+    optimizer = optim.AdamW(learning_rate=lr_schedule, weight_decay=0.01)
+    slot_dtype = mx.bfloat16 if h_student[0].dtype == mx.bfloat16 else None
+
+    def loss_fn(
+        adapter_mod: Any,
+        h_in: mx.array,
+        rs: int,
+        tgt: mx.array,
+        comb_q: mx.array,
+        ce_w: float,
+        kl_scale: float,
+    ) -> mx.array:
+        handle.gate(True)
+        handle.set_training_slots(adapter_mod.materialize_slots(dtype=slot_dtype))
+        s_logits = _forward_qwen35_tail(handle.model, h_in, start_idx, rs)
+        return _sdft_collapsed_loss(s_logits, tgt, comb_q, ce_w, kl_scale)
+
+    loss_and_grad = nn.value_and_grad(handle.adapter, loss_fn)
+    loss_curve: list[float] = []
+    visited: set[int] = set()
+    try:
+        with fast_gated_delta_context():
+            try:
+                for idx in adapted_layer_idxs:
+                    layers[idx].train()
+                for step in range(steps):
+                    ex_idx = step % len(comb_items)
+                    visited.add(ex_idx)
+                    h_in, rs, tgt, comb_q, ce_w, kl_scale = comb_items[ex_idx]
+                    loss, grads = loss_and_grad(
+                        handle.adapter, h_in, rs, tgt, comb_q, ce_w, kl_scale
+                    )
+                    grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
+                    optimizer.update(handle.adapter, grads)
+                    mx.eval(handle.adapter.parameters(), optimizer.state, loss)
+                    loss_curve.append(float(loss.item()))
+            finally:
+                handle.model.eval()
+        nll_after, kl_drift = _eval_fast_suffix()
+    except BaseException:
+        handle.adapter.load_weights(backup, strict=False)
+        handle.refresh_cache()
+        raise
+
+    eval_gate_passed = (
+        np.isfinite(nll_after)
+        and np.isfinite(kl_drift)
+        and (nll_after <= nll_before + 1e-4)
+        and (kl_drift <= max_kl_gate)
+    )
+    promoted = eval_gate_passed
+    if not promoted:
+        handle.adapter.load_weights(backup, strict=False)
+        handle.refresh_cache()
+
+    return ConsolidationMetrics(
+        steps=steps,
+        nll_before=nll_before,
+        nll_after=nll_after,
+        kl_drift=kl_drift,
+        eval_gate_passed=eval_gate_passed,
+        promoted=promoted,
+        wall_seconds=time.perf_counter() - t0,
+        loss_curve=loss_curve,
+        visited_indices=tuple(sorted(visited)),
+    )
 
 
 def run_sdft_consolidation(
@@ -187,9 +390,28 @@ def run_sdft_consolidation(
 
     # Snapshot weights before touching them so we can roll back if the eval gate fails
     backup = _snapshot_adapter(handle)
+    cache_ref_logits = len(examples) <= _MAX_CACHED_SDFT_EXAMPLES
+
+    adapted_sorted = sorted({sp.layer_idx for sp in handle.specs})
+    start_idx = min(adapted_sorted) if adapted_sorted else 0
+    if cache_ref_logits and start_idx > 0 and _supports_qwen35_prefix_cache(handle.model):
+        return _run_sdft_fast_qwen35(
+            handle,
+            tokenizer,
+            examples,
+            minimal_system_prompt=minimal_system_prompt,
+            mode=mode,
+            steps=steps,
+            lr=lr,
+            kl_weight=kl_weight,
+            max_kl_gate=max_kl_gate,
+            max_seq_len=max_seq_len,
+            start_idx=start_idx,
+            backup=backup,
+            t0=t0,
+        )
 
     # Pre-encode examples; cache ref logits in bfloat16 for small sets or compute on-the-fly for large sets
-    cache_ref_logits = len(examples) <= _MAX_CACHED_SDFT_EXAMPLES
     encoded: list[tuple[mx.array, int, mx.array | None, tuple[mx.array, int] | None, mx.array | None]] = []
     handle.gate(False)
     for ex in examples:
@@ -259,32 +481,33 @@ def run_sdft_consolidation(
     adapted_layer_idxs = {sp.layer_idx for sp in handle.specs}
     visited: set[int] = set()
     try:
-        try:
-            for idx in adapted_layer_idxs:
-                layers[idx].train()
+        with fast_gated_delta_context():
+            try:
+                for idx in adapted_layer_idxs:
+                    layers[idx].train()
 
-            for step in range(steps):
-                ex_idx = step % len(encoded)
-                visited.add(ex_idx)
-                ids, resp_start, base_logits, t_pair, teacher_logits = encoded[ex_idx]
-                if base_logits is None:
-                    handle.gate(False)
-                    _, b_logits = _sequence_nll_and_logits(handle.model, ids, resp_start)
-                    base_logits = mx.stop_gradient(b_logits)
-                    if t_pair is not None:
-                        _, t_logits = _sequence_nll_and_logits(handle.model, t_pair[0], t_pair[1])
-                        if t_logits.shape[1] == base_logits.shape[1]:
-                            teacher_logits = mx.stop_gradient(t_logits)
-                    mx.eval(base_logits) if teacher_logits is None else mx.eval(base_logits, teacher_logits)
-                loss, grads = loss_and_grad(
-                    handle.adapter, ids, resp_start, base_logits, teacher_logits
-                )
-                grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
-                optimizer.update(handle.adapter, grads)
-                mx.eval(handle.adapter.parameters(), optimizer.state, loss)
-                loss_curve.append(float(loss.item()))
-        finally:
-            handle.model.eval()
+                for step in range(steps):
+                    ex_idx = step % len(encoded)
+                    visited.add(ex_idx)
+                    ids, resp_start, base_logits, t_pair, teacher_logits = encoded[ex_idx]
+                    if base_logits is None:
+                        handle.gate(False)
+                        _, b_logits = _sequence_nll_and_logits(handle.model, ids, resp_start)
+                        base_logits = mx.stop_gradient(b_logits)
+                        if t_pair is not None:
+                            _, t_logits = _sequence_nll_and_logits(handle.model, t_pair[0], t_pair[1])
+                            if t_logits.shape[1] == base_logits.shape[1]:
+                                teacher_logits = mx.stop_gradient(t_logits)
+                        mx.eval(base_logits) if teacher_logits is None else mx.eval(base_logits, teacher_logits)
+                    loss, grads = loss_and_grad(
+                        handle.adapter, ids, resp_start, base_logits, teacher_logits
+                    )
+                    grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
+                    optimizer.update(handle.adapter, grads)
+                    mx.eval(handle.adapter.parameters(), optimizer.state, loss)
+                    loss_curve.append(float(loss.item()))
+            finally:
+                handle.model.eval()
 
         handle.refresh_cache()
         nll_after, kl_drift = evaluate_examples_nll_and_kl(
@@ -499,13 +722,187 @@ def _topk_kl_divergence(
     t_log_probs: mx.array,
 ) -> mx.array:
     """Forward KL(teacher || student) over the teacher's top-k tokens plus a lumped tail bin."""
-    s_log_probs = nn.log_softmax(student_logits.astype(mx.float32), axis=-1)
-    s_lp_k = mx.take_along_axis(s_log_probs, t_idx, axis=-1)
-    kl_head = mx.sum(t_probs * (t_log_probs - s_lp_k), axis=-1)
-    t_rem = mx.maximum(1.0 - mx.sum(t_probs, axis=-1), 0.0)
-    s_rem = mx.clip(1.0 - mx.sum(mx.exp(s_lp_k), axis=-1), 1e-7, 1.0)
-    kl_tail = mx.where(t_rem > 1e-7, t_rem * (mx.log(mx.maximum(t_rem, 1e-7)) - mx.log(s_rem)), 0.0)
-    return mx.mean(mx.maximum(kl_head + kl_tail, 0.0))
+    return fast_topk_kl_divergence(student_logits, t_idx, t_probs, t_log_probs)
+
+
+def _extract_topk_from_logprobs(
+    step_lp: mx.array, topk: int
+) -> tuple[mx.array, mx.array, mx.array]:
+    """Extract top-k indices on native dtype with exact float32 logsumexp renormalization."""
+    t_idx = mx.argpartition(-step_lp, kth=topk - 1, axis=-1)[..., :topk]
+    lse = mx.logsumexp(step_lp.astype(mx.float32), axis=-1, keepdims=True)
+    t_lpk = mx.take_along_axis(step_lp, t_idx, axis=-1).astype(mx.float32) - lse
+    t_pk = mx.exp(t_lpk)
+    return t_idx, t_pk.astype(mx.float16), t_lpk.astype(mx.float16)
+
+
+def _generate_teacher_with_topk(
+    model: Any,
+    tokenizer: Any,
+    pairs: list[tuple[str, str]],
+    t_prefixes: list[list[int]],
+    *,
+    max_tokens: int,
+    teacher_topk: int,
+    batch_size: int,
+) -> tuple[list[list[int]], list[tuple[np.ndarray, np.ndarray, np.ndarray]] | None]:
+    """Continuous-batching teacher generation with shared-prefix caching and zero-pass top-k logprobs.
+
+    Returns `(replies, topk_tuples)` where `topk_tuples` is `None` if the model/batch settings
+    require falling back to the explicit teacher forward pass (e.g. `batch_size <= 1` or
+    `teacher_topk <= 0` or `vocab <= teacher_topk`).
+    """
+    if batch_size <= 1 or len(t_prefixes) <= 1 or teacher_topk <= 0:
+        return (
+            _generate_teacher_replies(
+                model, tokenizer, t_prefixes, max_tokens=max_tokens, batch_size=batch_size
+            ),
+            None,
+        )
+
+    from mlx_lm.generate import BatchGenerator
+    from mlx_lm.models.cache import make_prompt_cache
+    from mlx_lm.sample_utils import make_sampler
+
+    eos = sorted(tokenizer.eos_token_ids)
+    sampler = make_sampler(temp=0.0)
+
+    # Deduplicate shared teacher system prompts by prefilling their prefix KV/SSM cache once
+    sys_groups: dict[str, list[int]] = {}
+    for i, (sp, _) in enumerate(pairs):
+        sys_groups.setdefault(sp, []).append(i)
+
+    shared_sys_caches: dict[str, tuple[list[int], list[Any]]] = {}
+    can_prefix_cache = hasattr(model, "layers") or hasattr(model, "language_model")
+    if can_prefix_cache:
+        for sp, idxs in sys_groups.items():
+            if len(idxs) < 2:
+                continue
+            probe = format_chat_prompt(tokenizer, sp, "IMPRINT_PREFIX_BOUNDARY_999")
+            if "IMPRINT_PREFIX_BOUNDARY_999" not in probe:
+                continue
+            head_str = probe.split("IMPRINT_PREFIX_BOUNDARY_999")[0]
+            head_ids = (
+                tokenizer.encode(head_str, add_special_tokens=False)
+                if hasattr(tokenizer, "apply_chat_template")
+                else tokenizer.encode(head_str)
+            )
+            if len(head_ids) < 16:
+                continue
+            try:
+                c = make_prompt_cache(model)
+                _ = model(mx.array([head_ids]), cache=c)
+                mx.eval([x.state for x in c])
+                shared_sys_caches[sp] = (head_ids, c)
+            except Exception:
+                shared_sys_caches.clear()
+                break
+
+    prompts_in: list[list[int]] = []
+    caches_in: list[list[Any] | None] = []
+    for i, (sp, _) in enumerate(pairs):
+        full_ids = t_prefixes[i]
+        if sp in shared_sys_caches:
+            head_ids, base_c = shared_sys_caches[sp]
+            if len(full_ids) > len(head_ids) and full_ids[: len(head_ids)] == head_ids:
+                prompts_in.append(full_ids[len(head_ids) :])
+                caches_in.append(copy.deepcopy(base_c))
+                continue
+        prompts_in.append(full_ids)
+        caches_in.append(None)
+
+    order = sorted(range(len(prompts_in)), key=lambda i: len(prompts_in[i]))
+    comp_bs = min(max(batch_size, 32), len(order))
+    pref_bs = min(max(batch_size, 16), len(order))
+    gen = BatchGenerator(
+        model,
+        max_tokens=max_tokens,
+        stop_tokens=[[t] for t in eos] if eos else None,
+        sampler=sampler,
+        prefill_batch_size=pref_bs,
+        completion_batch_size=comp_bs,
+    )
+    try:
+        uids = gen.insert(
+            [prompts_in[i] for i in order],
+            [max_tokens] * len(order),
+            caches=[caches_in[i] for i in order] if any(c is not None for c in caches_in) else None,
+        )
+        tok_lists: dict[int, list[int]] = {u: [] for u in uids}
+        idx_lists: dict[int, list[np.ndarray]] = {u: [] for u in uids}
+        pk_lists: dict[int, list[np.ndarray]] = {u: [] for u in uids}
+        lpk_lists: dict[int, list[np.ndarray]] = {u: [] for u in uids}
+        captured_topk = True
+        pending: tuple[list[int], list[int], mx.array, mx.array, mx.array] | None = None
+
+        while responses := gen.next_generated():
+            if captured_topk and all(
+                r.logprobs is not None and int(r.logprobs.shape[-1]) > teacher_topk
+                for r in responses
+            ):
+                step_lp = mx.stack([r.logprobs for r in responses], axis=0)
+                ti, tp, tlp = _extract_topk_from_logprobs(step_lp, teacher_topk)
+                mx.async_eval(ti, tp, tlp)
+                if pending is not None:
+                    pu, pt, pi, pp, plp = pending
+                    i_np = np.array(pi, dtype=np.int32)
+                    p_np = np.array(pp, dtype=np.float16)
+                    lp_np = np.array(plp, dtype=np.float16)
+                    for j, (u, tok) in enumerate(zip(pu, pt)):
+                        tok_lists[u].append(tok)
+                        idx_lists[u].append(i_np[j])
+                        pk_lists[u].append(p_np[j])
+                        lpk_lists[u].append(lp_np[j])
+                pending = (
+                    [r.uid for r in responses],
+                    [int(r.token) for r in responses],
+                    ti,
+                    tp,
+                    tlp,
+                )
+            else:
+                if pending is not None:
+                    pu, pt, _, _, _ = pending
+                    for u, tok in zip(pu, pt):
+                        tok_lists[u].append(tok)
+                    pending = None
+                captured_topk = False
+                for r in responses:
+                    tok_lists[r.uid].append(int(r.token))
+
+        if pending is not None:
+            pu, pt, pi, pp, plp = pending
+            i_np = np.array(pi, dtype=np.int32)
+            p_np = np.array(pp, dtype=np.float16)
+            lp_np = np.array(plp, dtype=np.float16)
+            for j, (u, tok) in enumerate(zip(pu, pt)):
+                tok_lists[u].append(tok)
+                idx_lists[u].append(i_np[j])
+                pk_lists[u].append(p_np[j])
+                lpk_lists[u].append(lp_np[j])
+    finally:
+        gen.close()
+
+    replies_out: list[list[int]] = [[] for _ in t_prefixes]
+    topk_out: list[tuple[np.ndarray, np.ndarray, np.ndarray]] | None = (
+        [None] * len(t_prefixes) if captured_topk else None  # type: ignore[list-item]
+    )
+    for sorted_pos, orig_idx in enumerate(order):
+        uid = uids[sorted_pos]
+        seq = tok_lists[uid]
+        if not seq:
+            captured_topk = False
+            topk_out = None
+            if eos:
+                seq = [eos[0]]
+        replies_out[orig_idx] = seq
+        if topk_out is not None:
+            topk_out[orig_idx] = (
+                np.stack(idx_lists[uid], axis=0),
+                np.stack(pk_lists[uid], axis=0),
+                np.stack(lpk_lists[uid], axis=0),
+            )
+    return replies_out, topk_out
 
 
 def _verify_qwen35_prefix_parity(
@@ -578,8 +975,14 @@ def precompute_distillation_cache(
     s_prefixes = [_chat_prefix_ids(tokenizer, student_system_prompt, msg) for _, msg in pairs]
 
     t0 = time.perf_counter()
-    replies = _generate_teacher_replies(
-        handle.model, tokenizer, t_prefixes, max_tokens=max_tokens, batch_size=gen_batch_size
+    replies, inline_topk = _generate_teacher_with_topk(
+        handle.model,
+        tokenizer,
+        pairs,
+        t_prefixes,
+        max_tokens=max_tokens,
+        teacher_topk=teacher_topk,
+        batch_size=gen_batch_size,
     )
     t_gen = time.perf_counter() - t0
 
@@ -588,27 +991,19 @@ def precompute_distillation_cache(
     arrays: dict[str, np.ndarray] = {}
     s_ids_list: list[list[int]] = []
     s_start_list: list[int] = []
-    for i, (t_prefix, s_prefix, reply) in enumerate(zip(t_prefixes, s_prefixes, replies)):
-        t_logits = handle.model(mx.array([t_prefix + reply]))[:, len(t_prefix) - 1 : -1, :]
-        vocab = int(t_logits.shape[-1])
-        s_ids = s_prefix + reply
-        s_start = len(s_prefix)
-        if 0 < teacher_topk < vocab:
-            t_lp = nn.log_softmax(t_logits.astype(mx.float32), axis=-1)
-            t_idx = mx.argpartition(-t_lp, kth=teacher_topk - 1, axis=-1)[..., :teacher_topk]
-            t_lpk = mx.take_along_axis(t_lp, t_idx, axis=-1)
-            t_pk = mx.exp(t_lpk)
-            mx.eval(t_idx, t_pk, t_lpk)
-            idx_np = np.array(t_idx[0], dtype=np.int32)
-            pk_np = np.array(t_pk[0], dtype=np.float32)
-            lpk_np = np.array(t_lpk[0], dtype=np.float32)
+    if inline_topk is not None:
+        for i, (s_prefix, reply, (idx_np, pk_np, lpk_np)) in enumerate(
+            zip(s_prefixes, replies, inline_topk)
+        ):
+            s_ids = s_prefix + reply
+            s_start = len(s_prefix)
             items.append(
                 DistillationCacheItem(
                     s_ids=s_ids,
                     s_start=s_start,
                     t_idx=idx_np,
-                    t_pk=pk_np,
-                    t_lpk=lpk_np,
+                    t_pk=pk_np.astype(np.float32),
+                    t_lpk=lpk_np.astype(np.float32),
                     is_anchor=is_anchor,
                 )
             )
@@ -618,19 +1013,51 @@ def precompute_distillation_cache(
                 arrays[f"lpk_{i}"] = lpk_np.astype(np.float16)
                 s_ids_list.append(s_ids)
                 s_start_list.append(s_start)
-        else:
-            mx.eval(t_logits)
-            items.append(
-                DistillationCacheItem(
-                    s_ids=s_ids,
-                    s_start=s_start,
-                    full_logits=t_logits,
-                    is_anchor=is_anchor,
+        t_teacher_fwd = 0.0
+    else:
+        for i, (t_prefix, s_prefix, reply) in enumerate(zip(t_prefixes, s_prefixes, replies)):
+            t_logits = handle.model(mx.array([t_prefix + reply]))[:, len(t_prefix) - 1 : -1, :]
+            vocab = int(t_logits.shape[-1])
+            s_ids = s_prefix + reply
+            s_start = len(s_prefix)
+            if 0 < teacher_topk < vocab:
+                t_lp = nn.log_softmax(t_logits.astype(mx.float32), axis=-1)
+                t_idx = mx.argpartition(-t_lp, kth=teacher_topk - 1, axis=-1)[..., :teacher_topk]
+                t_lpk = mx.take_along_axis(t_lp, t_idx, axis=-1)
+                t_pk = mx.exp(t_lpk)
+                mx.eval(t_idx, t_pk, t_lpk)
+                idx_np = np.array(t_idx[0], dtype=np.int32)
+                pk_np = np.array(t_pk[0], dtype=np.float32)
+                lpk_np = np.array(t_lpk[0], dtype=np.float32)
+                items.append(
+                    DistillationCacheItem(
+                        s_ids=s_ids,
+                        s_start=s_start,
+                        t_idx=idx_np,
+                        t_pk=pk_np,
+                        t_lpk=lpk_np,
+                        is_anchor=is_anchor,
+                    )
                 )
-            )
-        if (i + 1) % 32 == 0:
-            mx.clear_cache()
-    t_teacher_fwd = time.perf_counter() - t1
+                if cache_path is not None:
+                    arrays[f"idx_{i}"] = idx_np
+                    arrays[f"pk_{i}"] = pk_np.astype(np.float16)
+                    arrays[f"lpk_{i}"] = lpk_np.astype(np.float16)
+                    s_ids_list.append(s_ids)
+                    s_start_list.append(s_start)
+            else:
+                mx.eval(t_logits)
+                items.append(
+                    DistillationCacheItem(
+                        s_ids=s_ids,
+                        s_start=s_start,
+                        full_logits=t_logits,
+                        is_anchor=is_anchor,
+                    )
+                )
+            if (i + 1) % 32 == 0:
+                mx.clear_cache()
+        t_teacher_fwd = time.perf_counter() - t1
 
     if cache_path is not None and arrays:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -701,15 +1128,36 @@ def _eval_prepared_kl(
     use_prefix_cache: bool,
     start_idx: int,
 ) -> float:
+    if not prepared:
+        return 0.0
     handle.gate(True)
     handle.model.eval()
-    handle.refresh_cache()
+    infer_dtype = (
+        mx.bfloat16 if (use_prefix_cache and prepared[0][0].dtype == mx.bfloat16) else None
+    )
+    handle.refresh_cache(inference_dtype=infer_dtype)
     kls: list[float] = []
+    if use_prefix_cache:
+        s_logits_list = forward_qwen35_tail_logits_batched(
+            handle.model,
+            [p[0] for p in prepared],
+            [p[1] for p in prepared],
+            start_idx,
+            batch_size=12,
+            out_dtype=None,
+        )
+        for s_logits, (_, _, target, _) in zip(s_logits_list, prepared):
+            kl = (
+                _topk_kl_divergence(s_logits, *target)
+                if isinstance(target, tuple)
+                else _kl_divergence(target, s_logits)
+            )
+            mx.eval(kl)
+            kls.append(float(kl.item()))
+        return float(np.mean(kls))
+
     for s_input, s_start, target, _ in prepared:
-        if use_prefix_cache:
-            s_logits = _forward_qwen35_tail(handle.model, s_input, start_idx, s_start)
-        else:
-            s_logits = handle.model(s_input)[:, s_start - 1 : -1, :]
+        s_logits = handle.model(s_input)[:, s_start - 1 : -1, :]
         kl = (
             _topk_kl_divergence(s_logits, *target)
             if isinstance(target, tuple)
@@ -717,7 +1165,7 @@ def _eval_prepared_kl(
         )
         mx.eval(kl)
         kls.append(float(kl.item()))
-    return float(np.mean(kls)) if kls else 0.0
+    return float(np.mean(kls))
 
 
 def train_from_distillation_cache(
@@ -777,20 +1225,56 @@ def train_from_distillation_cache(
         )
 
     t0 = time.perf_counter()
-    cached = [
-        _prepare_cached_item(
-            handle.model, it, use_prefix_cache=use_prefix_cache, start_idx=start_idx
+    if use_prefix_cache:
+        h_all = forward_qwen35_prefix_batched(
+            handle.model, [it.s_ids for it in all_items], start_idx, batch_size=16
         )
-        for it in all_items
-    ]
+        cached = []
+        for it, h_in in zip(all_items, h_all):
+            if it.t_idx is not None and it.t_pk is not None and it.t_lpk is not None:
+                target: mx.array | tuple[mx.array, mx.array, mx.array] = (
+                    mx.array(it.t_idx[None], dtype=mx.int32),
+                    mx.array(it.t_pk[None], dtype=mx.float32),
+                    mx.array(it.t_lpk[None], dtype=mx.float32),
+                )
+            elif it.full_logits is not None:
+                target = it.full_logits
+            else:
+                raise ValueError("DistillationCacheItem has neither top-k arrays nor full_logits")
+            cached.append((h_in, it.s_start, target, it.is_anchor))
+    else:
+        cached = [
+            _prepare_cached_item(
+                handle.model, it, use_prefix_cache=False, start_idx=start_idx
+            )
+            for it in all_items
+        ]
     t_prefix = time.perf_counter() - t0
 
-    val_prepared = [
-        _prepare_cached_item(
-            handle.model, it, use_prefix_cache=use_prefix_cache, start_idx=start_idx
+    if val_items and use_prefix_cache:
+        h_val = forward_qwen35_prefix_batched(
+            handle.model, [it.s_ids for it in val_items], start_idx, batch_size=16
         )
-        for it in (val_items or [])
-    ]
+        val_prepared = []
+        for it, h_in in zip(val_items, h_val):
+            if it.t_idx is not None and it.t_pk is not None and it.t_lpk is not None:
+                v_tgt: mx.array | tuple[mx.array, mx.array, mx.array] = (
+                    mx.array(it.t_idx[None], dtype=mx.int32),
+                    mx.array(it.t_pk[None], dtype=mx.float32),
+                    mx.array(it.t_lpk[None], dtype=mx.float32),
+                )
+            elif it.full_logits is not None:
+                v_tgt = it.full_logits
+            else:
+                raise ValueError("DistillationCacheItem has neither top-k arrays nor full_logits")
+            val_prepared.append((h_in, it.s_start, v_tgt, it.is_anchor))
+    else:
+        val_prepared = [
+            _prepare_cached_item(
+                handle.model, it, use_prefix_cache=use_prefix_cache, start_idx=start_idx
+            )
+            for it in (val_items or [])
+        ]
     val_kl_before = (
         _eval_prepared_kl(handle, val_prepared, use_prefix_cache=use_prefix_cache, start_idx=start_idx)
         if val_prepared
@@ -803,6 +1287,7 @@ def train_from_distillation_cache(
     optimizer = optim.AdamW(
         learning_rate=optim.cosine_decay(lr, max(steps, 1), lr * 0.1), weight_decay=0.01
     )
+    slot_dtype = mx.bfloat16 if (use_prefix_cache and cached[0][0].dtype == mx.bfloat16) else None
 
     def loss_fn(
         adapter_mod: Any,
@@ -811,7 +1296,12 @@ def train_from_distillation_cache(
         target: mx.array | tuple[mx.array, mx.array, mx.array],
     ) -> mx.array:
         handle.gate(True)
-        handle.set_training_slots(adapter_mod.materialize_slots())
+        slots = (
+            adapter_mod.materialize_slots(dtype=slot_dtype)
+            if slot_dtype is not None
+            else adapter_mod.materialize_slots()
+        )
+        handle.set_training_slots(slots)
         if use_prefix_cache:
             s_logits = _forward_qwen35_tail(handle.model, s_input, start_idx, s_start)
         else:
@@ -826,25 +1316,26 @@ def train_from_distillation_cache(
     teacher_curve: list[float] = []
     t1 = time.perf_counter()
     try:
-        try:
-            for idx in adapted:
-                layers[idx].train()
-            for step in range(steps):
-                if not order:
-                    order = list(rng.permutation(len(cached)))
-                s_input, s_start, target, anchor_flag = cached[order.pop()]
-                loss, grads = loss_and_grad(handle.adapter, s_input, s_start, target)
-                grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
-                optimizer.update(handle.adapter, grads)
-                mx.eval(handle.adapter.parameters(), optimizer.state, loss)
-                val = float(loss.item())
-                curve.append(val)
-                if not anchor_flag:
-                    teacher_curve.append(val)
-                if (step + 1) % 64 == 0:
-                    mx.clear_cache()
-        finally:
-            handle.model.eval()
+        with fast_gated_delta_context():
+            try:
+                for idx in adapted:
+                    layers[idx].train()
+                for step in range(steps):
+                    if not order:
+                        order = list(rng.permutation(len(cached)))
+                    s_input, s_start, target, anchor_flag = cached[order.pop()]
+                    loss, grads = loss_and_grad(handle.adapter, s_input, s_start, target)
+                    grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
+                    optimizer.update(handle.adapter, grads)
+                    mx.eval(handle.adapter.parameters(), optimizer.state, loss)
+                    val = float(loss.item())
+                    curve.append(val)
+                    if not anchor_flag:
+                        teacher_curve.append(val)
+                    if (step + 1) % 64 == 0:
+                        mx.clear_cache()
+            finally:
+                handle.model.eval()
         t_train = time.perf_counter() - t1
         handle.refresh_cache()
         val_kl_after = (

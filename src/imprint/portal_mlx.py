@@ -406,15 +406,38 @@ class PorTALAdapter(nn.Module):
             num_experts=num_experts,
             num_layers=num_layers,
         )
+        align_groups: dict[str, list[int]] = {}
+        for sp in resolved:
+            align_groups.setdefault(sp.align_key, []).append(sp.slot)
+        self._align_groups: tuple[tuple[str, tuple[int, ...]], ...] = tuple(
+            (k, tuple(v)) for k, v in align_groups.items()
+        )
 
-    def materialize_slots(self) -> list[tuple[mx.array, mx.array]]:
+    def materialize_slots(self, *, dtype: mx.Dtype | None = None) -> list[tuple[mx.array, mx.array]]:
+        """Materialize `(A, B)` for every adapted slot using one batched matmul per `align_key`."""
         a_hats, b_hats = self.core.generate_canonical(self.z_user)
-        slots: list[tuple[mx.array, mx.array]] = []
-        for sp in self.specs:
-            slots.append(
-                self.alignment.map_slot(sp.proj_name, a_hats[sp.slot], b_hats[sp.slot], sp.align_key)
-            )
-        return slots
+        slots: list[tuple[mx.array, mx.array] | None] = [None] * len(self.specs)
+        for key, slot_idxs in self._align_groups:
+            p_in = getattr(self.alignment, f"p_in_{key}")
+            p_out = getattr(self.alignment, f"p_out_{key}")
+            if len(slot_idxs) == 1:
+                sl = slot_idxs[0]
+                a_m = p_in @ a_hats[sl]
+                b_m = b_hats[sl] @ p_out
+                if dtype is not None:
+                    a_m = a_m.astype(dtype)
+                    b_m = b_m.astype(dtype)
+                slots[sl] = (a_m, b_m)
+            else:
+                idx_arr = mx.array(slot_idxs, dtype=mx.int32)
+                a_g = p_in[None, :, :] @ a_hats[idx_arr]
+                b_g = b_hats[idx_arr] @ p_out[None, :, :]
+                if dtype is not None:
+                    a_g = a_g.astype(dtype)
+                    b_g = b_g.astype(dtype)
+                for j, sl in enumerate(slot_idxs):
+                    slots[sl] = (a_g[j], b_g[j])
+        return slots  # type: ignore[return-value]
 
     def soul_bytes(self) -> int:
         return int(self.z_user.size * 4)
