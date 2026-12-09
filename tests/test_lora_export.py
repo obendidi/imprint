@@ -183,3 +183,45 @@ def test_peft_export_reads_alpha_from_meta_and_guards_router_bias(
         raw_params = {k: npz[k] for k in npz.files}
     with pytest.raises(ValueError, match="metadata JSON"):
         materialize_lora(raw_params)
+
+
+def test_peft_export_from_cartridge_and_unambiguous_moe_targets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from imprint.cartridge import convert_legacy_bundle
+    from imprint.contracts import BaseRef
+    from imprint.lora_export import HF_TARGETS, export_cartridge_to_peft
+
+    # Check dense and small-tier presets are registered
+    assert "mlx-community/Llama-3.2-3B-Instruct-4bit" in HF_TARGETS
+    assert "mlx-community/Qwen3-1.7B-4bit" in HF_TARGETS
+
+    adapter, bundle = _trained_bundle(tmp_path)
+    monkeypatch.setitem(
+        lora_export.HF_TARGETS,
+        "test/moe",
+        HFTarget("org/moe", num_hidden_layers=5, module_template="model.layers.{layer}.mlp.shared_expert.{proj}"),
+    )
+    soul = tmp_path / "moe.soul"
+    convert_legacy_bundle(
+        bundle,
+        dest=soul,
+        base=BaseRef(model_id="test/moe", revision="c" * 40),
+        alpha=16.0,
+    )
+    summary = export_cartridge_to_peft(soul, tmp_path / "peft_out")
+    assert summary["lora_alpha"] == 16.0
+    assert summary["layers"] == [3, 4]
+    cfg = json.loads((tmp_path / "peft_out" / "adapter_config.json").read_text())
+    # MoE target_modules must be scoped to shared_expert.* so PEFT does not match routed experts
+    assert cfg["target_modules"] == [
+        "shared_expert.gate_proj",
+        "shared_expert.up_proj",
+        "shared_expert.down_proj",
+    ]
+    tensors = load_file(str(tmp_path / "peft_out" / "adapter_model.safetensors"))
+    a_mx, b_mx = adapter.materialize_slots()[0]
+    la = tensors["base_model.model.model.layers.3.mlp.shared_expert.gate_proj.lora_A.weight"]
+    lb = tensors["base_model.model.model.layers.3.mlp.shared_expert.gate_proj.lora_B.weight"]
+    np.testing.assert_allclose(la.T, np.array(a_mx), rtol=1e-4, atol=1e-6)
+    np.testing.assert_allclose(lb.T, np.array(b_mx), rtol=1e-4, atol=1e-6)
