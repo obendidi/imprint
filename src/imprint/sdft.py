@@ -16,7 +16,9 @@ import copy
 import hashlib
 import json
 import os
+import threading
 import time
+import weakref
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -64,6 +66,102 @@ class ConsolidationMetrics:
     visited_indices: tuple[int, ...] = ()
 
 
+_EOT_SUFFIX_CACHE: weakref.WeakKeyDictionary[Any, str] = weakref.WeakKeyDictionary()
+_SLICED_LOGITS_MODELS = frozenset({"llama", "qwen2", "qwen3", "qwen3_moe", "mistral", "gemma4", "gemma4_text"})
+
+
+def _assistant_turn_suffix(tokenizer: Any) -> str:
+    """Detect the chat template's real assistant end-of-turn token (e.g. `<turn|>` on Gemma-4)."""
+    try:
+        cached = _EOT_SUFFIX_CACHE.get(tokenizer)
+        if cached is not None:
+            return cached
+    except TypeError:
+        pass
+
+    fallback = getattr(tokenizer, "eos_token", None) or ""
+    suffix = fallback
+    if hasattr(tokenizer, "apply_chat_template"):
+        probe = "__IMPRINT_EOT_PROBE_7391__"
+        msgs = [
+            {"role": "user", "content": "hi"},
+            {"role": "assistant", "content": probe},
+        ]
+        rendered: str | None = None
+        for kwargs in (
+            {"tokenize": False, "add_generation_prompt": False, "enable_thinking": False},
+            {"tokenize": False, "add_generation_prompt": False},
+        ):
+            try:
+                rendered = tokenizer.apply_chat_template(msgs, **kwargs)
+                break
+            except Exception:
+                continue
+        if isinstance(rendered, str) and probe in rendered:
+            tail = rendered.split(probe, 1)[1].rstrip("\r\n")
+            if tail:
+                suffix = tail
+
+    try:
+        _EOT_SUFFIX_CACHE[tokenizer] = suffix
+    except TypeError:
+        pass
+    return suffix
+
+
+def _infer_model_dtype(model: Any) -> mx.Dtype | None:
+    """Return `mx.bfloat16` or `mx.float16` when the base model runs in low precision, else `None`."""
+    lm = getattr(model, "language_model", model)
+    inner = getattr(lm, "model", lm)
+    candidates: list[Any] = []
+    embed = getattr(inner, "embed_tokens", None)
+    if embed is not None:
+        candidates.extend([getattr(embed, "scales", None), getattr(embed, "weight", None)])
+    norm = getattr(inner, "norm", None)
+    if norm is not None:
+        candidates.append(getattr(norm, "weight", None))
+    lm_head = getattr(lm, "lm_head", None)
+    if lm_head is not None:
+        candidates.extend([getattr(lm_head, "scales", None), getattr(lm_head, "weight", None)])
+    for arr in candidates:
+        if isinstance(arr, mx.array) and arr.dtype in (mx.bfloat16, mx.float16):
+            return arr.dtype
+    return None
+
+
+def _forward_sliced_logits(model: Any, token_ids: mx.array, resp_start: int) -> mx.array:
+    """Compute response-span logits `[1, L_resp, V]` slicing BEFORE `lm_head` whenever supported."""
+    if _supports_qwen35_prefix_cache(model):
+        h0 = _forward_qwen35_prefix(model, token_ids, 0)
+        return _forward_qwen35_tail(model, h0, 0, resp_start)
+
+    mtype = str(getattr(model, "model_type", ""))
+    lm = getattr(model, "language_model", model)
+    lm_type = str(getattr(lm, "model_type", mtype))
+    if mtype in _SLICED_LOGITS_MODELS or lm_type in _SLICED_LOGITS_MODELS:
+        inner = getattr(lm, "model", None)
+        if inner is not None and callable(inner):
+            h = inner(token_ids)[:, resp_start - 1 : -1, :]
+            tied = bool(
+                getattr(
+                    lm,
+                    "tie_word_embeddings",
+                    getattr(getattr(lm, "args", None), "tie_word_embeddings", False),
+                )
+            )
+            if tied and hasattr(inner, "embed_tokens") and hasattr(inner.embed_tokens, "as_linear"):
+                logits = inner.embed_tokens.as_linear(h)
+            elif hasattr(lm, "lm_head") and lm.lm_head is not None:
+                logits = lm.lm_head(h)
+            else:
+                return model(token_ids)[:, resp_start - 1 : -1, :]
+            softcap = getattr(lm, "final_logit_softcapping", None)
+            if softcap is not None:
+                logits = mx.tanh(logits / softcap) * softcap
+            return logits
+    return model(token_ids)[:, resp_start - 1 : -1, :]
+
+
 def _encode_pair(
     tokenizer: Any,
     system_prompt: str,
@@ -73,14 +171,14 @@ def _encode_pair(
 ) -> tuple[mx.array, int]:
     """Encode a chat turn into `(token_ids [1, T], response_start_idx)`.
 
-    Constructs `full = prefix + assistant_response + eos` from the exact generation prompt
-    so training and inference prefixes are guaranteed identical across Qwen3.6 and Gemma-4.
+    Constructs `full = prefix + assistant_response + turn_eot` from the exact generation prompt
+    so training and inference prefixes AND turn terminators match across Qwen3.6, Gemma-4, and Llama.
     """
     if hasattr(tokenizer, "apply_chat_template"):
         prefix_str = format_chat_prompt(tokenizer, system_prompt, user_prompt)
-        eos = getattr(tokenizer, "eos_token", None) or ""
+        eot = _assistant_turn_suffix(tokenizer)
         prefix_ids = tokenizer.encode(prefix_str, add_special_tokens=False)
-        resp_ids = tokenizer.encode(assistant_response + eos, add_special_tokens=False)
+        resp_ids = tokenizer.encode(assistant_response + eot, add_special_tokens=False)
         full_ids = prefix_ids + resp_ids
     else:
         prefix_text = format_chat_prompt(tokenizer, system_prompt, user_prompt)
@@ -104,10 +202,8 @@ def _sequence_nll_and_logits(
     token_ids: mx.array,
     resp_start: int,
 ) -> tuple[mx.array, mx.array]:
-    """Return `(mean_nll_on_response, response_logits [1, L, V])`."""
-    logits = model(token_ids)
-    # Predict token t from logits at t-1
-    resp_logits = logits[:, resp_start - 1 : -1, :]
+    """Return `(mean_nll_on_response, response_logits [1, L, V])` with sliced `lm_head`."""
+    resp_logits = _forward_sliced_logits(model, token_ids, resp_start)
     targets = token_ids[:, resp_start:]
     ce = nn.losses.cross_entropy(resp_logits, targets, reduction="mean")
     return ce, resp_logits
@@ -197,6 +293,7 @@ def _run_sdft_fast_qwen35(
     start_idx: int,
     backup: list[tuple[str, mx.array]],
     t0: float,
+    cancel: threading.Event | None = None,
 ) -> ConsolidationMetrics:
     """Fast path for Qwen3.5/3.6: batched frozen-prefix + collapsed KL + zero-ckpt Metal GDN."""
     from imprint.portal_mlx import get_model_layers
@@ -319,6 +416,8 @@ def _run_sdft_fast_qwen35(
                 for idx in adapted_layer_idxs:
                     layers[idx].train()
                 for step in range(steps):
+                    if cancel is not None and cancel.is_set():
+                        raise InterruptedError("SDFT consolidation cancelled.")
                     ex_idx = step % len(comb_items)
                     visited.add(ex_idx)
                     h_in, rs, tgt, comb_q, ce_w, kl_scale = comb_items[ex_idx]
@@ -373,6 +472,7 @@ def run_sdft_consolidation(
     kl_weight: float = 0.08,
     max_kl_gate: float = 1.5,
     max_seq_len: int = 512,
+    cancel: threading.Event | None = None,
 ) -> ConsolidationMetrics:
     """Consolidate user voice & corrections into PorTAL weights with KL guard and rollback gate."""
     t0 = time.perf_counter()
@@ -394,7 +494,7 @@ def run_sdft_consolidation(
 
     adapted_sorted = sorted({sp.layer_idx for sp in handle.specs})
     start_idx = min(adapted_sorted) if adapted_sorted else 0
-    if cache_ref_logits and start_idx > 0 and _supports_qwen35_prefix_cache(handle.model):
+    if cache_ref_logits and _supports_qwen35_prefix_cache(handle.model):
         return _run_sdft_fast_qwen35(
             handle,
             tokenizer,
@@ -409,6 +509,7 @@ def run_sdft_consolidation(
             start_idx=start_idx,
             backup=backup,
             t0=t0,
+            cancel=cancel,
         )
 
     # Pre-encode examples; cache ref logits in bfloat16 for small sets or compute on-the-fly for large sets
@@ -457,11 +558,17 @@ def run_sdft_consolidation(
 
     lr_schedule = optim.cosine_decay(lr, max(steps, 1), lr * 0.1)
     optimizer = optim.AdamW(learning_rate=lr_schedule, weight_decay=0.01)
+    slot_dtype = _infer_model_dtype(handle.model)
 
     def loss_fn(adapter_mod: Any, ids: mx.array, resp_start: int, base_logits: mx.array, teacher_logits: mx.array | None) -> mx.array:
         # Force fresh materialization inside autograd graph
         handle.gate(True)
-        handle.set_training_slots(adapter_mod.materialize_slots())
+        slots = (
+            adapter_mod.materialize_slots(dtype=slot_dtype)
+            if slot_dtype is not None
+            else adapter_mod.materialize_slots()
+        )
+        handle.set_training_slots(slots)
         ce, student_logits = _sequence_nll_and_logits(handle.model, ids, resp_start)
         kl_base = _kl_divergence(student_logits, base_logits)
         loss = ce + kl_weight * kl_base
@@ -487,6 +594,8 @@ def run_sdft_consolidation(
                     layers[idx].train()
 
                 for step in range(steps):
+                    if cancel is not None and cancel.is_set():
+                        raise InterruptedError("SDFT consolidation cancelled.")
                     ex_idx = step % len(encoded)
                     visited.add(ex_idx)
                     ids, resp_start, base_logits, t_pair, teacher_logits = encoded[ex_idx]
@@ -1133,7 +1242,9 @@ def _eval_prepared_kl(
     handle.gate(True)
     handle.model.eval()
     infer_dtype = (
-        mx.bfloat16 if (use_prefix_cache and prepared[0][0].dtype == mx.bfloat16) else None
+        mx.bfloat16
+        if (use_prefix_cache and prepared[0][0].dtype == mx.bfloat16)
+        else _infer_model_dtype(handle.model)
     )
     handle.refresh_cache(inference_dtype=infer_dtype)
     kls: list[float] = []
@@ -1157,7 +1268,7 @@ def _eval_prepared_kl(
         return float(np.mean(kls))
 
     for s_input, s_start, target, _ in prepared:
-        s_logits = handle.model(s_input)[:, s_start - 1 : -1, :]
+        s_logits = _forward_sliced_logits(handle.model, s_input, s_start)
         kl = (
             _topk_kl_divergence(s_logits, *target)
             if isinstance(target, tuple)
@@ -1166,6 +1277,26 @@ def _eval_prepared_kl(
         mx.eval(kl)
         kls.append(float(kl.item()))
     return float(np.mean(kls))
+
+
+def _tree_add(a: Any, b: Any) -> Any:
+    if isinstance(a, dict):
+        return {k: _tree_add(a[k], b[k]) for k in a}
+    if isinstance(a, list):
+        return [_tree_add(x, y) for x, y in zip(a, b)]
+    if isinstance(a, tuple):
+        return tuple(_tree_add(x, y) for x, y in zip(a, b))
+    return a + b
+
+
+def _tree_scale(a: Any, scale: float) -> Any:
+    if isinstance(a, dict):
+        return {k: _tree_scale(v, scale) for k, v in a.items()}
+    if isinstance(a, list):
+        return [_tree_scale(x, scale) for x in a]
+    if isinstance(a, tuple):
+        return tuple(_tree_scale(x, scale) for x in a)
+    return a * scale
 
 
 def train_from_distillation_cache(
@@ -1178,6 +1309,8 @@ def train_from_distillation_cache(
     lr: float = 5e-4,
     cache_frozen_prefix: bool = True,
     seed: int = 0,
+    grad_accum: int = 1,
+    cancel: threading.Event | None = None,
 ) -> DistillationMetrics:
     """Train a soul adapter from precomputed teacher distillation items with rollback on error."""
     t_all = time.perf_counter()
@@ -1196,9 +1329,7 @@ def train_from_distillation_cache(
     layers = get_model_layers(handle.model)
     adapted = sorted({sp.layer_idx for sp in handle.specs})
     start_idx = min(adapted) if adapted else 0
-    use_prefix_cache = (
-        cache_frozen_prefix and start_idx > 0 and _supports_qwen35_prefix_cache(handle.model)
-    )
+    use_prefix_cache = cache_frozen_prefix and _supports_qwen35_prefix_cache(handle.model)
 
     backup = _snapshot_adapter(handle)
     handle.gate(False)
@@ -1284,10 +1415,17 @@ def train_from_distillation_cache(
     mx.random.seed(seed)
     rng = np.random.default_rng(seed)
     handle.adapter.unfreeze_all_for_source_fit()
+    accum = max(1, int(grad_accum))
+    opt_steps = max(1, (steps + accum - 1) // accum)
+    cur_lr = float(lr)
     optimizer = optim.AdamW(
-        learning_rate=optim.cosine_decay(lr, max(steps, 1), lr * 0.1), weight_decay=0.01
+        learning_rate=optim.cosine_decay(cur_lr, opt_steps, cur_lr * 0.1), weight_decay=0.01
     )
-    slot_dtype = mx.bfloat16 if (use_prefix_cache and cached[0][0].dtype == mx.bfloat16) else None
+    slot_dtype = (
+        mx.bfloat16
+        if (use_prefix_cache and cached[0][0].dtype == mx.bfloat16)
+        else _infer_model_dtype(handle.model)
+    )
 
     def loss_fn(
         adapter_mod: Any,
@@ -1305,7 +1443,7 @@ def train_from_distillation_cache(
         if use_prefix_cache:
             s_logits = _forward_qwen35_tail(handle.model, s_input, start_idx, s_start)
         else:
-            s_logits = handle.model(s_input)[:, s_start - 1 : -1, :]
+            s_logits = _forward_sliced_logits(handle.model, s_input, s_start)
         if isinstance(target, tuple):
             return _topk_kl_divergence(s_logits, *target)
         return _kl_divergence(target, s_logits)
@@ -1314,6 +1452,11 @@ def train_from_distillation_cache(
     order: list[int] = []
     curve: list[float] = []
     teacher_curve: list[float] = []
+    safe_ckpt = _snapshot_adapter(handle)
+    ema_loss: float | None = None
+    accum_grads: Any = None
+    accum_count = 0
+    opt_updates = 0
     t1 = time.perf_counter()
     try:
         with fast_gated_delta_context():
@@ -1321,17 +1464,54 @@ def train_from_distillation_cache(
                 for idx in adapted:
                     layers[idx].train()
                 for step in range(steps):
+                    if cancel is not None and cancel.is_set():
+                        raise InterruptedError("Distillation training cancelled.")
                     if not order:
                         order = list(rng.permutation(len(cached)))
                     s_input, s_start, target, anchor_flag = cached[order.pop()]
                     loss, grads = loss_and_grad(handle.adapter, s_input, s_start, target)
-                    grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
-                    optimizer.update(handle.adapter, grads)
-                    mx.eval(handle.adapter.parameters(), optimizer.state, loss)
+                    mx.eval(loss)
                     val = float(loss.item())
+
+                    # Divergence / NaN guard: restore last clean checkpoint & halve LR on explosion
+                    if not np.isfinite(val) or (
+                        ema_loss is not None and val > max(8.0, 5.0 * ema_loss)
+                    ):
+                        handle.adapter.load_weights(safe_ckpt, strict=False)
+                        accum_grads = None
+                        accum_count = 0
+                        cur_lr = max(cur_lr * 0.5, 1e-5)
+                        rem_updates = max(1, opt_steps - opt_updates)
+                        optimizer = optim.AdamW(
+                            learning_rate=optim.cosine_decay(cur_lr, rem_updates, cur_lr * 0.1),
+                            weight_decay=0.01,
+                        )
+                        continue
+
+                    if ema_loss is None:
+                        ema_loss = val
+                    else:
+                        ema_loss = 0.85 * ema_loss + 0.15 * val
+
+                    accum_grads = grads if accum_grads is None else _tree_add(accum_grads, grads)
+                    # Evaluate accumulated gradients immediately so prior micro-step graphs release memory
+                    mx.eval(accum_grads)
+                    accum_count += 1
                     curve.append(val)
                     if not anchor_flag:
                         teacher_curve.append(val)
+
+                    if accum_count >= accum or step == steps - 1:
+                        if accum_count > 1:
+                            accum_grads = _tree_scale(accum_grads, 1.0 / float(accum_count))
+                        clipped, _ = optim.clip_grad_norm(accum_grads, max_norm=1.0)
+                        optimizer.update(handle.adapter, clipped)
+                        mx.eval(handle.adapter.parameters(), optimizer.state)
+                        accum_grads = None
+                        accum_count = 0
+                        opt_updates += 1
+                        if opt_updates % 4 == 0:
+                            safe_ckpt = _snapshot_adapter(handle)
                     if (step + 1) % 64 == 0:
                         mx.clear_cache()
             finally:

@@ -876,12 +876,12 @@
     <section class="view" id="view-soul">
       <div class="grid-2">
         <div class="card">
-          <h3>Trained adapter &amp; 1 KB hub vector</h3>
+          <h3>Trained adapter &amp; 1 KB hub vector <span class="badge" style="font-size:11px; margin-left:6px;">[Experimental Lab: Hub]</span></h3>
           <p class="muted">
-            Sleep consolidation trains a local PorTAL adapter (<code>active_imprint.npz</code>, exportable to PEFT /
-            vLLM / llama.cpp) whose portable user latent <code>z_user</code> is <code>1,024 bytes</code>. Separately,
-            the experimental Platonic hub saves a <code>1,024-byte</code> <code>soul.json</code> vector that can steer
-            calibrated Gemma-4 or Llama-3.2 models with zero training.
+            Sleep consolidation trains a local PorTAL adapter (<code>active_imprint.npz</code>, or portable
+            <code>.soul</code> cartridge via CLI, exportable to PEFT / vLLM / llama.cpp). Separately,
+            the <strong>[Experimental Lab]</strong> Platonic hub saves a <code>1,024-byte</code> <code>soul.json</code>
+            vector that can steer calibrated Gemma-4 or Llama-3.2 models with zero training.
           </p>
           <div class="kv"><span class="k">Active imprint</span><span class="v" id="soulKind">—</span></div>
           <div class="kv"><span class="k">Hub vector (experimental)</span><span class="v" style="max-width:300px;" id="soulOrigin">none yet</span></div>
@@ -896,12 +896,12 @@
           </label>
 
           <div style="display:flex; gap:10px; margin-top:6px;">
-            <button class="btn secondary" id="btnExportSoul">Download soul + data (JSON)</button>
+            <button class="btn secondary" id="btnExportSoul">Legacy workbench backup (JSON, includes raw text)</button>
           </div>
         </div>
 
         <div class="card">
-          <h3>Switch model (upgrade without re-learning)</h3>
+          <h3>Switch model <span class="badge" style="font-size:11px; margin-left:6px;">[Experimental Lab: 0-step hub]</span></h3>
           <p class="muted">
             With <strong>0 align steps</strong>, your 1 KB soul steers the new model through the hub with no training
             (Gemma-4 or Llama-3.2). Above 0, the trained adapter is kept and only its thin alignment layer is retrained
@@ -924,7 +924,7 @@
         </div>
 
         <div class="card">
-          <h3>Cold start from 4 messages</h3>
+          <h3>Cold start from 4 messages <span class="badge" style="font-size:11px; margin-left:6px;">[Experimental Lab]</span></h3>
           <p class="muted">
             Paste up to 4 messages written in the voice you want, separated by a line containing only <code style="white-space:nowrap;">---</code>.
             Imprint predicts a 1 KB soul with no training and applies it to the loaded model if the hub can steer it

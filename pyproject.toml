@@ -6,12 +6,12 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Ouail Bendidi" }]
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.14"
 dependencies = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.32.0",
     "pydantic>=2.9.0",
-    "mlx-lm==0.32.2",
+    "mlx-lm==0.32.2; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "huggingface-hub>=0.30.0",
     "numpy>=1.26.0",
     "onnxruntime>=1.20.0",
@@ -42,7 +42,7 @@ Repository = "https://github.com/obendidi/imprint"
 Issues = "https://github.com/obendidi/imprint/issues"
 
 [project.scripts]
-imprint = "imprint.api:main"
+imprint = "imprint.cli:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -61,3 +61,6 @@ ignore = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "live_gpu: tests requiring live multi-GB MLX checkpoints",
+]

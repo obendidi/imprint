@@ -448,10 +448,81 @@ def _mx(x: np.ndarray | None) -> mx.array | None:
     return None if x is None else mx.array(np.asarray(x, np.float32))
 
 
+GEMMA4_CONTROL_TOKEN_STRINGS: tuple[str, ...] = ("<|think|>", "<|channel>", "<channel|>")
+
+
+def resolve_gemma4_control_token_ids(tokenizer: Any) -> list[int]:
+    """Return distinct token IDs for Gemma-4 thought/channel control tokens if present in `tokenizer`."""
+    ids: list[int] = []
+    for tok_str in GEMMA4_CONTROL_TOKEN_STRINGS:
+        tid: int | None = None
+        if hasattr(tokenizer, "convert_tokens_to_ids"):
+            cand = tokenizer.convert_tokens_to_ids(tok_str)
+            if isinstance(cand, int) and cand >= 0:
+                tid = cand
+        if tid is None and hasattr(tokenizer, "encode"):
+            enc = tokenizer.encode(tok_str, add_special_tokens=False)
+            if len(enc) == 1:
+                tid = int(enc[0])
+        if tid is not None and tid not in ids:
+            ids.append(tid)
+    return ids
+
+
+def _extract_control_token_basis(model: Any, tokenizer: Any) -> np.ndarray | None:
+    """Return an orthonormal `[hidden_dim, k]` basis of Gemma-4 control-token embedding rows."""
+    ids = resolve_gemma4_control_token_ids(tokenizer)
+    if not ids:
+        return None
+    inner = getattr(getattr(model, "language_model", model), "model", None)
+    embed = getattr(inner, "embed_tokens", None)
+    if embed is None:
+        return None
+    emb_rows = embed(mx.array(ids, dtype=mx.int32)).astype(mx.float32)
+    mx.eval(emb_rows)
+    mat = np.array(emb_rows, dtype=np.float64, copy=True)  # [k, d]
+    if mat.ndim != 2 or mat.shape[0] == 0:
+        return None
+    q, _ = np.linalg.qr(mat.T, mode="reduced")  # [d, k]
+    return q
+
+
+def _project_off_basis(vec: np.ndarray, basis: np.ndarray) -> np.ndarray:
+    v = np.asarray(vec, dtype=np.float64)
+    if v.shape == (basis.shape[0],):
+        return (v - basis @ (basis.T @ v)).astype(vec.dtype)
+    return vec
+
+
+def orthogonalize_control_tokens(
+    model: Any,
+    tokenizer: Any,
+    vecs: dict[int, np.ndarray],
+    *,
+    final_layer: int,
+) -> dict[int, np.ndarray]:
+    """Project `vecs[final_layer]` orthogonal to Gemma-4 `<|think|>` / `<|channel>` / `<channel|>` embeddings."""
+    if final_layer not in vecs:
+        return dict(vecs)
+    basis = _extract_control_token_basis(model, tokenizer)
+    if basis is None:
+        return dict(vecs)
+    out = dict(vecs)
+    out[final_layer] = _project_off_basis(out[final_layer], basis)
+    return out
+
+
 class TargetSoulHandle:
     """Residual-stream steering handle; `gate(False)` returns the untouched base layer outputs."""
 
-    def __init__(self, model: Any, model_key: str, hub: HubState) -> None:
+    def __init__(
+        self,
+        model: Any,
+        model_key: str,
+        hub: HubState,
+        *,
+        tokenizer: Any | None = None,
+    ) -> None:
         _require_null_space(hub, model_key)
         self.model = model
         self.model_key = model_key
@@ -462,6 +533,14 @@ class TargetSoulHandle:
         self._wrappers: dict[int, _SteerLayerWrapper] = {}
         self._originals: dict[int, Any] = {}
         self._causal = hub.payload.get("causal", {}).get(model_key)
+        self._ctrl_basis: np.ndarray | None = (
+            _extract_control_token_basis(model, tokenizer)
+            if (model_key == "gemma4" and tokenizer is not None)
+            else None
+        )
+        self._final_slot_layer = max(
+            hub.payload["slots"][j][model_key]["layer"] for j in range(N_SLOTS)
+        )
         c = self._causal or {}
         self._detached = False
         for j in range(N_SLOTS):
@@ -471,12 +550,21 @@ class TargetSoulHandle:
         for j in range(N_SLOTS):
             li = hub.payload["slots"][j][model_key]["layer"]
             self._originals[li] = self._layers[li]
+            v_mat = c["V"][j] if "V" in c else None
+            if (
+                v_mat is not None
+                and self._ctrl_basis is not None
+                and li == self._final_slot_layer
+                and v_mat.shape[-1] == self._ctrl_basis.shape[0]
+            ):
+                v64 = np.asarray(v_mat, dtype=np.float64)
+                v_mat = (v64 - (v64 @ self._ctrl_basis) @ self._ctrl_basis.T).astype(np.float32)
             self._wrappers[li] = _SteerLayerWrapper(
                 self._layers[li],
                 _mx(c["u"][j]) if c else None,
                 float(c["b"][j]) if c else 0.0,
                 _mx(c["U"][j]) if "U" in c else None,
-                _mx(c["V"][j]) if "V" in c else None,
+                _mx(v_mat),
             )
             self._layers[li] = self._wrappers[li]
 
@@ -491,6 +579,10 @@ class TargetSoulHandle:
         t0 = time.perf_counter()
         self.active_z = np.asarray(z_user, dtype=np.float32).reshape(self.hub.latent_dim)
         vecs, ratio = decode_steering(self.hub, self.model_key, self.active_z)
+        if self._ctrl_basis is not None and self._final_slot_layer in vecs:
+            vecs[self._final_slot_layer] = _project_off_basis(
+                vecs[self._final_slot_layer], self._ctrl_basis
+            )
         for li, v in vecs.items():
             self._wrappers[li]._steer = mx.array(v.astype(np.float32))
         if self._causal is not None and "G" in self._causal:

@@ -1,6 +1,41 @@
 # Soul file format
 
-**A hub soul is a JSON file holding 256 little-endian float32 numbers (1,024 bytes) in base64, plus where they came from.** This page specifies version 1 of the format, `imprint-hub-soul/v1`, as written to `data/imprints/soul.json` and returned in exports.
+Imprint uses two versioned file formats:
+
+1. **`.soul` cartridge (`imprint-cartridge/v1`)** — the portable, immutable ZIP archive for trained voice adapters served by `imprint chat`, `imprint serve`, and the OpenAI `/v1` API.
+2. **Experimental hub soul (`imprint-hub-soul/v1`)** — a 1,024-byte base64 JSON coordinate vector (`data/imprints/soul.json`) used by the experimental 0-step cross-family hub and cold start.
+
+## `.soul` cartridge (`imprint-cartridge/v1`)
+
+A `.soul` file is an uncompressed (`ZIP_STORED`), deterministic ZIP archive validated by `src/imprint/cartridge.py` against `src/imprint/cartridge-v1.schema.json`. It contains **only** weights, strict manifest metadata, and an optional specimen card — never raw training text or conversation history.
+
+### Allowed archive members
+
+| Member | Required | Purpose |
+| :--- | :--- | :--- |
+| `manifest.json` | Yes | Format (`imprint-cartridge/v1`), `payload_kind`, pinned `base_model` and 40-hex `revision`, `portal` slot architecture, and byte-length + SHA-256 inventory for every other member. |
+| `adapter.safetensors` | For `portal_full` | Float32 PorTAL tensors (`z_user`, `core.*`, `alignment.*`) with no free-text `__metadata__`. |
+| `z_user.f32` | For `portal_linear_256` | Reserved 1,024-byte (256 × little-endian float32) latent payload for a shared base-model decoder (`decoder_sha256`). |
+| `card.md` | Optional (≤64 KiB) | 8-question base-vs-soul specimen sheet generated after training. |
+| `peft/adapter_config.json`, `peft/adapter_model.safetensors` | Optional pair | Pre-exported PEFT LoRA adapter for llama.cpp or vLLM. |
+| `adapter.gguf` | Optional | Pre-converted GGUF LoRA adapter. |
+
+Any undeclared archive member, symlink, encrypted entry, duplicate JSON key, non-finite weight, or SHA-256 mismatch is rejected before loading.
+
+### CLI inspection and export (no MLX required)
+
+```bash
+imprint souls add wenna.soul --name wenna
+imprint souls ls
+imprint souls show wenna
+imprint export wenna --llama-cpp ./wenna-peft
+```
+
+---
+
+## Experimental hub soul (`imprint-hub-soul/v1`)
+
+**A hub soul is a JSON file holding 256 little-endian float32 numbers (1,024 bytes) in base64, plus where they came from.** This section specifies version 1 of the experimental hub format, `imprint-hub-soul/v1`, as written to `data/imprints/soul.json` and returned in legacy workbench backups.
 
 ## Example
 

@@ -42,6 +42,31 @@ HF_TARGETS: dict[str, HFTarget] = {
         num_hidden_layers=30,
         module_template="model.language_model.layers.{layer}.mlp.{proj}",
     ),
+    "mlx-community/Llama-3.2-3B-Instruct-4bit": HFTarget(
+        base_model_id="meta-llama/Llama-3.2-3B-Instruct",
+        num_hidden_layers=28,
+        module_template="model.layers.{layer}.mlp.{proj}",
+    ),
+    "mlx-community/Qwen3-1.7B-4bit": HFTarget(
+        base_model_id="Qwen/Qwen3-1.7B",
+        num_hidden_layers=28,
+        module_template="model.layers.{layer}.mlp.{proj}",
+    ),
+    "Qwen/Qwen3-1.7B": HFTarget(
+        base_model_id="Qwen/Qwen3-1.7B",
+        num_hidden_layers=28,
+        module_template="model.layers.{layer}.mlp.{proj}",
+    ),
+    "Qwen/Qwen3-8B": HFTarget(
+        base_model_id="Qwen/Qwen3-8B",
+        num_hidden_layers=36,
+        module_template="model.layers.{layer}.mlp.{proj}",
+    ),
+    "mlx-community/Qwen3-30B-A3B-Instruct-2507-4bit": HFTarget(
+        base_model_id="Qwen/Qwen3-30B-A3B-Instruct-2507",
+        num_hidden_layers=48,
+        module_template="model.layers.{layer}.self_attn.{proj}",
+    ),
 }
 
 
@@ -133,6 +158,67 @@ def materialize_lora_slots(
     return out
 
 
+def _write_peft_directory(
+    *,
+    out_dir: Path,
+    target: HFTarget,
+    slots: list[tuple[int, str, str, np.ndarray, np.ndarray]],
+    first_layer: int,
+    rank: int,
+    alpha: float,
+    dropped_router_bias: bool,
+) -> dict[str, object]:
+    from safetensors.numpy import save_file
+
+    prefix_tmpl = _layer_prefix(target)
+    is_shared_expert_moe = ".shared_expert." in target.module_template
+    tensors: dict[str, np.ndarray] = {}
+    target_modules: list[str] = []
+    abs_layers: list[int] = []
+    for rel_layer, kind, proj, a_mat, b_mat in slots:
+        abs_layer = first_layer + rel_layer
+        abs_layers.append(abs_layer)
+        if kind == "mlp":
+            module = target.module_template.format(layer=abs_layer, proj=proj)
+            tm_entry = f"shared_expert.{proj}" if is_shared_expert_moe else f"mlp.{proj}"
+        else:
+            module = f"{prefix_tmpl.format(layer=abs_layer)}.{kind}.{proj}"
+            tm_entry = f"{kind}.{proj}"
+        tensors[f"base_model.model.{module}.lora_A.weight"] = np.ascontiguousarray(a_mat.T, dtype=np.float32)
+        tensors[f"base_model.model.{module}.lora_B.weight"] = np.ascontiguousarray(b_mat.T, dtype=np.float32)
+        if tm_entry not in target_modules:
+            target_modules.append(tm_entry)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    save_file(tensors, str(out_dir / "adapter_model.safetensors"))
+    layers_sorted = sorted(set(abs_layers))
+    config = {
+        "peft_type": "LORA",
+        "task_type": "CAUSAL_LM",
+        "base_model_name_or_path": target.base_model_id,
+        "r": rank,
+        "lora_alpha": alpha,
+        "lora_dropout": 0.0,
+        "bias": "none",
+        "fan_in_fan_out": False,
+        "inference_mode": True,
+        "use_rslora": False,
+        "target_modules": target_modules,
+        "layers_to_transform": layers_sorted,
+        "layers_pattern": "layers",
+    }
+    (out_dir / "adapter_config.json").write_text(json.dumps(config, indent=2) + "\n")
+    return {
+        "base_model": target.base_model_id,
+        "layers": [layers_sorted[0], layers_sorted[-1]],
+        "modules": len(slots),
+        "rank": rank,
+        "lora_alpha": alpha,
+        "dropped_router_bias": dropped_router_bias,
+        "params": int(sum(t.size for t in tensors.values())),
+    }
+
+
 def export_peft_lora(
     bundle_npz: Path,
     out_dir: Path,
@@ -146,8 +232,6 @@ def export_peft_lora(
     Reads `alpha` from the sibling `.json` metadata when not explicitly passed, and refuses to
     silently drop non-zero trained `router_bias` unless `allow_drop_router_bias=True`.
     """
-    from safetensors.numpy import save_file
-
     target = HF_TARGETS.get(model_id)
     if target is None:
         known = ", ".join(HF_TARGETS)
@@ -175,45 +259,54 @@ def export_peft_lora(
     num_layers = max(s[0] for s in slots) + 1
     first_layer = target.num_hidden_layers - num_layers
     rank = int(slots[0][3].shape[1])
-    prefix_tmpl = _layer_prefix(target)
+    return _write_peft_directory(
+        out_dir=out_dir,
+        target=target,
+        slots=slots,
+        first_layer=first_layer,
+        rank=rank,
+        alpha=resolved_alpha,
+        dropped_router_bias=dropped_router_bias,
+    )
 
-    tensors: dict[str, np.ndarray] = {}
-    target_modules: list[str] = []
-    for rel_layer, kind, proj, a_mat, b_mat in slots:
-        abs_layer = first_layer + rel_layer
-        if kind == "mlp":
-            module = target.module_template.format(layer=abs_layer, proj=proj)
-        else:
-            module = f"{prefix_tmpl.format(layer=abs_layer)}.{kind}.{proj}"
-        tensors[f"base_model.model.{module}.lora_A.weight"] = np.ascontiguousarray(a_mat.T, dtype=np.float32)
-        tensors[f"base_model.model.{module}.lora_B.weight"] = np.ascontiguousarray(b_mat.T, dtype=np.float32)
-        if proj not in target_modules:
-            target_modules.append(proj)
 
-    out_dir.mkdir(parents=True, exist_ok=True)
-    save_file(tensors, str(out_dir / "adapter_model.safetensors"))
-    config = {
-        "peft_type": "LORA",
-        "task_type": "CAUSAL_LM",
-        "base_model_name_or_path": target.base_model_id,
-        "r": rank,
-        "lora_alpha": resolved_alpha,
-        "lora_dropout": 0.0,
-        "bias": "none",
-        "fan_in_fan_out": False,
-        "inference_mode": True,
-        "use_rslora": False,
-        "target_modules": target_modules,
-        "layers_to_transform": list(range(first_layer, target.num_hidden_layers)),
-        "layers_pattern": "layers",
+def export_cartridge_to_peft(
+    cartridge_path: Path,
+    out_dir: Path,
+    *,
+    allow_drop_router_bias: bool = False,
+) -> dict[str, object]:
+    """Export a v1 `.soul` cartridge directly to a PEFT LoRA directory (no MLX required)."""
+    from imprint.cartridge import read_portal_with_artifact
+
+    art, portal, weights = read_portal_with_artifact(cartridge_path)
+    target = HF_TARGETS.get(art.base.model_id)
+    if target is None:
+        known = ", ".join(HF_TARGETS)
+        raise ValueError(f"No Hugging Face checkpoint is known for {art.base.model_id}. Known models: {known}")
+
+    rb = weights.get("alignment.router_bias")
+    dropped_router_bias = bool(rb is not None and np.any(rb != 0.0))
+    if dropped_router_bias and not allow_drop_router_bias:
+        raise ValueError(
+            "Cartridge contains non-zero alignment.router_bias, which PEFT LoRA cannot represent. "
+            "Pass allow_drop_router_bias=True (or --allow-drop-router-bias) to export without router bias."
+        )
+
+    meta = {
+        "proj_names": list(portal.proj_names),
+        "slots": [
+            [s.layer_idx - portal.first_layer, s.module_kind, s.proj_name, s.align_key]
+            for s in portal.slots
+        ],
     }
-    (out_dir / "adapter_config.json").write_text(json.dumps(config, indent=2) + "\n")
-    return {
-        "base_model": target.base_model_id,
-        "layers": [first_layer, target.num_hidden_layers - 1],
-        "modules": len(slots),
-        "rank": rank,
-        "lora_alpha": resolved_alpha,
-        "dropped_router_bias": dropped_router_bias,
-        "params": int(sum(t.size for t in tensors.values())),
-    }
+    slots = materialize_lora_slots(weights, meta=meta)
+    return _write_peft_directory(
+        out_dir=out_dir,
+        target=target,
+        slots=slots,
+        first_layer=portal.first_layer,
+        rank=portal.rank,
+        alpha=portal.alpha,
+        dropped_router_bias=dropped_router_bias,
+    )

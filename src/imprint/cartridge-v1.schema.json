@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Imprint v1 Soul Cartridge Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "payload_kind", "base_model", "revision", "files"],
+  "properties": {
+    "format": { "const": "imprint-cartridge/v1" },
+    "payload_kind": { "enum": ["portal_full", "portal_linear_256"] },
+    "base_model": {
+      "type": "string",
+      "maxLength": 192,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "portal": { "$ref": "#/$defs/portal" },
+    "decoder_sha256": { "$ref": "#/$defs/hash" },
+    "files": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "adapter.safetensors",
+          "z_user.f32",
+          "card.md",
+          "peft/adapter_config.json",
+          "peft/adapter_model.safetensors",
+          "adapter.gguf"
+        ]
+      },
+      "additionalProperties": { "$ref": "#/$defs/file" },
+      "dependentRequired": {
+        "peft/adapter_config.json": ["peft/adapter_model.safetensors"],
+        "peft/adapter_model.safetensors": ["peft/adapter_config.json"]
+      }
+    }
+  },
+  "if": { "properties": { "payload_kind": { "const": "portal_full" } } },
+  "then": {
+    "required": ["portal"],
+    "not": { "required": ["decoder_sha256"] },
+    "properties": {
+      "files": {
+        "required": ["adapter.safetensors"],
+        "not": { "required": ["z_user.f32"] }
+      }
+    }
+  },
+  "else": {
+    "required": ["decoder_sha256"],
+    "not": { "required": ["portal"] },
+    "properties": {
+      "files": {
+        "required": ["z_user.f32"],
+        "propertyNames": { "enum": ["z_user.f32", "card.md"] },
+        "properties": {
+          "z_user.f32": { "properties": { "bytes": { "const": 1024 } } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bytes", "sha256"],
+      "properties": {
+        "bytes": { "type": "integer", "minimum": 1, "maximum": 268435456 },
+        "sha256": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "pos": { "type": "integer", "minimum": 1, "maximum": 131072 },
+    "nat": { "type": "integer", "minimum": 0, "maximum": 131072 },
+    "proj": {
+      "enum": [
+        "gate_proj",
+        "up_proj",
+        "down_proj",
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "in_proj_qkv",
+        "in_proj_z",
+        "out_proj"
+      ]
+    },
+    "slot": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "prefixItems": [
+        { "$ref": "#/$defs/nat" },
+        { "enum": ["mlp", "self_attn", "linear_attn"] },
+        { "$ref": "#/$defs/proj" },
+        { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+        { "$ref": "#/$defs/pos" },
+        { "$ref": "#/$defs/pos" }
+      ],
+      "items": false
+    },
+    "portal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "first_layer",
+        "num_layers",
+        "num_experts",
+        "latent_dim",
+        "hidden_dim",
+        "canonical_dim",
+        "rank",
+        "alpha",
+        "router_enabled",
+        "proj_names",
+        "slots"
+      ],
+      "properties": {
+        "first_layer": { "$ref": "#/$defs/nat" },
+        "num_layers": { "$ref": "#/$defs/pos" },
+        "num_experts": { "$ref": "#/$defs/nat" },
+        "latent_dim": { "$ref": "#/$defs/pos" },
+        "hidden_dim": { "$ref": "#/$defs/pos" },
+        "canonical_dim": { "$ref": "#/$defs/pos" },
+        "rank": { "type": "integer", "minimum": 1, "maximum": 128 },
+        "alpha": { "type": "number", "exclusiveMinimum": 0 },
+        "router_enabled": { "type": "boolean" },
+        "proj_names": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/proj" }
+        },
+        "slots": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2048,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/slot" }
+        }
+      }
+    }
+  }
+}

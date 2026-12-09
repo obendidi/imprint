@@ -1,10 +1,43 @@
 # HTTP API
 
-**The workbench is a thin page over a local HTTP API on `http://127.0.0.1:8765`.** Anything the page does, a script can do. Requests and responses are JSON, and errors come back as `{"detail": "..."}` with a 4xx status. The API has no authentication, so keep it on `127.0.0.1`.
+**Imprint serves both an OpenAI-compatible multi-soul API under `/v1/*` and the local workbench API under `/api/*` on `http://127.0.0.1:8765`.** The API has no authentication, so keep it bound to `127.0.0.1`.
 
 Server settings such as the port and data folder are environment variables: see [Configuration](configuration.md).
 
-## Endpoints
+## OpenAI-compatible multi-soul API (`/v1`)
+
+Start the server with `imprint serve` (optionally passing `.soul` files to install on startup). All operations serialize on a single model-owner thread so concurrent requests never touch MLX weights simultaneously.
+
+| Method and path | What it does |
+| :--- | :--- |
+| `GET /v1/models` | List `"base"` plus every installed soul alias matching the active base model and revision. |
+| `POST /v1/chat/completions` | OpenAI-compatible chat completions (streaming SSE and non-streaming). Supports `developer` role, multipart text content, `stream_options.include_usage`, `temperature` (default `0.7`), and `X-Imprint-Soul` header override. Pre-stream validation errors (`unknown_soul`, `incompatible_base`, `queue_full`) return structured HTTP error JSON before SSE headers commit. |
+| `POST /v1/compile` | Queue an asynchronous `.soul` cartridge compile job (`202 Accepted`) from `examples` or `teacher_prompt` using `recipe` (`fast` L8 MLP or `deep` L24 attention + anchors). |
+| `GET /v1/compile/{job_id}` | Poll compile job status (`queued`, `running`, `succeeded`, `failed`, `cancelled`, `interrupted`). |
+| `DELETE /v1/compile/{job_id}` | Cooperatively cancel a queued or running compile job. |
+
+### Soul selector and blending grammar
+
+Pass any of the following in `model` (or the `X-Imprint-Soul` header):
+
+- `base` (or `imprint:base`) — base model with zero adapter drift.
+- `wenna` — single installed `.soul` cartridge (sub-microsecond pointer swap).
+- `wenna@0.7` — scaled single soul (weights in `[-2.0, 2.0]`).
+- `founder@0.8+french:0.8` — exact rank-concatenated blend of up to 4 souls (`sum(rank) <= 128`).
+
+```bash
+curl -X POST http://127.0.0.1:8765/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "founder@0.8+french:0.8",
+    "messages": [{"role": "user", "content": "Should we rewrite our parser in Rust?"}],
+    "stream": true
+  }'
+```
+
+## Workbench endpoints (`/api`)
+
+Anything the workbench UI does, a script can do. Errors come back as `{"detail": "..."}` with a 4xx status.
 
 ### Chat
 
