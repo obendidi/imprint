@@ -487,6 +487,13 @@ def _extract_control_token_basis(model: Any, tokenizer: Any) -> np.ndarray | Non
     return q
 
 
+def _project_off_basis(vec: np.ndarray, basis: np.ndarray) -> np.ndarray:
+    v = np.asarray(vec, dtype=np.float64)
+    if v.shape == (basis.shape[0],):
+        return (v - basis @ (basis.T @ v)).astype(vec.dtype)
+    return vec
+
+
 def orthogonalize_control_tokens(
     model: Any,
     tokenizer: Any,
@@ -501,9 +508,7 @@ def orthogonalize_control_tokens(
     if basis is None:
         return dict(vecs)
     out = dict(vecs)
-    v = np.asarray(out[final_layer], dtype=np.float64)
-    if v.shape == (basis.shape[0],):
-        out[final_layer] = (v - basis @ (basis.T @ v)).astype(out[final_layer].dtype)
+    out[final_layer] = _project_off_basis(out[final_layer], basis)
     return out
 
 
@@ -575,9 +580,9 @@ class TargetSoulHandle:
         self.active_z = np.asarray(z_user, dtype=np.float32).reshape(self.hub.latent_dim)
         vecs, ratio = decode_steering(self.hub, self.model_key, self.active_z)
         if self._ctrl_basis is not None and self._final_slot_layer in vecs:
-            v = np.asarray(vecs[self._final_slot_layer], dtype=np.float64)
-            if v.shape == (self._ctrl_basis.shape[0],):
-                vecs[self._final_slot_layer] = v - self._ctrl_basis @ (self._ctrl_basis.T @ v)
+            vecs[self._final_slot_layer] = _project_off_basis(
+                vecs[self._final_slot_layer], self._ctrl_basis
+            )
         for li, v in vecs.items():
             self._wrappers[li]._steer = mx.array(v.astype(np.float32))
         if self._causal is not None and "G" in self._causal:

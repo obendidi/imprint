@@ -38,12 +38,27 @@ def test_scrub_secrets_and_rule_warning(tmp_path: Path) -> None:
     raw = (
         "Always check sk-ant-abc1234567890123 and sk-proj-xyz9876543210987.\n"
         "Token ghp_abcdefghijklmnopqrst123456 and AWS AKIAIOSFODNN7EXAMPLE.\n"
+        "HF hf_AbCdEfGhIjKlMnOpQrStUvWxYz123456 and Slack xoxb-1234567890-abcdef123456.\n"
+        "Google AIzaSyA1234567890abcdefghijklmnopqrstuv.\n"
+        "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAtest\n-----END RSA PRIVATE KEY-----\n"
         "OPENAI_API_KEY=supersecretvalue\n"
         "Email alice@example.com with eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature123456\n"
     )
     cleaned, count = scrub_secrets(raw)
-    assert count >= 7
-    for secret in ("sk-ant-", "sk-proj-", "ghp_", "AKIAIOSFODNN7EXAMPLE", "supersecretvalue", "alice@example.com", "eyJhbGci"):
+    assert count >= 11
+    for secret in (
+        "sk-ant-",
+        "sk-proj-",
+        "ghp_",
+        "hf_AbCdEf",
+        "xoxb-1234",
+        "AIzaSyA",
+        "BEGIN RSA PRIVATE KEY",
+        "AKIAIOSFODNN7EXAMPLE",
+        "supersecretvalue",
+        "alice@example.com",
+        "eyJhbGci",
+    ):
         assert secret not in cleaned
 
     rules_file = tmp_path / "rules.txt"
@@ -66,6 +81,15 @@ def test_cli_init_new_dry_run_and_help(
     assert rc == 0
     out = capsys.readouterr().out
     assert "Llama-3.2-3B-Instruct-4bit" in out
+
+    # After init on 16 GB, RAM fit check uses saved Llama-3.2-3B instead of env default Qwen3.6
+    store16 = ImprintStore(tmp_path / "d16" / "imprint.db")
+    cfg16 = cli._make_settings(cli._build_parser().parse_args(["--data-dir", str(tmp_path / "d16"), "chat"]))
+    assert cli._enforce_memory_fit(cfg16, force=False, store=store16) is None
+
+    # Filename alias sanitization handles dots, spaces, uppercase, and leading digits
+    assert cli._sanitize_soul_alias("Wenna.v2") == "wenna-v2"
+    assert cli._sanitize_soul_alias("123 test") == "s-123-test"
 
     # Dry-run warns on imperative rules and scrubs secrets without touching MLX
     src = tmp_path / "sample.txt"
@@ -94,12 +118,19 @@ def test_cli_chat_slash_commands_and_fix_queue(tmp_path: Path) -> None:
 
     class _DummyRegistry:
         def resolve(self, selector: str, *, base: BaseRef) -> tuple[Term, ...]:
+            from imprint.contracts import make_error
+
+            if selector == "missing":
+                raise make_error("unknown_soul", "No soul named 'missing'.")
             return ()
 
     scripted = iter(
         [
             "Hello there",
             "/prompt",
+            "/soul Bad Name",
+            "/soul missing",
+            "Should recover",
             "/soul wenna",
             "Phones?",
             "/fix Trim the wick.",
@@ -120,6 +151,8 @@ def test_cli_chat_slash_commands_and_fix_queue(tmp_path: Path) -> None:
         store=store,
     )
     assert rc == 0
+    assert any("Error [invalid_selector]" in o for o in outputs)
+    assert any("Error [unknown_soul]" in o for o in outputs)
     assert any("System prompt: Reply to the user." in o for o in outputs)
     assert any("reply(wenna): Phones?" in o for o in outputs)
     corrs = store.list_corrections()

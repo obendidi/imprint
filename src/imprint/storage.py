@@ -767,6 +767,7 @@ class ImprintStore:
         alias. Any failure rolls back every row. Returns the previously bound digest, if any.
         """
         now = int(time.time())
+        orphan: str | None = None
         with self._write_txn() as conn:
             if job_id is not None:
                 row = conn.execute(
@@ -809,35 +810,37 @@ class ImprintStore:
                     "WHERE id = ? AND state = 'running'",
                     (record.digest, now, job_id),
                 )
-            if previous is not None and previous != record.digest:
-                self._collect_orphan(conn, previous, on_orphan)
+            if previous is not None and previous != record.digest and on_orphan is not None:
+                orphan = self._prune_orphan_row(conn, previous)
+        if orphan is not None and on_orphan is not None:
+            on_orphan(orphan)
         return previous
 
     def delete_soul(self, name: str, *, on_orphan: Callable[[str], None] | None = None) -> bool:
-        """Remove alias `name`; call `on_orphan(digest)` if its cartridge lost its last alias."""
+        """Remove alias `name`; call `on_orphan(digest)` after commit if its cartridge lost its last alias."""
+        orphan: str | None = None
         with self._write_txn() as conn:
             row = conn.execute("SELECT digest FROM soul_names WHERE name = ?", (name,)).fetchone()
             if row is None:
                 return False
             conn.execute("DELETE FROM soul_names WHERE name = ?", (name,))
-            self._collect_orphan(conn, row["digest"], on_orphan)
+            if on_orphan is not None:
+                orphan = self._prune_orphan_row(conn, row["digest"])
+        if orphan is not None and on_orphan is not None:
+            on_orphan(orphan)
         return True
 
     @staticmethod
-    def _collect_orphan(
-        conn: sqlite3.Connection, digest: str, on_orphan: Callable[[str], None] | None
-    ) -> None:
-        if on_orphan is None:
-            return
+    def _prune_orphan_row(conn: sqlite3.Connection, digest: str) -> str | None:
         if conn.execute("SELECT 1 FROM soul_names WHERE digest = ? LIMIT 1", (digest,)).fetchone():
-            return
-        on_orphan(digest)
+            return None
         # Job history keeps its result_digest reference; only unreferenced rows go.
         conn.execute(
             "DELETE FROM cartridges WHERE digest = ? AND NOT EXISTS "
             "(SELECT 1 FROM compile_jobs WHERE result_digest = ?)",
             (digest, digest),
         )
+        return digest
 
     # --- Compile jobs ---
     @staticmethod

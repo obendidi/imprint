@@ -233,6 +233,14 @@ def test_v1_streaming_sse_forwards_final_text_usage_and_errors(tmp_path: Path) -
         assert err_resp.json()["error"]["code"] == "queue_full"
         assert svc.streams[-1].closed is True
 
+        # Invalid message payloads return top-level OpenAI error envelope (not wrapped in detail)
+        bad_role = client.post(
+            "/v1/chat/completions",
+            json={"model": "base", "messages": [{"role": "tool", "content": "x"}]},
+        )
+        assert bad_role.status_code == 400
+        assert bad_role.json()["error"]["code"] == "invalid_request"
+
 
 def test_v1_compile_job_lifecycle(tmp_path: Path) -> None:
     client, _ = _make_client(tmp_path)

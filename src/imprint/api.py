@@ -178,6 +178,12 @@ def create_app(
     if svc is not None and reg is not None:
         app.include_router(openai_router(svc, reg))
 
+    def _on_owner(fn: Any) -> Any:
+        """Serialize engine calls on ModelService's single owner thread whenever active."""
+        if svc is not None and getattr(svc, "_started", False) and not getattr(svc, "_closed", False):
+            return svc.call(fn)
+        return fn()
+
     @app.get("/")
     def index() -> FileResponse:
         return FileResponse(STATIC_DIR / "index.html")
@@ -212,21 +218,25 @@ def create_app(
 
         try:
             if req.compare_ab:
-                base_res = eng.generate(
-                    req.message,
-                    facts,
-                    use_imprint=False,
-                    max_tokens=req.max_tokens,
-                    temperature=req.temperature,
-                    history=base_history,
-                )
-                imp_res = eng.generate(
-                    req.message,
-                    facts,
-                    use_imprint=True,
-                    max_tokens=req.max_tokens,
-                    temperature=req.temperature,
-                    history=imp_history,
+                base_res, imp_res = _on_owner(
+                    lambda: (
+                        eng.generate(
+                            req.message,
+                            facts,
+                            use_imprint=False,
+                            max_tokens=req.max_tokens,
+                            temperature=req.temperature,
+                            history=base_history,
+                        ),
+                        eng.generate(
+                            req.message,
+                            facts,
+                            use_imprint=True,
+                            max_tokens=req.max_tokens,
+                            temperature=req.temperature,
+                            history=imp_history,
+                        ),
+                    )
                 )
                 metrics = {"base": asdict(base_res), "imprinted": asdict(imp_res)}
                 db.add_message(role="user", content=req.message, retrieved_fact_ids=fact_ids)
@@ -246,13 +256,15 @@ def create_app(
                     "retrieved_facts": [asdict(f) for f in facts],
                 }
 
-            res = eng.generate(
-                req.message,
-                facts,
-                use_imprint=req.use_imprint,
-                max_tokens=req.max_tokens,
-                temperature=req.temperature,
-                history=imp_history if req.use_imprint else base_history,
+            res = _on_owner(
+                lambda: eng.generate(
+                    req.message,
+                    facts,
+                    use_imprint=req.use_imprint,
+                    max_tokens=req.max_tokens,
+                    temperature=req.temperature,
+                    history=imp_history if req.use_imprint else base_history,
+                )
             )
             key = "imprinted" if req.use_imprint else "base"
             db.add_message(role="user", content=req.message, retrieved_fact_ids=fact_ids)
@@ -318,8 +330,10 @@ def create_app(
     @app.post("/api/consolidate")
     def consolidate(req: ConsolidateRequest) -> dict[str, Any]:
         try:
-            return eng.consolidate(
-                mode=req.mode, steps=req.steps, lr=req.lr, kl_weight=req.kl_weight
+            return _on_owner(
+                lambda: eng.consolidate(
+                    mode=req.mode, steps=req.steps, lr=req.lr, kl_weight=req.kl_weight
+                )
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -372,7 +386,7 @@ def create_app(
             added.append(asdict(item))
         consolidation_result = None
         if req.run_consolidation and db.list_corrections():
-            consolidation_result = eng.consolidate(mode="source", steps=req.steps)
+            consolidation_result = _on_owner(lambda: eng.consolidate(mode="source", steps=req.steps))
         return {
             "profile": profile,
             "added_corrections": len(added),
@@ -382,7 +396,7 @@ def create_app(
     @app.post("/api/port")
     def port_model(req: PortRequest) -> dict[str, Any]:
         try:
-            return eng.port_to_model(req.target_model_id, steps=req.steps)
+            return _on_owner(lambda: eng.port_to_model(req.target_model_id, steps=req.steps))
         except HubUnavailable as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:
@@ -392,7 +406,7 @@ def create_app(
 
     @app.post("/api/router-bias")
     def toggle_router_bias(req: RouterBiasRequest) -> dict[str, Any]:
-        return eng.set_router_bias(req.enabled)
+        return _on_owner(lambda: eng.set_router_bias(req.enabled))
 
     @app.get("/api/export/soul")
     def export_soul() -> JSONResponse:
@@ -405,7 +419,7 @@ def create_app(
     def cold_start(req: ColdStartRequest) -> dict[str, Any]:
         """Predict a 1 KB hub soul from up to 4 messages and apply it to the loaded model."""
         try:
-            return eng.cold_start(req.messages)
+            return _on_owner(lambda: eng.cold_start(req.messages))
         except HubUnavailable as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:

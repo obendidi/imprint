@@ -494,7 +494,7 @@ def run_sdft_consolidation(
 
     adapted_sorted = sorted({sp.layer_idx for sp in handle.specs})
     start_idx = min(adapted_sorted) if adapted_sorted else 0
-    if cache_ref_logits and start_idx >= 0 and _supports_qwen35_prefix_cache(handle.model):
+    if cache_ref_logits and _supports_qwen35_prefix_cache(handle.model):
         return _run_sdft_fast_qwen35(
             handle,
             tokenizer,
@@ -1329,9 +1329,7 @@ def train_from_distillation_cache(
     layers = get_model_layers(handle.model)
     adapted = sorted({sp.layer_idx for sp in handle.specs})
     start_idx = min(adapted) if adapted else 0
-    use_prefix_cache = (
-        cache_frozen_prefix and start_idx >= 0 and _supports_qwen35_prefix_cache(handle.model)
-    )
+    use_prefix_cache = cache_frozen_prefix and _supports_qwen35_prefix_cache(handle.model)
 
     backup = _snapshot_adapter(handle)
     handle.gate(False)
@@ -1496,6 +1494,8 @@ def train_from_distillation_cache(
                         ema_loss = 0.85 * ema_loss + 0.15 * val
 
                     accum_grads = grads if accum_grads is None else _tree_add(accum_grads, grads)
+                    # Evaluate accumulated gradients immediately so prior micro-step graphs release memory
+                    mx.eval(accum_grads)
                     accum_count += 1
                     curve.append(val)
                     if not anchor_flag:

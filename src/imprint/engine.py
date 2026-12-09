@@ -45,9 +45,14 @@ _HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
 _SLOT_CACHE_MAX = 16
 
 
-def resolve_base_revision(model_id: str) -> str:
-    """Resolve a 40-hex revision SHA from local Hugging Face hub cache (or deterministic local hash)."""
-    if not model_id or "/" not in model_id:
+def resolve_base_revision(model_id: str, *, allow_fallback: bool = True) -> str | None:
+    """Resolve a 40-hex revision SHA from local Hugging Face hub cache.
+
+    For local filesystem paths or when `allow_fallback=True` (preview/mock mode), returns a
+    deterministic 40-hex hash. When `allow_fallback=False` on an uncached remote HF repo id,
+    returns `None` so live MLX mode loads the model before pinning its revision.
+    """
+    if not model_id or "/" not in model_id or Path(model_id).exists():
         return hashlib.sha1(f"local:{model_id}".encode()).hexdigest()
 
     hf_cache = os.environ.get("HF_HUB_CACHE")
@@ -68,7 +73,9 @@ def resolve_base_revision(model_id: str) -> str:
         for child in sorted(snapshots.iterdir()):
             if child.is_dir() and _HEX40_RE.match(child.name):
                 return child.name
-    return hashlib.sha1(f"local:{model_id}".encode()).hexdigest()
+    if allow_fallback:
+        return hashlib.sha1(f"local:{model_id}".encode()).hexdigest()
+    return None
 
 
 def _finite_round(val: float, digits: int = 4) -> float:
@@ -677,7 +684,16 @@ class MLXImprintEngine(BaseImprintEngine):
 
     # --- EngineProtocol (multi-soul cartridges & OpenAI streaming) ---
     def base_ref(self) -> BaseRef:
-        return BaseRef(model_id=self.model_id, revision=resolve_base_revision(self.model_id))
+        rev = resolve_base_revision(self.model_id, allow_fallback=False)
+        if rev is None:
+            self.ensure_loaded()
+            rev = resolve_base_revision(self.model_id, allow_fallback=False)
+        if rev is None:
+            raise make_error(
+                "engine_unavailable",
+                f"Could not determine a 40-hex Hugging Face snapshot revision for {self.model_id!r}.",
+            )
+        return BaseRef(model_id=self.model_id, revision=rev)
 
     def _materialize_terms_locked(
         self, terms: tuple[Term, ...]
@@ -696,7 +712,8 @@ class MLXImprintEngine(BaseImprintEngine):
             return None, None
 
         active_base = self.base_ref()
-        loaded_portals: list[tuple[Term, PortalMeta, dict[str, Any]]] = []
+        # Pass 1: validate base & ensure serving wrappers using already-validated Artifact.portal
+        # metadata (zero disk I/O on cache hits).
         for term in terms:
             if term.artifact.base != active_base:
                 raise make_error(
@@ -709,18 +726,21 @@ class MLXImprintEngine(BaseImprintEngine):
                     "decoder_unavailable",
                     f"Payload kind {term.artifact.payload_kind!r} has no installed decoder.",
                 )
-            portal, weights = read_portal(term.artifact.path)
-            ensure_serving_slots(self.handle, portal)
-            loaded_portals.append((term, portal, weights))
+            if term.artifact.portal is not None:
+                ensure_serving_slots(self.handle, term.artifact.portal)
 
-        # After wrapping any newly needed serving slots, resolve/cache each cartridge against final layout
+        # Pass 2: lookup cached materialized slots; read_portal() runs ONLY on a cache miss.
         layout_sig = self.handle.all_specs_signature
         infer_dtype = _infer_model_dtype(self.model) or mx.float32
         mat_terms: list[tuple[Any, float]] = []
-        for term, portal, weights in loaded_portals:
+        for term in terms:
             cache_key = (term.artifact.digest, layout_sig)
             mat = self._slot_cache.get(cache_key)
             if mat is None:
+                portal, weights = read_portal(term.artifact.path)
+                ensure_serving_slots(self.handle, portal)
+                layout_sig = self.handle.all_specs_signature
+                cache_key = (term.artifact.digest, layout_sig)
                 mat = materialize_cartridge_for_handle(
                     self.handle, portal, weights, dtype=infer_dtype
                 )
@@ -750,16 +770,17 @@ class MLXImprintEngine(BaseImprintEngine):
             make_control_token_logits_processor,
         )
 
-        prompt_str = format_chat_messages(self.tokenizer, req.messages)
         sampler = make_sampler(temp=req.temperature)
-        processors: list[Any] = []
+        base_processors: list[Any] = []
         if req.repetition_penalty and req.repetition_penalty != 1.0:
-            processors.extend(make_logits_processors(repetition_penalty=req.repetition_penalty))
-        ctrl_proc = make_control_token_logits_processor(self.tokenizer)
-        if ctrl_proc is not None:
-            processors.append(ctrl_proc)
+            base_processors.extend(make_logits_processors(repetition_penalty=req.repetition_penalty))
 
         with self._lock:
+            prompt_str = format_chat_messages(self.tokenizer, req.messages)
+            processors = list(base_processors)
+            ctrl_proc = make_control_token_logits_processor(self.tokenizer)
+            if ctrl_proc is not None:
+                processors.append(ctrl_proc)
             blended_slots, blended_rb = self._materialize_terms_locked(terms)
             hub_was_on = self.hub_handle is not None and self.hub_handle.enabled
             if self.hub_handle is not None:
@@ -1088,7 +1109,9 @@ class MockImprintEngine(BaseImprintEngine):
 
     # --- EngineProtocol (deterministic preview mode) ---
     def base_ref(self) -> BaseRef:
-        return BaseRef(model_id=self.model_id, revision=resolve_base_revision(self.model_id))
+        rev = resolve_base_revision(self.model_id, allow_fallback=True)
+        assert rev is not None
+        return BaseRef(model_id=self.model_id, revision=rev)
 
     def stream_chat(
         self, req: ChatSpec, terms: tuple[Term, ...], cancel: threading.Event
@@ -1209,15 +1232,14 @@ class MockImprintEngine(BaseImprintEngine):
 
 
 def has_real_imprint_data(data_dir: Path) -> bool:
-    """Read-only check: True when `data_dir` holds real MLX artifacts or registered cartridges."""
+    """Read-only check: True when `data_dir` holds mutable real MLX workbench data.
+
+    Immutable `.soul` objects and registry tables are intentionally excluded so preview mode
+    (`IMPRINT_ENGINE=mock imprint serve x.soul`) can serve installed cartridges safely.
+    """
     imprints = data_dir / "imprints"
     if (imprints / "active_imprint.npz").is_file() or (imprints / "soul.json").is_file():
         return True
-    objects_dir = data_dir / "cartridges" / "objects"
-    if objects_dir.is_dir():
-        for p in objects_dir.iterdir():
-            if p.is_file() and p.suffix in (".soul", ".imprint"):
-                return True
     db_path = data_dir / "imprint.db"
     if db_path.is_file():
         try:
@@ -1233,11 +1255,6 @@ def has_real_imprint_data(data_dir: Path) -> bool:
                         "SELECT artifact_path FROM consolidations ORDER BY id DESC LIMIT 50"
                     ):
                         if not str(art_path or "").startswith("preview://"):
-                            return True
-                for tbl in ("soul_names", "cartridges"):
-                    if tbl in tables:
-                        row = cur.execute(f"SELECT 1 FROM {tbl} LIMIT 1").fetchone()
-                        if row is not None:
                             return True
             finally:
                 conn.close()

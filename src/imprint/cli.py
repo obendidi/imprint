@@ -8,10 +8,12 @@ Offline commands (`init`, `souls`, `export`, `new --dry-run`) never import MLX.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import dataclasses
+import re
 import sys
 import threading
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -66,9 +68,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_chat.add_argument("--max-tokens", type=int, default=220, help="Max completion tokens")
     p_chat.add_argument("--force", action="store_true", help="Override RAM fit check")
 
-    # imprint sleep [soul]
-    p_sleep = sub.add_parser("sleep", help="Fold queued /fix corrections into the active adapter with rollback")
-    p_sleep.add_argument("soul", nargs="?", default=None, help="Optional soul name to update")
+    # imprint sleep
+    p_sleep = sub.add_parser("sleep", help="Fold queued /fix corrections into the active workbench adapter with rollback")
     p_sleep.add_argument("--steps", type=int, default=32, help="Consolidation steps")
     p_sleep.add_argument("--lr", type=float, default=4e-4, help="Learning rate")
     p_sleep.add_argument("--kl-weight", type=float, default=0.3, help="KL weight")
@@ -143,15 +144,49 @@ def _make_engine(cfg: Settings, store: Any) -> Any:
     return MLXImprintEngine(cfg, store)
 
 
-def _enforce_memory_fit(cfg: Settings, *, force: bool) -> int | None:
+def _resolve_effective_model(cfg: Settings, store: Any | None = None) -> str:
+    if cfg.model_id_explicit or store is None:
+        return cfg.model_id
+    saved = str(store.get_profile().get("active_model_id") or "").strip()
+    return saved or cfg.model_id
+
+
+def _enforce_memory_fit(cfg: Settings, *, force: bool, store: Any | None = None) -> int | None:
     if cfg.engine_mode == "mock" or force:
         return None
     mem = detect_physical_memory_bytes()
-    fits, msg = check_model_fits_memory(cfg.model_id, mem)
+    model_id = _resolve_effective_model(cfg, store)
+    fits, msg = check_model_fits_memory(model_id, mem)
     if not fits:
         print(f"Error: {msg}", file=sys.stderr)
         return 2
     return None
+
+
+@contextlib.contextmanager
+def _cli_metal_lock(cfg: Settings) -> Iterator[None]:
+    """Acquire the shared per-data-dir Metal GPU lock for direct MLX CLI commands."""
+    if cfg.engine_mode != "mlx":
+        yield
+        return
+    from imprint.service import METAL_LOCK_NAME, MetalLock
+
+    lock = MetalLock(cfg.data_dir / METAL_LOCK_NAME)
+    lock.acquire()
+    try:
+        yield
+    finally:
+        lock.release()
+
+
+def _sanitize_soul_alias(stem: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9_-]+", "-", stem.lower()).strip("-_")
+    if not cleaned or not cleaned[0].isalpha():
+        cleaned = f"s-{cleaned}" if cleaned else "s-soul"
+    cleaned = cleaned[:48]
+    if cleaned == "base":
+        cleaned = "s-base"
+    return validate_soul_name(cleaned)
 
 
 def _cmd_init(cfg: Settings, args: argparse.Namespace) -> int:
@@ -237,30 +272,33 @@ def _cmd_new(cfg: Settings, args: argparse.Namespace) -> int:
             print(f"  Sample {i}:   {preview}")
         return 0
 
-    err_code = _enforce_memory_fit(cfg, force=args.force)
+    store, reg = _make_registry(cfg)
+    err_code = _enforce_memory_fit(cfg, force=args.force, store=store)
     if err_code is not None:
         return err_code
 
-    store, reg = _make_registry(cfg)
-    engine = _make_engine(cfg, store)
-    dest = cfg.data_dir / "cartridges" / "staging" / f"{args.name}.soul"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    spec = CompileSpec(
-        name=args.name,
-        base=engine.base_ref(),
-        examples=tuple(pairs),
-        steps=args.steps,
-        lr=args.lr,
-        kl_weight=args.kl_weight,
-        recipe=args.recipe,
-        include_card=not args.no_card,
-        replace=args.replace,
-    )
-    print(f"Training soul '{args.name}' ({len(pairs)} examples, recipe={args.recipe}, steps={args.steps})...")
-    art = engine.compile_cartridge(spec, dest, threading.Event())
-    installed = reg.install(art.path, name=args.name, replace=args.replace)
-    if dest.exists() and dest != installed.path:
-        dest.unlink()
+    with _cli_metal_lock(cfg):
+        engine = _make_engine(cfg, store)
+        if hasattr(engine, "ensure_loaded"):
+            engine.ensure_loaded()
+        dest = cfg.data_dir / "cartridges" / "staging" / f"{args.name}.soul"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        spec = CompileSpec(
+            name=args.name,
+            base=engine.base_ref(),
+            examples=tuple(pairs),
+            steps=args.steps,
+            lr=args.lr,
+            kl_weight=args.kl_weight,
+            recipe=args.recipe,
+            include_card=not args.no_card,
+            replace=args.replace,
+        )
+        print(f"Training soul '{args.name}' ({len(pairs)} examples, recipe={args.recipe}, steps={args.steps})...")
+        art = engine.compile_cartridge(spec, dest, threading.Event())
+        installed = reg.install(art.path, name=args.name, replace=args.replace)
+        if dest.exists() and dest != installed.path:
+            dest.unlink()
     print(f"Installed '{args.name}' ({installed.digest[:12]}) at {installed.path}")
     return 0
 
@@ -275,85 +313,97 @@ def _cmd_chat(
     registry: Any = None,
     store: Any = None,
 ) -> int:
-    err_code = _enforce_memory_fit(cfg, force=getattr(args, "force", False))
-    if err_code is not None:
-        return err_code
-
     if store is None or registry is None:
         store, registry = _make_registry(cfg)
-    if engine is None:
-        engine = _make_engine(cfg, store)
+    own_engine = engine is None
+    if own_engine:
+        err_code = _enforce_memory_fit(cfg, force=getattr(args, "force", False), store=store)
+        if err_code is not None:
+            return err_code
 
-    system_prompt = "Reply to the user."
-    active_selector = "base" if args.base else args.soul
-    history: list[tuple[str, str]] = []
-    last_prompt = ""
-    last_reply = ""
+    lock_cm = _cli_metal_lock(cfg) if own_engine else contextlib.nullcontext()
+    with lock_cm:
+        if engine is None:
+            engine = _make_engine(cfg, store)
 
-    output_fn(f"Imprint chat (active: {active_selector}). Commands: /base, /soul <name>, /prompt, /fix <reply>, /quit")
-    while True:
-        try:
-            raw = input_fn("> ")
-        except EOFError:
-            break
-        line = raw.strip()
-        if not line:
-            continue
-        if line in ("/quit", "/exit"):
-            break
-        if line == "/base":
-            active_selector = "base"
-            output_fn("Switched to base model (soul off).")
-            continue
-        if line == "/prompt":
-            output_fn(f"System prompt: {system_prompt}")
-            continue
-        if line.startswith("/soul"):
-            parts = line.split(None, 1)
-            if len(parts) < 2 or not parts[1].strip():
-                output_fn(f"Active soul: {active_selector}")
-                continue
-            cand = parts[1].strip()
-            parse_selector(cand)
-            active_selector = cand
-            output_fn(f"Switched soul to: {active_selector}")
-            continue
-        if line.startswith("/fix"):
-            parts = line.split(None, 1)
-            if len(parts) < 2 or not parts[1].strip():
-                output_fn("Usage: /fix <preferred reply>")
-                continue
-            if not last_prompt:
-                output_fn("Send a message first before queuing a /fix.")
-                continue
-            store.add_correction(
-                prompt=last_prompt,
-                base_response=last_reply,
-                preferred_response=parts[1].strip(),
-                note=f"cli-fix:{active_selector}",
-            )
-            output_fn("Queued correction. Run `imprint sleep` to fold it into weights.")
-            continue
+        system_prompt = "Reply to the user."
+        active_selector = "base" if args.base else args.soul
+        history: list[tuple[str, str]] = []
+        last_prompt = ""
+        last_reply = ""
 
-        terms = () if active_selector == "base" else registry.resolve(active_selector, base=engine.base_ref())
-        msgs = (("system", system_prompt), *history[-12:], ("user", line))
-        req = ChatSpec(
-            model=active_selector,
-            messages=msgs,
-            max_tokens=args.max_tokens,
-            temperature=args.temperature,
-            stream=True,
-        )
-        chunks: list[str] = []
-        for delta in engine.stream_chat(req, terms, threading.Event()):
-            if delta.text:
-                chunks.append(delta.text)
-        reply = "".join(chunks).strip()
-        output_fn(reply)
-        last_prompt = line
-        last_reply = reply
-        history.append(("user", line))
-        history.append(("assistant", reply))
+        output_fn(f"Imprint chat (active: {active_selector}). Commands: /base, /soul <name>, /prompt, /fix <reply>, /quit")
+        while True:
+            try:
+                raw = input_fn("> ")
+            except EOFError:
+                break
+            line = raw.strip()
+            if not line:
+                continue
+            if line in ("/quit", "/exit"):
+                break
+            if line == "/base":
+                active_selector = "base"
+                output_fn("Switched to base model (soul off).")
+                continue
+            if line == "/prompt":
+                output_fn(f"System prompt: {system_prompt}")
+                continue
+            if line.startswith("/soul"):
+                parts = line.split(None, 1)
+                if len(parts) < 2 or not parts[1].strip():
+                    output_fn(f"Active soul: {active_selector}")
+                    continue
+                cand = parts[1].strip()
+                try:
+                    parse_selector(cand)
+                except ImprintError as exc:
+                    output_fn(f"Error [{exc.code}]: {exc.message}")
+                    continue
+                active_selector = cand
+                output_fn(f"Switched soul to: {active_selector}")
+                continue
+            if line.startswith("/fix"):
+                parts = line.split(None, 1)
+                if len(parts) < 2 or not parts[1].strip():
+                    output_fn("Usage: /fix <preferred reply>")
+                    continue
+                if not last_prompt:
+                    output_fn("Send a message first before queuing a /fix.")
+                    continue
+                store.add_correction(
+                    prompt=last_prompt,
+                    base_response=last_reply,
+                    preferred_response=parts[1].strip(),
+                    note=f"cli-fix:{active_selector}",
+                )
+                output_fn("Queued correction for the active workbench adapter. Run `imprint sleep` to fold it in.")
+                continue
+
+            try:
+                terms = () if active_selector == "base" else registry.resolve(active_selector, base=engine.base_ref())
+                msgs = (("system", system_prompt), *history[-12:], ("user", line))
+                req = ChatSpec(
+                    model=active_selector,
+                    messages=msgs,
+                    max_tokens=args.max_tokens,
+                    temperature=args.temperature,
+                    stream=True,
+                )
+                chunks: list[str] = []
+                for delta in engine.stream_chat(req, terms, threading.Event()):
+                    if delta.text:
+                        chunks.append(delta.text)
+            except ImprintError as exc:
+                output_fn(f"Error [{exc.code}]: {exc.message}")
+                continue
+            reply = "".join(chunks).strip()
+            output_fn(reply)
+            last_prompt = line
+            last_reply = reply
+            history.append(("user", line))
+            history.append(("assistant", reply))
     return 0
 
 
@@ -361,8 +411,12 @@ def _cmd_sleep(cfg: Settings, args: argparse.Namespace) -> int:
     from imprint.storage import ImprintStore
 
     store = ImprintStore(cfg.data_dir / "imprint.db")
-    engine = _make_engine(cfg, store)
-    res = engine.consolidate(mode="source", steps=args.steps, lr=args.lr, kl_weight=args.kl_weight)
+    err_code = _enforce_memory_fit(cfg, force=False, store=store)
+    if err_code is not None:
+        return err_code
+    with _cli_metal_lock(cfg):
+        engine = _make_engine(cfg, store)
+        res = engine.consolidate(mode="source", steps=args.steps, lr=args.lr, kl_weight=args.kl_weight)
     run = res.get("run", res)
     print(
         f"Sleep consolidation complete: promoted={run.get('promoted')} "
@@ -381,9 +435,13 @@ def _cmd_card(cfg: Settings, args: argparse.Namespace) -> int:
         if card:
             print(card)
             return 0
-    engine = _make_engine(cfg, store)
-    terms = reg.resolve(args.name, base=engine.base_ref())
-    card_md = engine.generate_card(terms, threading.Event())
+    err_code = _enforce_memory_fit(cfg, force=False, store=store)
+    if err_code is not None:
+        return err_code
+    with _cli_metal_lock(cfg):
+        engine = _make_engine(cfg, store)
+        terms = reg.resolve(args.name, base=engine.base_ref())
+        card_md = engine.generate_card(terms, threading.Event())
     print(card_md)
     return 0
 
@@ -403,17 +461,17 @@ def _cmd_export(cfg: Settings, args: argparse.Namespace) -> int:
 
 
 def _cmd_serve(cfg: Settings, args: argparse.Namespace, *, install_souls: bool = True) -> int:
-    err_code = _enforce_memory_fit(cfg, force=getattr(args, "force", False))
+    store, reg = _make_registry(cfg)
+    err_code = _enforce_memory_fit(cfg, force=getattr(args, "force", False), store=store)
     if err_code is not None:
         return err_code
 
     if install_souls and getattr(args, "souls", None):
-        _, reg = _make_registry(cfg)
         for raw_p in args.souls:
             p = Path(raw_p)
             if p.is_file():
-                alias = p.stem.lower().replace(" ", "-")
-                reg.install(p, name=alias, replace=True)
+                alias = _sanitize_soul_alias(p.stem)
+                reg.install(p, name=alias, replace=False)
 
     import uvicorn
 

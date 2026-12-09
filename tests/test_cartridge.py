@@ -214,6 +214,21 @@ def test_corrupt_digest_duplicate_keys_and_nonfinite_rejected(tmp_path: Path) ->
         inspect_cartridge(not_zip)
     assert exc_info.value.code == "invalid_archive"
 
+    # Malformed safetensors header entry (non-dict) -> invalid_tensor (not AttributeError)
+    import struct
+
+    bad_hdr = json.dumps({"z_user": "not-an-object"}).encode("utf-8")
+    bad_st = struct.pack("<Q", len(bad_hdr)) + bad_hdr
+    header = CartridgeHeader(
+        payload_kind=PAYLOAD_PORTAL_FULL,
+        base_model=BASE.model_id,
+        revision=BASE.revision,
+        portal=meta,
+    )
+    with pytest.raises(ImprintError) as exc_info:
+        write_cartridge(tmp_path / "bad_st.soul", header, {"adapter.safetensors": bad_st})
+    assert exc_info.value.code == "invalid_tensor"
+
 
 def test_convert_legacy_bundle_v2_and_pre_schema_and_transfer_rejection(tmp_path: Path) -> None:
     meta, weights = _toy_portal(router_enabled=True, with_attn=True)

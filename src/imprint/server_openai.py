@@ -8,11 +8,19 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from imprint.contracts import ChatSpec, CompileSpec, Delta, ImprintError, Job, validate_soul_name
+from imprint.contracts import (
+    ChatSpec,
+    CompileSpec,
+    Delta,
+    ImprintError,
+    Job,
+    make_error,
+    validate_soul_name,
+)
 
 
 def _extract_content_text(content: Any) -> str:
@@ -27,71 +35,28 @@ def _extract_content_text(content: Any) -> str:
             elif isinstance(item, str):
                 parts.append(item)
             else:
-                raise HTTPException(
-                    status_code=400,
-                    detail={
-                        "error": {
-                            "code": "invalid_request",
-                            "message": f"Unsupported content part: {item!r}",
-                        }
-                    },
-                )
+                raise make_error("invalid_request", f"Unsupported content part: {item!r}")
         return "".join(parts)
-    raise HTTPException(
-        status_code=400,
-        detail={
-            "error": {
-                "code": "invalid_request",
-                "message": "Message content must be a string or list of text parts.",
-            }
-        },
-    )
+    raise make_error("invalid_request", "Message content must be a string or list of text parts.")
 
 
 def _normalize_messages(raw_messages: list[dict[str, Any]]) -> tuple[tuple[str, str], ...]:
     if not raw_messages:
-        raise HTTPException(
-            status_code=400,
-            detail={"error": {"code": "invalid_request", "message": "messages must not be empty."}},
-        )
+        raise make_error("invalid_request", "messages must not be empty.")
     allowed = {"system", "developer", "user", "assistant"}
     out: list[tuple[str, str]] = []
     for idx, msg in enumerate(raw_messages):
         if not isinstance(msg, dict) or "role" not in msg or "content" not in msg:
-            raise HTTPException(
-                status_code=400,
-                detail={
-                    "error": {
-                        "code": "invalid_request",
-                        "message": f"Message {idx} must contain 'role' and 'content'.",
-                    }
-                },
-            )
+            raise make_error("invalid_request", f"Message {idx} must contain 'role' and 'content'.")
         role = str(msg["role"]).strip().lower()
         if role not in allowed:
-            raise HTTPException(
-                status_code=400,
-                detail={
-                    "error": {
-                        "code": "invalid_request",
-                        "message": f"Unsupported message role {role!r}.",
-                    }
-                },
-            )
+            raise make_error("invalid_request", f"Unsupported message role {role!r}.")
         if role == "developer":
             role = "system"
         text = _extract_content_text(msg["content"])
         out.append((role, text))
     if out[-1][0] != "user":
-        raise HTTPException(
-            status_code=400,
-            detail={
-                "error": {
-                    "code": "invalid_request",
-                    "message": "The final message must have role 'user'.",
-                }
-            },
-        )
+        raise make_error("invalid_request", "The final message must have role 'user'.")
     return tuple(out)
 
 
@@ -168,20 +133,19 @@ def openai_router(service: Any, registry: Any) -> APIRouter:
         req: OpenAIChatRequest,
         x_imprint_soul: str | None = Header(default=None, alias="X-Imprint-Soul"),
     ) -> Any:
-        messages = _normalize_messages(req.messages)
-        selector = x_imprint_soul.strip() if (x_imprint_soul and x_imprint_soul.strip()) else req.model
-        include_usage = bool(req.stream_options.include_usage) if req.stream_options else False
-        spec = ChatSpec(
-            model=selector,
-            messages=messages,
-            max_tokens=req.max_tokens,
-            temperature=req.temperature,
-            repetition_penalty=req.repetition_penalty,
-            stream=req.stream,
-            include_usage=include_usage,
-        )
-
         try:
+            messages = _normalize_messages(req.messages)
+            selector = x_imprint_soul.strip() if (x_imprint_soul and x_imprint_soul.strip()) else req.model
+            include_usage = bool(req.stream_options.include_usage) if req.stream_options else False
+            spec = ChatSpec(
+                model=selector,
+                messages=messages,
+                max_tokens=req.max_tokens,
+                temperature=req.temperature,
+                repetition_penalty=req.repetition_penalty,
+                stream=req.stream,
+                include_usage=include_usage,
+            )
             chat_stream = await service.open_chat(spec)
         except ImprintError as exc:
             return _error_response(exc)
@@ -263,7 +227,6 @@ def openai_router(service: Any, registry: Any) -> APIRouter:
             prompt_tokens = 0
             completion_tokens = 0
             finish_reason: str | None = None
-            failed = False
             try:
                 yield _chunk_sse({"role": "assistant"})
 
@@ -307,16 +270,13 @@ def openai_router(service: Any, registry: Any) -> APIRouter:
                     }
                     yield f"data: {json.dumps(usage_payload, ensure_ascii=False)}\n\n"
             except ImprintError as exc:
-                failed = True
                 yield f"data: {json.dumps({'error': exc.to_dict()}, ensure_ascii=False)}\n\n"
             except Exception as exc:
-                failed = True
                 err = {"code": "engine_unavailable", "message": str(exc)}
                 yield f"data: {json.dumps({'error': err}, ensure_ascii=False)}\n\n"
             finally:
                 await chat_stream.aclose()
-            if failed or True:
-                yield "data: [DONE]\n\n"
+            yield "data: [DONE]\n\n"
 
         return StreamingResponse(
             _sse_gen(),

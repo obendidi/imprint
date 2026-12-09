@@ -273,9 +273,11 @@ def test_engine_protocol_mock_roundtrip_and_readonly_data_check(tmp_path: Path) 
     assert isinstance(mock_eng, EngineProtocol)
     assert isinstance(mlx_eng, EngineProtocol)
 
-    # Empty data dir with fresh DB -> False and must not write WAL/files on second check
+    # Empty data dir -> False
     assert has_real_imprint_data(tmp_path) is False
 
+    # Installing an immutable .soul object does NOT mark data_dir as mutable real workbench data
+    # so `IMPRINT_ENGINE=mock imprint serve x.soul` serves the installed soul instead of diverting.
     dest = tmp_path / "cartridges" / "objects" / "demo.soul"
     spec = CompileSpec(
         name="demo",
@@ -285,9 +287,70 @@ def test_engine_protocol_mock_roundtrip_and_readonly_data_check(tmp_path: Path) 
     )
     art = mock_eng.compile_cartridge(spec, dest, threading.Event())
     assert inspect_cartridge(dest).digest == art.digest
+    assert has_real_imprint_data(tmp_path) is False
+
+    # Mutable active_imprint.npz DOES mark data_dir as real workbench data
+    imprints = tmp_path / "imprints"
+    imprints.mkdir(parents=True, exist_ok=True)
+    (imprints / "active_imprint.npz").write_bytes(b"npz")
     assert has_real_imprint_data(tmp_path) is True
 
     chat_req = ChatSpec(model="demo", messages=(("user", "test"),), max_tokens=20)
     deltas = list(mock_eng.stream_chat(chat_req, (Term(art, 1.0),), threading.Event()))
     assert "".join(d.text for d in deltas).startswith("Direct call")
     assert deltas[-1].finish_reason in ("stop", "length")
+
+
+def test_mlx_base_ref_loads_uncached_hf_model_and_slot_cache_avoids_rereads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import imprint.cartridge as cartridge_mod
+    from imprint.cartridge import write_portal_cartridge
+    from imprint.contracts import BaseRef
+    from imprint.portal_mlx import export_adapter_to_portal_payload
+
+    # Point HF cache to an empty temp dir -> uncached HF repo must call ensure_loaded()
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "hf_empty"))
+    model_id = "org/uncached-model"
+    real_rev = "1" * 40
+    cfg = Settings(data_dir=tmp_path / "data", engine_mode="mlx", model_id=model_id, model_id_explicit=True)
+    store = ImprintStore(cfg.data_dir / "imprint.db")
+    eng = MLXImprintEngine(cfg, store)
+
+    loaded_calls = 0
+
+    def _fake_ensure_loaded() -> None:
+        nonlocal loaded_calls
+        loaded_calls += 1
+        ref_file = tmp_path / "hf_empty" / "models--org--uncached-model" / "refs" / "main"
+        ref_file.parent.mkdir(parents=True, exist_ok=True)
+        ref_file.write_text(real_rev + "\n", encoding="utf-8")
+        eng.model = _ToyDenseLM(vocab=128, d=16, inter=8, n_layers=2, model_type="llama")
+        eng.handle = attach_portal_to_mlx_model(
+            eng.model, last_n_layers=2, rank=2, latent_dim=8, hidden_dim=16, canonical_dim=4
+        )
+        eng.loaded = True
+
+    monkeypatch.setattr(eng, "ensure_loaded", _fake_ensure_loaded)
+    base = eng.base_ref()
+    assert loaded_calls == 1
+    assert base == BaseRef(model_id=model_id, revision=real_rev)
+
+    # Write a valid .soul cartridge for this toy model and verify _materialize_terms_locked reads disk ONCE
+    portal, weights = export_adapter_to_portal_payload(eng.handle.adapter)
+    soul_path = tmp_path / "cached.soul"
+    art = write_portal_cartridge(soul_path, base=base, portal=portal, weights=weights)
+
+    read_calls = 0
+    orig_read_portal = cartridge_mod.read_portal
+
+    def _counting_read_portal(path: Path):
+        nonlocal read_calls
+        read_calls += 1
+        return orig_read_portal(path)
+
+    monkeypatch.setattr(cartridge_mod, "read_portal", _counting_read_portal)
+    eng._materialize_terms_locked((Term(art, 1.0),))
+    eng._materialize_terms_locked((Term(art, 1.0),))
+    eng._materialize_terms_locked((Term(art, 0.5),))
+    assert read_calls == 1

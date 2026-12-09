@@ -15,6 +15,7 @@ import re
 import struct
 import tempfile
 import zipfile
+import zlib
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -238,12 +239,28 @@ def _check_safetensors_header_no_metadata(raw: bytes) -> None:
     for k, info in hdr.items():
         if k == "__metadata__":
             continue
+        if not isinstance(info, dict):
+            raise make_error("invalid_tensor", f"Malformed safetensors header entry for {k!r}.")
         shape = info.get("shape", [])
+        if not isinstance(shape, list):
+            raise make_error("invalid_tensor", f"Malformed safetensors shape for {k!r}.")
         elems = 1
         for dim in shape:
-            elems *= int(dim)
+            if isinstance(dim, bool) or not isinstance(dim, int) or dim < 0:
+                raise make_error("invalid_tensor", f"Invalid dimension {dim!r} for tensor {k!r}.")
+            elems *= dim
         if elems > MAX_TENSOR_ELEMENTS:
             raise make_error("limit_exceeded", f"Tensor {k!r} exceeds maximum element bound.")
+
+
+def _safe_st_load(raw: bytes) -> dict[str, np.ndarray]:
+    _check_safetensors_header_no_metadata(raw)
+    try:
+        return st_load(raw)
+    except Exception as exc:
+        if hasattr(exc, "code"):
+            raise
+        raise make_error("invalid_tensor", f"Corrupt safetensors payload: {exc}") from exc
 
 
 def _expected_portal_shapes(meta: PortalMeta) -> dict[str, tuple[int, ...]]:
@@ -354,8 +371,11 @@ def _validate_zip_and_read(path: Path) -> tuple[dict[str, Any], dict[str, bytes]
             )
             if info.file_size > member_limit:
                 raise make_error("limit_exceeded", f"Member {name!r} exceeds size limit ({member_limit} bytes).")
-            with zf.open(info, "r") as member_fp:
-                data = member_fp.read(member_limit + 1)
+            try:
+                with zf.open(info, "r") as member_fp:
+                    data = member_fp.read(member_limit + 1)
+            except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, ValueError) as exc:
+                raise make_error("invalid_archive", f"Corrupt ZIP member {name!r}: {exc}") from exc
             if len(data) > member_limit:
                 raise make_error("limit_exceeded", f"Member {name!r} decompressed size exceeds limit.")
             if len(data) != info.file_size:
@@ -464,9 +484,7 @@ def inspect_cartridge(path: Path) -> Artifact:
     base, payload_kind, portal, decoder_sha256, files = _validate_manifest_and_members(manifest, raw_members)
     if payload_kind == PAYLOAD_PORTAL_FULL:
         assert portal is not None
-        raw_st = raw_members["adapter.safetensors"]
-        _check_safetensors_header_no_metadata(raw_st)
-        tensors = st_load(raw_st)
+        tensors = _safe_st_load(raw_members["adapter.safetensors"])
         validate_portal_tensors(portal, tensors)
     return Artifact(
         path=path,
@@ -480,16 +498,30 @@ def inspect_cartridge(path: Path) -> Artifact:
     )
 
 
-def read_portal(path: Path) -> tuple[PortalMeta, dict[str, np.ndarray]]:
-    """Validate a `portal_full` cartridge and return `(PortalMeta, validated_f32_weights)`."""
+def read_portal_with_artifact(path: Path) -> tuple[Artifact, PortalMeta, dict[str, np.ndarray]]:
+    """Validate a `portal_full` cartridge once and return `(Artifact, PortalMeta, f32_weights)`."""
     path = Path(path)
     manifest, raw_members = _validate_zip_and_read(path)
-    _, payload_kind, portal, _, _ = _validate_manifest_and_members(manifest, raw_members)
+    base, payload_kind, portal, decoder_sha256, files = _validate_manifest_and_members(manifest, raw_members)
     if payload_kind != PAYLOAD_PORTAL_FULL or portal is None:
         raise make_error("decoder_unavailable", f"Cartridge payload_kind is {payload_kind!r}, not 'portal_full'.")
-    raw_st = raw_members["adapter.safetensors"]
-    _check_safetensors_header_no_metadata(raw_st)
-    weights = validate_portal_tensors(portal, st_load(raw_st))
+    weights = validate_portal_tensors(portal, _safe_st_load(raw_members["adapter.safetensors"]))
+    art = Artifact(
+        path=path,
+        digest=_sha256_file(path),
+        base=base,
+        payload_kind=payload_kind,
+        portal=portal,
+        decoder_sha256=decoder_sha256,
+        files=files,
+        has_card="card.md" in files,
+    )
+    return art, portal, weights
+
+
+def read_portal(path: Path) -> tuple[PortalMeta, dict[str, np.ndarray]]:
+    """Validate a `portal_full` cartridge and return `(PortalMeta, validated_f32_weights)`."""
+    _, portal, weights = read_portal_with_artifact(path)
     return portal, weights
 
 
@@ -538,8 +570,7 @@ def write_cartridge(path: Path, header: CartridgeHeader, members: Mapping[str, b
     # Validate before touching disk
     _, payload_kind, portal, _, _ = _validate_manifest_and_members(manifest, all_members)
     if payload_kind == PAYLOAD_PORTAL_FULL and portal is not None:
-        _check_safetensors_header_no_metadata(all_members["adapter.safetensors"])
-        validate_portal_tensors(portal, st_load(all_members["adapter.safetensors"]))
+        validate_portal_tensors(portal, _safe_st_load(all_members["adapter.safetensors"]))
 
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))

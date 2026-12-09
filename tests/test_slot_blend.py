@@ -262,3 +262,55 @@ def test_incompatible_layout_rejected_without_mutating_handle() -> None:
     with pytest.raises(ImprintError) as exc_info:
         materialize_cartridge_for_handle(handle, bad_portal, {}, dtype=mx.float32)
     assert exc_info.value.code == "incompatible_layout"
+
+
+def test_exported_cartridge_reloaded_matches_adapter_refresh_cache(tmp_path) -> None:
+    from imprint.cartridge import read_portal, write_portal_cartridge
+    from imprint.contracts import BaseRef
+
+    mx.random.seed(31)
+    model = _ToyMoEModel(n_layers=3, d=12, inter=6, n_experts=4)
+    handle = attach_portal_to_mlx_model(
+        model,
+        last_n_layers=2,
+        rank=4,
+        latent_dim=8,
+        hidden_dim=16,
+        canonical_dim=4,
+        alpha=16.0,
+        use_router_bias=True,
+        include_attn=True,
+    )
+    ad = handle.adapter
+    ad.z_user = mx.random.normal(ad.z_user.shape)
+    for k in ad.alignment.align_shapes:
+        p_out = getattr(ad.alignment, f"p_out_{k}")
+        setattr(ad.alignment, f"p_out_{k}", mx.random.normal(p_out.shape) * 0.2)
+    ad.alignment.router_bias = mx.random.normal(ad.alignment.router_bias.shape) * 0.3
+    handle.refresh_cache(inference_dtype=mx.float32)
+
+    x = mx.random.normal((2, 4, 12))
+    y_direct = model(x)
+    r_direct = [mx.array(r) for r in model.last_router_logits]
+    mx.eval(y_direct, *r_direct)
+
+    # Export to .soul, reload via read_portal -> materialize_cartridge_for_handle -> use_slots
+    portal, weights = export_adapter_to_portal_payload(ad)
+    soul_path = tmp_path / "roundtrip.soul"
+    write_portal_cartridge(
+        soul_path,
+        base=BaseRef("org/toy", "a" * 40),
+        portal=portal,
+        weights=weights,
+    )
+    portal2, weights2 = read_portal(soul_path)
+    mat = materialize_cartridge_for_handle(handle, portal2, weights2, dtype=mx.float32)
+    slots_rt, rb_rt = blend_materialized_terms([(mat, 1.0)], num_slots=len(handle.all_specs), dtype=mx.float32)
+    with handle.use_slots(slots_rt, router_bias=rb_rt):
+        y_reloaded = model(x)
+        r_reloaded = [mx.array(r) for r in model.last_router_logits]
+        mx.eval(y_reloaded, *r_reloaded)
+
+    np.testing.assert_allclose(np.array(y_reloaded), np.array(y_direct), rtol=1e-5, atol=1e-6)
+    for rd, rr in zip(r_direct, r_reloaded):
+        np.testing.assert_allclose(np.array(rr), np.array(rd), rtol=1e-5, atol=1e-6)
