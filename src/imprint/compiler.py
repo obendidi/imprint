@@ -292,6 +292,7 @@ def compile_portal_cartridge(
                 steps=req.steps,
                 lr=req.lr,
                 cache_frozen_prefix=True,
+                grad_accum=4 if req.recipe == "deep" else 1,
                 cancel=cancel,
             )
 

@@ -1279,6 +1279,26 @@ def _eval_prepared_kl(
     return float(np.mean(kls))
 
 
+def _tree_add(a: Any, b: Any) -> Any:
+    if isinstance(a, dict):
+        return {k: _tree_add(a[k], b[k]) for k in a}
+    if isinstance(a, list):
+        return [_tree_add(x, y) for x, y in zip(a, b)]
+    if isinstance(a, tuple):
+        return tuple(_tree_add(x, y) for x, y in zip(a, b))
+    return a + b
+
+
+def _tree_scale(a: Any, scale: float) -> Any:
+    if isinstance(a, dict):
+        return {k: _tree_scale(v, scale) for k, v in a.items()}
+    if isinstance(a, list):
+        return [_tree_scale(x, scale) for x in a]
+    if isinstance(a, tuple):
+        return tuple(_tree_scale(x, scale) for x in a)
+    return a * scale
+
+
 def train_from_distillation_cache(
     handle: Any,
     train_items: list[DistillationCacheItem],
@@ -1289,6 +1309,7 @@ def train_from_distillation_cache(
     lr: float = 5e-4,
     cache_frozen_prefix: bool = True,
     seed: int = 0,
+    grad_accum: int = 1,
     cancel: threading.Event | None = None,
 ) -> DistillationMetrics:
     """Train a soul adapter from precomputed teacher distillation items with rollback on error."""
@@ -1396,8 +1417,11 @@ def train_from_distillation_cache(
     mx.random.seed(seed)
     rng = np.random.default_rng(seed)
     handle.adapter.unfreeze_all_for_source_fit()
+    accum = max(1, int(grad_accum))
+    opt_steps = max(1, (steps + accum - 1) // accum)
+    cur_lr = float(lr)
     optimizer = optim.AdamW(
-        learning_rate=optim.cosine_decay(lr, max(steps, 1), lr * 0.1), weight_decay=0.01
+        learning_rate=optim.cosine_decay(cur_lr, opt_steps, cur_lr * 0.1), weight_decay=0.01
     )
     slot_dtype = (
         mx.bfloat16
@@ -1430,6 +1454,11 @@ def train_from_distillation_cache(
     order: list[int] = []
     curve: list[float] = []
     teacher_curve: list[float] = []
+    safe_ckpt = _snapshot_adapter(handle)
+    ema_loss: float | None = None
+    accum_grads: Any = None
+    accum_count = 0
+    opt_updates = 0
     t1 = time.perf_counter()
     try:
         with fast_gated_delta_context():
@@ -1443,13 +1472,46 @@ def train_from_distillation_cache(
                         order = list(rng.permutation(len(cached)))
                     s_input, s_start, target, anchor_flag = cached[order.pop()]
                     loss, grads = loss_and_grad(handle.adapter, s_input, s_start, target)
-                    grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
-                    optimizer.update(handle.adapter, grads)
-                    mx.eval(handle.adapter.parameters(), optimizer.state, loss)
+                    mx.eval(loss)
                     val = float(loss.item())
+
+                    # Divergence / NaN guard: restore last clean checkpoint & halve LR on explosion
+                    if not np.isfinite(val) or (
+                        ema_loss is not None and val > max(8.0, 5.0 * ema_loss)
+                    ):
+                        handle.adapter.load_weights(safe_ckpt, strict=False)
+                        accum_grads = None
+                        accum_count = 0
+                        cur_lr = max(cur_lr * 0.5, 1e-5)
+                        rem_updates = max(1, opt_steps - opt_updates)
+                        optimizer = optim.AdamW(
+                            learning_rate=optim.cosine_decay(cur_lr, rem_updates, cur_lr * 0.1),
+                            weight_decay=0.01,
+                        )
+                        continue
+
+                    if ema_loss is None:
+                        ema_loss = val
+                    else:
+                        ema_loss = 0.85 * ema_loss + 0.15 * val
+
+                    accum_grads = grads if accum_grads is None else _tree_add(accum_grads, grads)
+                    accum_count += 1
                     curve.append(val)
                     if not anchor_flag:
                         teacher_curve.append(val)
+
+                    if accum_count >= accum or step == steps - 1:
+                        if accum_count > 1:
+                            accum_grads = _tree_scale(accum_grads, 1.0 / float(accum_count))
+                        clipped, _ = optim.clip_grad_norm(accum_grads, max_norm=1.0)
+                        optimizer.update(handle.adapter, clipped)
+                        mx.eval(handle.adapter.parameters(), optimizer.state)
+                        accum_grads = None
+                        accum_count = 0
+                        opt_updates += 1
+                        if opt_updates % 4 == 0:
+                            safe_ckpt = _snapshot_adapter(handle)
                     if (step + 1) % 64 == 0:
                         mx.clear_cache()
             finally:
