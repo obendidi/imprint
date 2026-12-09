@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from imprint.storage import ConsolidationRun, ImprintStore
+from imprint.storage import SCHEMA_VERSION, CartridgeRecord, ConsolidationRun, ImprintStore
 
 
 def test_fact_ledger_crud_and_bm25_retrieval(tmp_path: Path) -> None:
@@ -90,6 +90,9 @@ def test_fact_embeddings_cascade_pragma_and_schema_upgrade(tmp_path: Path) -> No
     store = ImprintStore(db_path)
     with store._session() as c:
         assert c.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+        assert c.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+        assert c.execute("PRAGMA busy_timeout").fetchone()[0] == 5000
+        assert c.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
 
     f_emb = store.add_fact(
         category="project",
@@ -178,8 +181,28 @@ def test_store_closes_every_sqlite_connection(tmp_path: Path, monkeypatch: objec
     store.delete_correction(c.id)
     store.list_consolidations()
     store.delete_fact(f.id)
+    record = CartridgeRecord(
+        digest="d" * 64,
+        base_model="m",
+        revision="r",
+        payload_kind="portal_full",
+        has_card=False,
+        created_at=1,
+    )
+    store.bind_soul("wenna", record)
+    store.get_soul("wenna")
+    store.get_souls(["wenna"])
+    store.list_souls()
+    store.get_cartridge(record.digest)
+    store.list_cartridges()
+    store.create_compile_job(job_id="j", name="wenna", base_model="m", revision="r")
+    store.transition_compile_job("j", expected="queued", state="running")
+    store.get_compile_job("j")
+    store.list_compile_jobs()
+    store.mark_interrupted_on_startup()
+    store.delete_soul("wenna", on_orphan=lambda digest: None)
 
-    assert len(opened) >= 12
+    assert len(opened) >= 24
     for conn in opened:
         try:
             conn.execute("SELECT 1")
