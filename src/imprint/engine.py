@@ -1234,10 +1234,11 @@ def has_real_imprint_data(data_dir: Path) -> bool:
                     ):
                         if not str(art_path or "").startswith("preview://"):
                             return True
-                if "souls" in tables:
-                    row = cur.execute("SELECT 1 FROM souls LIMIT 1").fetchone()
-                    if row is not None:
-                        return True
+                for tbl in ("soul_names", "cartridges"):
+                    if tbl in tables:
+                        row = cur.execute(f"SELECT 1 FROM {tbl} LIMIT 1").fetchone()
+                        if row is not None:
+                            return True
             finally:
                 conn.close()
         except sqlite3.Error:

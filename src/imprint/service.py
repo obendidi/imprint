@@ -260,6 +260,9 @@ class ModelService:
         self._job_cancels: dict[str, threading.Event] = {}
 
     # --- lifecycle ---
+    def base_ref(self) -> Any:
+        return self._engine.base_ref()
+
     def start(self) -> None:
         with self._submit_lock:
             if self._closed:
@@ -466,6 +469,9 @@ class ModelService:
             state = "cancelled" if cancel.is_set() else "failed"
             self._finish_job(job_id, state, exc.code, exc.message)
         except Exception as exc:
+            if cancel.is_set():
+                self._finish_job(job_id, "cancelled", "cancelled", str(exc) or "Cancelled during compile.")
+                return
             log.exception("Compile job %s failed.", job_id)
             self._finish_job(job_id, "failed", "internal_error", f"{type(exc).__name__}: {exc}")
         finally:
