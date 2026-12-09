@@ -4,9 +4,9 @@
 
 | Model | Download | Peak memory | Trained soul | Hub |
 | :--- | ---: | ---: | :--- | :--- |
-| `mlx-community/Qwen3.6-35B-A3B-4bit` (default) | 20.4 GB | 29.2 GB | Benchmarked | Souls are read on it, not steered |
-| `lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit` | 15.6 GB | 21.8 GB | Benchmarked: trained directly (style score 0.84) and moved from Qwen3.6 (0.91) | Read and steered |
-| `mlx-community/Llama-3.2-3B-Instruct-4bit` | 1.7 GB | not measured | Not tested | Read and steered. Not in the model picker; switch through `POST /api/port` |
+| `mlx-community/Qwen3.6-35B-A3B-4bit` (default on 48 GB+) | 20.4 GB | 29.2 GB (L8) | Benchmarked: L8 SDFT (0.94), L24-attn distill (1.00 under 11k harness, 0/10 extraction leaks) | Souls are read on it, not steered |
+| `lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit` (32 GB tier) | 15.6 GB | 21.8 GB | Benchmarked: trained directly (0.84) and moved from Qwen3.6 (0.91); `<turn|>` EOT + `<|channel>` mask verified (`0/8` loops) | Read and steered |
+| `mlx-community/Llama-3.2-3B-Instruct-4bit` (16 GB tier) | 1.7 GB | 8.8 GiB | Benchmarked under 10.5 GiB cap: L16-attn distill in 81 s (`0.53 -> 1.00` style, 4/6 QA, `0/8` loops) | Read and steered |
 | `mlx-community/Qwen3-30B-A3B-Instruct-2507-4bit` | 17.2 GB | not measured | Not benchmarked | Not calibrated |
 | `mlx-community/Qwen3-1.7B-4bit` | 1.0 GB | not measured | Not benchmarked | Not calibrated |
 
