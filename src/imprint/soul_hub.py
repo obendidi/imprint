@@ -251,9 +251,28 @@ class HubRuntime:
                         "onnx/text_model_int8.onnx tokenizer.json"
                     ) from exc
                 personas_path = _resolve_personas_path()
-                personas = json.loads(personas_path.read_text())["train_personas"]
+                personas_raw = personas_path.read_bytes()
+                personas = json.loads(personas_raw)["train_personas"]
                 targets = {p["id"]: self._persona_coords[p["id"]] for p in personas}
-                jepa = GoodViewUserJEPA(latent_dim=hub.latent_dim)
-                jepa.train(personas, targets, siglip.encode_texts)
+                fp_hash = hashlib.sha256()
+                fp_hash.update(f"v1:{hub.latent_dim}:{hub.payload['calibration_tier']}".encode())
+                fp_hash.update(personas_raw)
+                for p in personas:
+                    fp_hash.update(np.ascontiguousarray(targets[p["id"]], dtype="<f4").tobytes())
+                fp_hash.update(str(siglip.snapshot_dir).encode())
+                jepa_fp = fp_hash.hexdigest()[:16]
+
+                cache_dir = resolve_writable_cache_dir()
+                cache_path = cache_dir / "user_jepa_state" if cache_dir is not None else None
+                jepa = (
+                    GoodViewUserJEPA.load_state(cache_path, fingerprint=jepa_fp)
+                    if cache_path is not None
+                    else None
+                )
+                if jepa is None:
+                    jepa = GoodViewUserJEPA(latent_dim=hub.latent_dim)
+                    jepa.train(personas, targets, siglip.encode_texts)
+                    if cache_path is not None:
+                        jepa.save_state(cache_path, fingerprint=jepa_fp)
                 self._jepa, self._siglip = jepa, siglip
             return self._jepa, self._siglip
