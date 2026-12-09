@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from dataclasses import asdict, replace
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as pkg_version
@@ -23,6 +24,7 @@ from imprint.engine import (
     load_benchmark_report,
     load_platonic_benchmark_report,
 )
+from imprint.server_openai import openai_router
 from imprint.soul_hub import HubUnavailable
 from imprint.storage import ImprintStore
 
@@ -125,6 +127,8 @@ def create_app(
     *,
     engine: BaseImprintEngine | None = None,
     store: ImprintStore | None = None,
+    service: Any = None,
+    registry: Any = None,
 ) -> FastAPI:
     cfg = settings or Settings.from_env()
     if engine is None and store is None and cfg.engine_mode == "mock" and has_real_imprint_data(cfg.data_dir):
@@ -138,10 +142,41 @@ def create_app(
     else:
         eng = MLXImprintEngine(cfg, db)
 
-    app = FastAPI(title="Imprint", version=_app_version())
+    reg = registry
+    svc = service
+    if reg is None:
+        try:
+            from imprint.registry import SoulRegistry
+
+            reg = SoulRegistry(db, cfg.data_dir)
+        except ImportError:
+            reg = None
+    if svc is None and reg is not None:
+        try:
+            from imprint.service import ModelService
+
+            svc = ModelService(eng, reg, use_metal_lock=(cfg.engine_mode == "mlx"))
+        except ImportError:
+            svc = None
+
+    @asynccontextmanager
+    async def _lifespan(_app: FastAPI):
+        if svc is not None and hasattr(svc, "start"):
+            svc.start()
+        try:
+            yield
+        finally:
+            if svc is not None and hasattr(svc, "close"):
+                svc.close()
+
+    app = FastAPI(title="Imprint", version=_app_version(), lifespan=_lifespan)
     app.state.settings = cfg
     app.state.store = db
     app.state.engine = eng
+    app.state.registry = reg
+    app.state.service = svc
+    if svc is not None and reg is not None:
+        app.include_router(openai_router(svc, reg))
 
     @app.get("/")
     def index() -> FileResponse:
