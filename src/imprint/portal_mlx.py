@@ -11,9 +11,11 @@ Design grounded in 2024-2026 literature:
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -30,6 +32,7 @@ from imprint.config import (
     SELF_ATTN_PROJS,
     SHORT_ALIGN_NAMES,
 )
+from imprint.contracts import MAX_BLEND_RANK, PortalMeta, make_error
 
 _SHORT_ALIGN_NAMES = SHORT_ALIGN_NAMES
 
@@ -196,7 +199,10 @@ class ImprintLinear(nn.Module):
         handle = self._handle_ref[0]
         if not handle.enabled:
             return base_out
-        a_mat, b_mat, prescaled = handle.get_slot_ab(self._slot)
+        entry = handle.get_slot_ab(self._slot)
+        if entry is None:
+            return base_out
+        a_mat, b_mat, prescaled = entry
         # x: [..., in_dim], a_mat: [in_dim, rank], b_mat: [rank, out_dim]
         x_in = x if x.dtype == a_mat.dtype else x.astype(a_mat.dtype)
         delta = (x_in @ a_mat) @ b_mat
@@ -208,18 +214,23 @@ class ImprintLinear(nn.Module):
 class BiasedRouterLinear(nn.Module):
     """Wraps a frozen MoE router linear with a tiny learnable per-user bias (4 KiB total)."""
 
-    def __init__(self, base: nn.Module, handle: PorTALHandle, rel_layer: int) -> None:
+    def __init__(
+        self, base: nn.Module, handle: PorTALHandle, rel_layer: int, layer_idx: int = -1
+    ) -> None:
         super().__init__()
         self.base = base
         self._handle_ref = [handle]
         self._rel_layer = rel_layer
+        self._layer_idx = layer_idx
 
     def __call__(self, x: mx.array) -> mx.array:
         logits = self.base(x)
         handle = self._handle_ref[0]
-        if not handle.enabled or not handle.use_router_bias:
+        if not handle.enabled:
             return logits
-        bias = handle.get_router_bias(self._rel_layer)
+        bias = handle.get_router_bias(self._rel_layer, layer_idx=self._layer_idx)
+        if bias is None:
+            return logits
         return logits + bias.astype(logits.dtype)
 
 
@@ -597,8 +608,22 @@ class PorTALAdapter(nn.Module):
         return meta
 
 
+@dataclass(frozen=True)
+class MaterializedCartridge:
+    """Pre-materialized PorTAL slot matrices aligned to a `PorTALHandle`'s wrapped slots.
+
+    Each non-None slot stores `(A [in, r], B_scaled [r, out])` with `(alpha / rank)` already
+    folded into `B_scaled`. Router bias is stored unscaled per physical `layer_idx`.
+    """
+
+    slots: tuple[tuple[mx.array, mx.array] | None, ...]
+    router_bias: dict[int, mx.array] | None
+    rank: int
+    alpha: float
+
+
 class PorTALHandle:
-    """Attaches a `PorTALAdapter` to a frozen MLX model with instant bit-exact gating."""
+    """Attaches a `PorTALAdapter` to a frozen MLX model with instant bit-exact gating & multi-soul slots."""
 
     def __init__(
         self,
@@ -608,14 +633,34 @@ class PorTALHandle:
         *,
         alpha: float = 8.0,
         use_router_bias: bool = False,
+        router_layers: dict[int, int] | None = None,
     ) -> None:
         self.model = model
         self.adapter = adapter
         self.specs = specs
+        self._extra_specs: list[TargetSpec] = []
+        self._router_layers: dict[int, int] = dict(router_layers or {})
         self.adapter.alpha = float(alpha)
         self.adapter.use_router_bias = bool(use_router_bias and adapter.num_experts > 0)
         self.enabled: bool = True
         self._cached_slots: list[tuple[mx.array, mx.array, bool]] | None = None
+        self._has_override: bool = False
+        self._override_slots: list[tuple[mx.array, mx.array, bool] | None] | None = None
+        self._override_router_bias: mx.array | Mapping[int, mx.array] | None = None
+
+    @property
+    def all_specs(self) -> list[TargetSpec]:
+        """All physically wrapped linear slots (trained `specs` followed by lazy serving slots)."""
+        if not self._extra_specs:
+            return self.specs
+        return [*self.specs, *self._extra_specs]
+
+    @property
+    def all_specs_signature(self) -> tuple[tuple[int, str, str, int, int], ...]:
+        return tuple(
+            (sp.layer_idx, sp.module_kind, sp.proj_name, sp.in_features, sp.out_features)
+            for sp in self.all_specs
+        )
 
     @property
     def scaling(self) -> float:
@@ -655,16 +700,328 @@ class PorTALHandle:
     def clear_cache(self) -> None:
         self._cached_slots = None
 
-    def get_slot_ab(self, slot: int) -> tuple[mx.array, mx.array, bool]:
+    @contextlib.contextmanager
+    def use_slots(
+        self,
+        slots: Sequence[tuple[mx.array, mx.array, bool] | None] | None,
+        *,
+        router_bias: mx.array | Mapping[int, mx.array] | None = None,
+    ) -> Iterator[None]:
+        """Temporarily bind pre-materialized or blended slots without mutating `self.adapter`.
+
+        - Passing `slots=None` disables all LoRA and router overrides for a bit-exact base pass.
+        - A `None` entry at slot `i` skips the matmul at that projection (zero lazy fallback).
+        - `router_bias=None` explicitly suppresses router bias even if `self.use_router_bias` is True.
+        """
+        n_total = len(self.all_specs)
+        if slots is not None and len(slots) != n_total:
+            raise make_error(
+                "incompatible_layout",
+                f"Override slot count ({len(slots)}) does not match wrapped handle slots ({n_total}).",
+            )
+        prev = (self.enabled, self._has_override, self._override_slots, self._override_router_bias)
+        self._has_override = True
+        if slots is None:
+            self.enabled = False
+            self._override_slots = None
+            self._override_router_bias = None
+        else:
+            self.enabled = True
+            self._override_slots = list(slots)
+            self._override_router_bias = router_bias
+        try:
+            yield
+        finally:
+            self.enabled, self._has_override, self._override_slots, self._override_router_bias = prev
+
+    def get_slot_ab(self, slot: int) -> tuple[mx.array, mx.array, bool] | None:
+        if self._has_override:
+            if self._override_slots is None:
+                return None
+            return self._override_slots[slot]
+        if slot >= len(self.specs):
+            return None
         if self._cached_slots is None:
             self.refresh_cache()
+        assert self._cached_slots is not None
         return self._cached_slots[slot]
 
-    def get_router_bias(self, rel_layer: int) -> mx.array:
+    def get_router_bias(self, rel_layer: int, *, layer_idx: int = -1) -> mx.array | None:
+        if self._has_override:
+            rb = self._override_router_bias
+            if rb is None:
+                return None
+            if isinstance(rb, Mapping):
+                return rb.get(layer_idx)
+            if 0 <= rel_layer < int(rb.shape[0]):
+                return rb[rel_layer]
+            return None
+        if not self.use_router_bias or rel_layer < 0:
+            return None
         return self.adapter.alignment.router_bias[rel_layer]
 
     def gate(self, enabled: bool) -> None:
         self.enabled = enabled
+
+
+def ensure_serving_slots(handle: PorTALHandle, portal: PortalMeta) -> None:
+    """Lazily wrap any model projections required by `portal` that `handle` has not wrapped yet.
+
+    Verifies exact `(in_features, out_features)` and router expert width against `handle.model`,
+    raising `ImprintError('incompatible_layout')` on any mismatch without touching `handle.adapter`.
+    """
+    layers = get_model_layers(handle.model)
+    existing: dict[tuple[int, str, str], TargetSpec] = {
+        (sp.layer_idx, sp.module_kind, sp.proj_name): sp for sp in handle.all_specs
+    }
+    to_wrap: list[tuple[Any, str, Any, TargetSpec]] = []
+    routers_to_wrap: list[tuple[int, Any, str, Any]] = []
+
+    for ps in portal.slots:
+        if ps.layer_idx < 0 or ps.layer_idx >= len(layers):
+            raise make_error(
+                "incompatible_layout",
+                f"Cartridge slot layer {ps.layer_idx} out of range for model with {len(layers)} layers.",
+            )
+        loc = (ps.layer_idx, ps.module_kind, ps.proj_name)
+        if loc in existing:
+            sp = existing[loc]
+            if (sp.in_features, sp.out_features) != (ps.in_features, ps.out_features):
+                raise make_error(
+                    "incompatible_layout",
+                    f"Slot {loc} dimension mismatch: cartridge ({ps.in_features}, {ps.out_features}) "
+                    f"!= model ({sp.in_features}, {sp.out_features}).",
+                )
+            continue
+        layer = layers[ps.layer_idx]
+        if ps.module_kind == "mlp":
+            target_mod, _ = _resolve_shared_mlp_and_router(layer)
+        else:
+            target_mod = getattr(layer, ps.module_kind, None)
+        if target_mod is None or not hasattr(target_mod, ps.proj_name):
+            raise make_error(
+                "incompatible_layout",
+                f"Model layer {ps.layer_idx} lacks projection {ps.module_kind}.{ps.proj_name}.",
+            )
+        base_lin = unwrap_base_linear(getattr(target_mod, ps.proj_name))
+        in_dim, out_dim = _get_linear_dims(base_lin)
+        if (in_dim, out_dim) != (ps.in_features, ps.out_features):
+            raise make_error(
+                "incompatible_layout",
+                f"Slot {loc} dimension mismatch: cartridge ({ps.in_features}, {ps.out_features}) "
+                f"!= model ({in_dim}, {out_dim}).",
+            )
+        slot_id = len(handle.all_specs) + len(to_wrap)
+        new_sp = TargetSpec(
+            slot=slot_id,
+            layer_idx=ps.layer_idx,
+            rel_layer=-1,
+            proj_name=ps.proj_name,
+            in_features=in_dim,
+            out_features=out_dim,
+            module_kind=ps.module_kind,
+            align_key=ps.align_key,
+        )
+        to_wrap.append((target_mod, ps.proj_name, base_lin, new_sp))
+        existing[loc] = new_sp
+
+    if portal.router_enabled:
+        for rel in range(portal.num_layers):
+            layer_idx = portal.first_layer + rel
+            if layer_idx < 0 or layer_idx >= len(layers):
+                raise make_error(
+                    "incompatible_layout",
+                    f"Cartridge router layer {layer_idx} out of range for model.",
+                )
+            layer = layers[layer_idx]
+            _, router_ref = _resolve_shared_mlp_and_router(layer)
+            if router_ref is None:
+                raise make_error(
+                    "incompatible_layout",
+                    f"Model layer {layer_idx} has no MoE router for router-enabled cartridge.",
+                )
+            r_parent, r_attr = router_ref
+            base_r = unwrap_base_router(getattr(r_parent, r_attr))
+            _, out_exp = _get_linear_dims(base_r)
+            if out_exp != portal.num_experts:
+                raise make_error(
+                    "incompatible_layout",
+                    f"Router expert count mismatch at layer {layer_idx}: cartridge {portal.num_experts} != model {out_exp}.",
+                )
+            if layer_idx not in handle._router_layers:
+                routers_to_wrap.append((layer_idx, r_parent, r_attr, base_r))
+
+    for target_mod, attr_name, base_lin, new_sp in to_wrap:
+        setattr(target_mod, attr_name, ImprintLinear(base_lin, handle, new_sp.slot))
+        handle._extra_specs.append(new_sp)
+    for layer_idx, r_parent, r_attr, base_r in routers_to_wrap:
+        setattr(r_parent, r_attr, BiasedRouterLinear(base_r, handle, rel_layer=-1, layer_idx=layer_idx))
+        handle._router_layers[layer_idx] = -1
+
+
+def materialize_cartridge_for_handle(
+    handle: PorTALHandle,
+    portal: PortalMeta,
+    weights: Mapping[str, np.ndarray],
+    *,
+    dtype: mx.Dtype = mx.bfloat16,
+) -> MaterializedCartridge:
+    """Materialize a validated v1 `portal_full` cartridge into handle-aligned `(A, B_scaled)` tensors."""
+    ensure_serving_slots(handle, portal)
+    loc_to_slot = {
+        (sp.layer_idx, sp.module_kind, sp.proj_name): sp.slot for sp in handle.all_specs
+    }
+
+    z = mx.array(weights["z_user"], dtype=mx.float32)
+    layer_emb = mx.array(weights["core.layer_emb"], dtype=mx.float32)
+    proj_emb = mx.array(weights["core.proj_emb"], dtype=mx.float32)
+
+    def _lin(name: str, x: mx.array) -> mx.array:
+        w = mx.array(weights[f"{name}.weight"], dtype=mx.float32)
+        b = mx.array(weights[f"{name}.bias"], dtype=mx.float32)
+        return x @ w.T + b
+
+    proj_to_idx = {name: i for i, name in enumerate(portal.proj_names)}
+    layer_ids = mx.array([s.layer_idx - portal.first_layer for s in portal.slots], dtype=mx.int32)
+    proj_ids = mx.array([proj_to_idx[s.proj_name] for s in portal.slots], dtype=mx.int32)
+
+    gamma = _lin("core.film_gamma", z)
+    beta = _lin("core.film_beta", z)
+    h = (layer_emb[layer_ids] + proj_emb[proj_ids]) * (1.0 + gamma) + beta
+    h = nn.silu(_lin("core.trunk_fc1", h))
+    h = nn.silu(_lin("core.trunk_fc2", h))
+
+    num_slots = len(portal.slots)
+    a_hats = _lin("core.head_a", h).reshape(num_slots, portal.canonical_dim, portal.rank)
+    b_hats = _lin("core.head_b", h).reshape(num_slots, portal.rank, portal.canonical_dim)
+
+    scale = portal.alpha / float(portal.rank)
+    aligned: list[tuple[mx.array, mx.array] | None] = [None] * len(handle.all_specs)
+    align_groups: dict[str, list[tuple[int, int]]] = {}
+    for ps_idx, ps in enumerate(portal.slots):
+        h_slot = loc_to_slot[(ps.layer_idx, ps.module_kind, ps.proj_name)]
+        align_groups.setdefault(ps.align_key, []).append((ps_idx, h_slot))
+
+    to_eval: list[mx.array] = []
+    for akey, group in align_groups.items():
+        p_in = mx.array(weights[f"alignment.p_in_{akey}"], dtype=mx.float32)
+        p_out = mx.array(weights[f"alignment.p_out_{akey}"], dtype=mx.float32)
+        ps_idxs = mx.array([g[0] for g in group], dtype=mx.int32)
+        a_g = (p_in[None, :, :] @ a_hats[ps_idxs]).astype(dtype)
+        b_g = ((b_hats[ps_idxs] @ p_out[None, :, :]) * scale).astype(dtype)
+        to_eval.extend((a_g, b_g))
+        for j, (_, h_slot) in enumerate(group):
+            aligned[h_slot] = (a_g[j], b_g[j])
+
+    router_bias: dict[int, mx.array] | None = None
+    if portal.router_enabled:
+        rb_np = weights["alignment.router_bias"]
+        if np.any(rb_np != 0.0):
+            router_bias = {}
+            for rel in range(portal.num_layers):
+                row = rb_np[rel]
+                if np.any(row != 0.0):
+                    arr = mx.array(row, dtype=mx.float32)
+                    router_bias[portal.first_layer + rel] = arr
+                    to_eval.append(arr)
+            if not router_bias:
+                router_bias = None
+
+    if to_eval:
+        mx.eval(*to_eval)
+    return MaterializedCartridge(
+        slots=tuple(aligned),
+        router_bias=router_bias,
+        rank=portal.rank,
+        alpha=portal.alpha,
+    )
+
+
+def blend_materialized_terms(
+    terms: Sequence[tuple[MaterializedCartridge, float]],
+    *,
+    num_slots: int,
+    dtype: mx.Dtype = mx.bfloat16,
+    max_rank: int = MAX_BLEND_RANK,
+) -> tuple[list[tuple[mx.array, mx.array, bool] | None] | None, dict[int, mx.array] | None]:
+    """Combine weighted materialized cartridges via exact rank concatenation.
+
+    - Zero-weight terms are omitted; if no active terms remain, returns `(None, None)` for a
+      bit-exact base forward pass.
+    - Single active term with `weight == 1.0` returns its cached `(A, B_scaled, True)` pointers
+      directly (zero copy, sub-microsecond hot-swap).
+    - Multi-term blends accumulate `A = [A_1 | A_2 | ...]` and `B = [w_1 * B_1; w_2 * B_2; ...]`
+      in float32 and cast once to `dtype`, enforcing `total_rank <= max_rank`.
+    - Router biases sum linearly as `sum(w_i * bias_i)` with NO `alpha / rank` multiplier.
+    """
+    active = [(mat, float(w)) for mat, w in terms if float(w) != 0.0]
+    if not active:
+        return None, None
+
+    for mat, _ in active:
+        if len(mat.slots) != num_slots:
+            raise make_error(
+                "incompatible_layout",
+                f"Materialized cartridge has {len(mat.slots)} slots, expected {num_slots}.",
+            )
+
+    # Zero-copy fast path for a single unscaled cartridge (w == 1.0)
+    if len(active) == 1 and active[0][1] == 1.0:
+        mat = active[0][0]
+        fast_slots: list[tuple[mx.array, mx.array, bool] | None] = [
+            None if pair is None else (pair[0], pair[1], True) for pair in mat.slots
+        ]
+        return fast_slots, mat.router_bias
+
+    blended_slots: list[tuple[mx.array, mx.array, bool] | None] = [None] * num_slots
+    to_eval: list[mx.array] = []
+    for s_idx in range(num_slots):
+        a_parts: list[mx.array] = []
+        b_parts: list[mx.array] = []
+        total_r = 0
+        for mat, w in active:
+            pair = mat.slots[s_idx]
+            if pair is None:
+                continue
+            a_m, b_m = pair
+            total_r += int(a_m.shape[1])
+            a_parts.append(a_m.astype(mx.float32))
+            b_parts.append(b_m.astype(mx.float32) * w)
+        if total_r > max_rank:
+            raise make_error(
+                "limit_exceeded",
+                f"Blended rank {total_r} at slot {s_idx} exceeds MAX_BLEND_RANK ({max_rank}).",
+            )
+        if not a_parts:
+            continue
+        if len(a_parts) == 1:
+            a_cat = a_parts[0].astype(dtype)
+            b_cat = b_parts[0].astype(dtype)
+        else:
+            a_cat = mx.concatenate(a_parts, axis=1).astype(dtype)
+            b_cat = mx.concatenate(b_parts, axis=0).astype(dtype)
+        blended_slots[s_idx] = (a_cat, b_cat, True)
+        to_eval.extend((a_cat, b_cat))
+
+    rb_accum: dict[int, mx.array] = {}
+    for mat, w in active:
+        if not mat.router_bias:
+            continue
+        for layer_idx, rb_vec in mat.router_bias.items():
+            term_rb = rb_vec.astype(mx.float32) * w
+            rb_accum[layer_idx] = term_rb if layer_idx not in rb_accum else rb_accum[layer_idx] + term_rb
+
+    blended_rb: dict[int, mx.array] | None = None
+    if rb_accum:
+        to_eval.extend(rb_accum.values())
+        mx.eval(*to_eval)
+        blended_rb = {
+            li: vec for li, vec in rb_accum.items() if bool(mx.any(vec != 0.0).item())
+        } or None
+    elif to_eval:
+        mx.eval(*to_eval)
+
+    return blended_slots, blended_rb
 
 
 def unwrap_portal_from_mlx_model(model: Any) -> None:
@@ -722,7 +1079,7 @@ def attach_portal_to_mlx_model(
 
     specs: list[TargetSpec] = []
     targets: list[tuple[Any, str, Any, int]] = []
-    router_refs: list[tuple[int, Any, str]] = []
+    router_refs: list[tuple[int, int, Any, str]] = []
     num_experts = 0
 
     for rel_i, layer_idx in enumerate(range(start_idx, n_total)):
@@ -779,7 +1136,7 @@ def attach_portal_to_mlx_model(
             base_r = unwrap_base_router(getattr(r_parent, r_attr))
             _, out_exp = _get_linear_dims(base_r)
             num_experts = max(num_experts, out_exp)
-            router_refs.append((rel_i, r_parent, r_attr))
+            router_refs.append((layer_idx, rel_i, r_parent, r_attr))
 
     specs = resolve_align_keys(specs)
     adapter = PorTALAdapter(
@@ -799,6 +1156,7 @@ def attach_portal_to_mlx_model(
         specs,
         alpha=alpha,
         use_router_bias=use_router_bias and num_experts > 0,
+        router_layers={layer_idx: rel_i for layer_idx, rel_i, _, _ in router_refs},
     )
 
     # Freeze base model completely before installing wrappers
@@ -811,9 +1169,79 @@ def attach_portal_to_mlx_model(
     for parent_mod, attr_name, base_lin, slot in targets:
         setattr(parent_mod, attr_name, ImprintLinear(base_lin, handle, slot))
 
-    for rel_i, r_parent, r_attr in router_refs:
+    for layer_idx, rel_i, r_parent, r_attr in router_refs:
         base_r = unwrap_base_router(getattr(r_parent, r_attr))
-        setattr(r_parent, r_attr, BiasedRouterLinear(base_r, handle, rel_i))
+        setattr(r_parent, r_attr, BiasedRouterLinear(base_r, handle, rel_i, layer_idx=layer_idx))
 
     handle.refresh_cache()
     return handle
+
+
+def reattach_portal_handle(handle: PorTALHandle) -> None:
+    """Re-install `handle`'s wrappers onto `handle.model` after a temporary candidate unwrap."""
+    unwrap_portal_from_mlx_model(handle.model)
+    layers = get_model_layers(handle.model)
+    handle.model.freeze()
+
+    adapted_layers = sorted({sp.layer_idx for sp in handle.specs})
+    if adapted_layers:
+        start_idx = adapted_layers[0]
+        if start_idx > 0 and not isinstance(layers[start_idx - 1], StopGradLayerWrapper):
+            layers[start_idx - 1] = StopGradLayerWrapper(layers[start_idx - 1])
+
+    for sp in handle.all_specs:
+        layer = layers[sp.layer_idx]
+        if sp.module_kind == "mlp":
+            target_mod, _ = _resolve_shared_mlp_and_router(layer)
+        else:
+            target_mod = getattr(layer, sp.module_kind)
+        base_lin = unwrap_base_linear(getattr(target_mod, sp.proj_name))
+        setattr(target_mod, sp.proj_name, ImprintLinear(base_lin, handle, sp.slot))
+
+    for layer_idx, rel_i in handle._router_layers.items():
+        layer = layers[layer_idx]
+        _, router_ref = _resolve_shared_mlp_and_router(layer)
+        if router_ref is not None:
+            r_parent, r_attr = router_ref
+            base_r = unwrap_base_router(getattr(r_parent, r_attr))
+            setattr(r_parent, r_attr, BiasedRouterLinear(base_r, handle, rel_i, layer_idx=layer_idx))
+
+    handle.refresh_cache()
+
+
+def export_adapter_to_portal_payload(
+    adapter: PorTALAdapter,
+) -> tuple[PortalMeta, dict[str, np.ndarray]]:
+    """Convert a trained `PorTALAdapter` into `(PortalMeta, f32_weights)` for v1 `.soul` writing."""
+    from imprint.contracts import PortalSlot
+
+    first_layer = min(sp.layer_idx for sp in adapter.specs)
+    portal = PortalMeta(
+        first_layer=first_layer,
+        num_layers=adapter.num_layers,
+        num_experts=adapter.num_experts,
+        latent_dim=adapter.latent_dim,
+        hidden_dim=adapter.hidden_dim,
+        canonical_dim=adapter.canonical_dim,
+        rank=adapter.rank,
+        alpha=float(adapter.alpha),
+        router_enabled=bool(adapter.use_router_bias and adapter.num_experts > 0),
+        proj_names=tuple(adapter.core.proj_names),
+        slots=tuple(
+            PortalSlot(
+                layer_idx=sp.layer_idx,
+                module_kind=sp.module_kind,
+                proj_name=sp.proj_name,
+                align_key=sp.align_key,
+                in_features=sp.in_features,
+                out_features=sp.out_features,
+            )
+            for sp in adapter.specs
+        ),
+    )
+    weights: dict[str, np.ndarray] = {}
+    for k, v in nn.utils.tree_flatten(adapter.parameters()):
+        weights[k] = np.array(v, dtype=np.float32, copy=True)
+    if not portal.router_enabled and "alignment.router_bias" in weights:
+        weights["alignment.router_bias"] = np.zeros_like(weights["alignment.router_bias"], dtype=np.float32)
+    return portal, weights

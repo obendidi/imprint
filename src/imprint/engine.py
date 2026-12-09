@@ -8,20 +8,67 @@ when off.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import math
+import os
+import re
+import sqlite3
 import threading
 import time
+from collections import OrderedDict
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 from imprint.config import MODEL_PRESETS, Settings
+from imprint.contracts import (
+    PAYLOAD_PORTAL_FULL,
+    SPECIMEN_PROMPTS,
+    Artifact,
+    BaseRef,
+    ChatSpec,
+    CompileSpec,
+    Delta,
+    PortalMeta,
+    PortalSlot,
+    Term,
+    make_error,
+)
 from imprint.corpus import format_chat_prompt
 from imprint.platonic import MODEL_REGISTRY, TargetSoulHandle
 from imprint.soul_hub import HubRuntime, HubUnavailable, Soul, hub_family, load_soul, save_soul
 from imprint.storage import ConsolidationRun, FactItem, ImprintStore
+
+_HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
+_SLOT_CACHE_MAX = 16
+
+
+def resolve_base_revision(model_id: str) -> str:
+    """Resolve a 40-hex revision SHA from local Hugging Face hub cache (or deterministic local hash)."""
+    if not model_id or "/" not in model_id:
+        return hashlib.sha1(f"local:{model_id}".encode()).hexdigest()
+
+    hf_cache = os.environ.get("HF_HUB_CACHE")
+    if hf_cache:
+        hub_root = Path(hf_cache)
+    else:
+        hf_home = os.environ.get("HF_HOME")
+        hub_root = (Path(hf_home) / "hub") if hf_home else (Path.home() / ".cache" / "huggingface" / "hub")
+
+    repo_dir = hub_root / f"models--{model_id.replace('/', '--')}"
+    ref_main = repo_dir / "refs" / "main"
+    if ref_main.is_file():
+        rev = ref_main.read_text(encoding="utf-8").strip()
+        if _HEX40_RE.match(rev):
+            return rev
+    snapshots = repo_dir / "snapshots"
+    if snapshots.is_dir():
+        for child in sorted(snapshots.iterdir()):
+            if child.is_dir() and _HEX40_RE.match(child.name):
+                return child.name
+    return hashlib.sha1(f"local:{model_id}".encode()).hexdigest()
 
 
 def _finite_round(val: float, digits: int = 4) -> float:
@@ -102,6 +149,23 @@ class BaseImprintEngine:
     def set_router_bias(self, enabled: bool) -> dict[str, Any]:
         raise NotImplementedError
 
+    # --- EngineProtocol (multi-soul cartridges & OpenAI streaming) ---
+    def base_ref(self) -> BaseRef:
+        raise NotImplementedError
+
+    def stream_chat(
+        self, req: ChatSpec, terms: tuple[Term, ...], cancel: threading.Event
+    ) -> Iterator[Delta]:
+        raise NotImplementedError
+
+    def compile_cartridge(
+        self, req: CompileSpec, dest: Path, cancel: threading.Event
+    ) -> Artifact:
+        raise NotImplementedError
+
+    def generate_card(self, terms: tuple[Term, ...], cancel: threading.Event) -> str:
+        raise NotImplementedError
+
 
 class MLXImprintEngine(BaseImprintEngine):
     """Real Apple Silicon MLX engine.
@@ -136,6 +200,7 @@ class MLXImprintEngine(BaseImprintEngine):
         self.transfer_path = self.imprint_dir / "portal_transfer"
         self.active_bundle_path = self.imprint_dir / "active_imprint"
         self.soul_file = self.imprint_dir / "soul.json"
+        self._slot_cache: OrderedDict[tuple[str, tuple[tuple[int, str, str, int, int], ...]], Any] = OrderedDict()
 
     # --- Model lifecycle (callers hold self._lock) ---
     def _load_model(self, model_id: str) -> None:
@@ -166,6 +231,7 @@ class MLXImprintEngine(BaseImprintEngine):
         self.handle = None
         self.hub_handle = None
         self.loaded = False
+        self._slot_cache.clear()
         gc.collect()
         mx.clear_cache()
 
@@ -242,7 +308,9 @@ class MLXImprintEngine(BaseImprintEngine):
         with self._base_model():
             self.hub_runtime.ensure_null_space(self.model, self.tokenizer, key)
         if self.hub_handle is None:
-            self.hub_handle = TargetSoulHandle(self.model, key, self.hub_runtime.hub())
+            self.hub_handle = TargetSoulHandle(
+                self.model, key, self.hub_runtime.hub(), tokenizer=self.tokenizer
+            )
         info = self.hub_handle.apply_soul(soul.z)
         self.hub_handle.gate(False)
         self.hub_error = None
@@ -333,6 +401,8 @@ class MLXImprintEngine(BaseImprintEngine):
         with self._lock:
             import mlx.core as mx
 
+            from imprint.compiler import make_control_token_logits_processor
+
             hub_on = use_imprint and profile["imprint_kind"] == "hub"
             portal_on = use_imprint and profile["imprint_kind"] == "trained"
             if hub_on and self.hub_handle is None:
@@ -342,6 +412,7 @@ class MLXImprintEngine(BaseImprintEngine):
                 self.handle.refresh_cache(inference_dtype=mx.bfloat16)
             if self.hub_handle is not None:
                 self.hub_handle.gate(hub_on)
+            ctrl_proc = make_control_token_logits_processor(self.tokenizer)
             t0 = time.perf_counter()
             text = mlx_lm.generate(
                 self.model,
@@ -349,6 +420,7 @@ class MLXImprintEngine(BaseImprintEngine):
                 prompt=prompt_str,
                 max_tokens=max_tokens,
                 sampler=sampler,
+                logits_processors=[ctrl_proc] if ctrl_proc is not None else None,
                 verbose=False,
             )
             wall = max(time.perf_counter() - t0, 1e-6)
@@ -597,10 +669,199 @@ class MLXImprintEngine(BaseImprintEngine):
         }
 
     def set_router_bias(self, enabled: bool) -> dict[str, Any]:
-        self.settings.enable_router_bias = enabled
-        if self.handle is not None:
-            self.handle.use_router_bias = enabled and self.handle.adapter.num_experts > 0
-        return {"router_bias_enabled": enabled}
+        with self._lock:
+            self.settings.enable_router_bias = enabled
+            if self.handle is not None:
+                self.handle.use_router_bias = enabled and self.handle.adapter.num_experts > 0
+            return {"router_bias_enabled": enabled}
+
+    # --- EngineProtocol (multi-soul cartridges & OpenAI streaming) ---
+    def base_ref(self) -> BaseRef:
+        return BaseRef(model_id=self.model_id, revision=resolve_base_revision(self.model_id))
+
+    def _materialize_terms_locked(
+        self, terms: tuple[Term, ...]
+    ) -> tuple[list[tuple[Any, Any, bool] | None] | None, dict[int, Any] | None]:
+        import mlx.core as mx
+
+        from imprint.cartridge import read_portal
+        from imprint.portal_mlx import (
+            blend_materialized_terms,
+            ensure_serving_slots,
+            materialize_cartridge_for_handle,
+        )
+        from imprint.sdft import _infer_model_dtype
+
+        if not terms:
+            return None, None
+
+        active_base = self.base_ref()
+        loaded_portals: list[tuple[Term, PortalMeta, dict[str, Any]]] = []
+        for term in terms:
+            if term.artifact.base != active_base:
+                raise make_error(
+                    "incompatible_base",
+                    f"Cartridge targets {term.artifact.base.model_id}@{term.artifact.base.revision[:8]}, "
+                    f"but active base is {active_base.model_id}@{active_base.revision[:8]}.",
+                )
+            if term.artifact.payload_kind != PAYLOAD_PORTAL_FULL:
+                raise make_error(
+                    "decoder_unavailable",
+                    f"Payload kind {term.artifact.payload_kind!r} has no installed decoder.",
+                )
+            portal, weights = read_portal(term.artifact.path)
+            ensure_serving_slots(self.handle, portal)
+            loaded_portals.append((term, portal, weights))
+
+        # After wrapping any newly needed serving slots, resolve/cache each cartridge against final layout
+        layout_sig = self.handle.all_specs_signature
+        infer_dtype = _infer_model_dtype(self.model) or mx.float32
+        mat_terms: list[tuple[Any, float]] = []
+        for term, portal, weights in loaded_portals:
+            cache_key = (term.artifact.digest, layout_sig)
+            mat = self._slot_cache.get(cache_key)
+            if mat is None:
+                mat = materialize_cartridge_for_handle(
+                    self.handle, portal, weights, dtype=infer_dtype
+                )
+                self._slot_cache[cache_key] = mat
+                while len(self._slot_cache) > _SLOT_CACHE_MAX:
+                    self._slot_cache.popitem(last=False)
+            else:
+                self._slot_cache.move_to_end(cache_key)
+            mat_terms.append((mat, term.weight))
+
+        return blend_materialized_terms(
+            mat_terms,
+            num_slots=len(self.handle.all_specs),
+            dtype=infer_dtype,
+        )
+
+    def stream_chat(
+        self, req: ChatSpec, terms: tuple[Term, ...], cancel: threading.Event
+    ) -> Iterator[Delta]:
+        self.ensure_loaded()
+        import mlx_lm
+        from mlx_lm.sample_utils import make_logits_processors, make_sampler
+
+        from imprint.compiler import (
+            OnlineLoopBreaker,
+            format_chat_messages,
+            make_control_token_logits_processor,
+        )
+
+        prompt_str = format_chat_messages(self.tokenizer, req.messages)
+        sampler = make_sampler(temp=req.temperature)
+        processors: list[Any] = []
+        if req.repetition_penalty and req.repetition_penalty != 1.0:
+            processors.extend(make_logits_processors(repetition_penalty=req.repetition_penalty))
+        ctrl_proc = make_control_token_logits_processor(self.tokenizer)
+        if ctrl_proc is not None:
+            processors.append(ctrl_proc)
+
+        with self._lock:
+            blended_slots, blended_rb = self._materialize_terms_locked(terms)
+            hub_was_on = self.hub_handle is not None and self.hub_handle.enabled
+            if self.hub_handle is not None:
+                self.hub_handle.gate(False)
+            breaker = OnlineLoopBreaker()
+            try:
+                with self.handle.use_slots(blended_slots, router_bias=blended_rb):
+                    last_prompt_toks = 0
+                    last_comp_toks = 0
+                    emitted_finish = False
+                    for resp in mlx_lm.stream_generate(
+                        self.model,
+                        self.tokenizer,
+                        prompt=prompt_str,
+                        max_tokens=req.max_tokens,
+                        sampler=sampler,
+                        logits_processors=processors or None,
+                    ):
+                        if cancel.is_set():
+                            break
+                        last_prompt_toks = int(getattr(resp, "prompt_tokens", last_prompt_toks))
+                        last_comp_toks = int(getattr(resp, "generation_tokens", last_comp_toks + 1))
+                        finish = getattr(resp, "finish_reason", None)
+                        looped = breaker.push(int(resp.token))
+                        if looped:
+                            finish = "stop"
+                        yield Delta(
+                            text=resp.text,
+                            prompt_tokens=last_prompt_toks,
+                            completion_tokens=last_comp_toks,
+                            finish_reason=finish,
+                        )
+                        if finish is not None:
+                            emitted_finish = True
+                            break
+                    if not emitted_finish and not cancel.is_set():
+                        yield Delta(
+                            text="",
+                            prompt_tokens=last_prompt_toks,
+                            completion_tokens=last_comp_toks,
+                            finish_reason="stop",
+                        )
+            finally:
+                if self.hub_handle is not None:
+                    self.hub_handle.gate(hub_was_on)
+
+    def compile_cartridge(
+        self, req: CompileSpec, dest: Path, cancel: threading.Event
+    ) -> Artifact:
+        self.ensure_loaded()
+        from imprint.compiler import compile_portal_cartridge
+
+        active_base = self.base_ref()
+        if req.base != active_base:
+            raise make_error(
+                "incompatible_base",
+                f"CompileSpec targets {req.base.model_id}@{req.base.revision[:8]}, "
+                f"but active base is {active_base.model_id}@{active_base.revision[:8]}.",
+            )
+        with self._lock:
+            hub_was_on = self.hub_handle is not None and self.hub_handle.enabled
+            if self.hub_handle is not None:
+                self.hub_handle.gate(False)
+            try:
+                return compile_portal_cartridge(
+                    self.model,
+                    self.tokenizer,
+                    self.handle,
+                    req,
+                    dest,
+                    cancel,
+                )
+            finally:
+                self._slot_cache.clear()
+                if self.hub_handle is not None:
+                    self.hub_handle.gate(hub_was_on)
+
+    def generate_card(self, terms: tuple[Term, ...], cancel: threading.Event) -> str:
+        from imprint.compiler import DEFAULT_MINIMAL_SYSTEM, render_specimen_card
+
+        soul_label = "+".join(
+            f"{t.artifact.path.stem}" + ("" if t.weight == 1.0 else f"@{t.weight:g}")
+            for t in terms
+        ) or "base"
+        pairs: list[tuple[str, str, str]] = []
+        for prompt in SPECIMEN_PROMPTS:
+            if cancel.is_set():
+                raise InterruptedError("Specimen card generation cancelled.")
+            req = ChatSpec(
+                model="base",
+                messages=(("system", DEFAULT_MINIMAL_SYSTEM), ("user", prompt)),
+                max_tokens=96,
+                temperature=0.0,
+            )
+            base_r = "".join(d.text for d in self.stream_chat(req, (), cancel)).strip()
+            soul_r = (
+                base_r
+                if not terms
+                else "".join(d.text for d in self.stream_chat(req, terms, cancel)).strip()
+            )
+            pairs.append((prompt, base_r, soul_r))
+        return render_specimen_card(base_model=self.model_id, soul_label=soul_label, pairs=pairs)
 
 
 class MockImprintEngine(BaseImprintEngine):
@@ -825,18 +1086,162 @@ class MockImprintEngine(BaseImprintEngine):
         self.router_bias_enabled = enabled
         return {"router_bias_enabled": enabled}
 
+    # --- EngineProtocol (deterministic preview mode) ---
+    def base_ref(self) -> BaseRef:
+        return BaseRef(model_id=self.model_id, revision=resolve_base_revision(self.model_id))
+
+    def stream_chat(
+        self, req: ChatSpec, terms: tuple[Term, ...], cancel: threading.Event
+    ) -> Iterator[Delta]:
+        active_base = self.base_ref()
+        for term in terms:
+            if term.artifact.base != active_base:
+                raise make_error(
+                    "incompatible_base",
+                    f"Cartridge targets {term.artifact.base.model_id}@{term.artifact.base.revision[:8]}, "
+                    f"but active base is {active_base.model_id}@{active_base.revision[:8]}.",
+                )
+            if term.artifact.payload_kind != PAYLOAD_PORTAL_FULL:
+                raise make_error(
+                    "decoder_unavailable",
+                    f"Payload kind {term.artifact.payload_kind!r} has no installed decoder.",
+                )
+        last_user = next((c for r, c in reversed(req.messages) if r == "user"), "")
+        prompt_tokens = sum(max(1, len(c.split())) for _, c in req.messages)
+        if not terms or all(t.weight == 0.0 for t in terms):
+            text = (
+                f"Base preview reply for '{last_user}': here is a balanced overview weighing "
+                "tradeoffs carefully before deciding."
+            )
+        else:
+            label = "+".join(f"{t.artifact.path.stem}:{t.weight:g}" for t in terms if t.weight != 0.0)
+            text = (
+                f"Direct call [{label}]: act on '{last_user}' now.\n"
+                "- Cut fluff and verify measurements.\n"
+                "Next step: ship the minimal slice."
+            )
+        words = text.split(" ")
+        cap = max(1, min(len(words), req.max_tokens))
+        finish = "length" if cap < len(words) else "stop"
+        for i, word in enumerate(words[:cap]):
+            if cancel.is_set():
+                return
+            piece = word if i == 0 else " " + word
+            is_last = i == cap - 1
+            yield Delta(
+                text=piece,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=i + 1,
+                finish_reason=finish if is_last else None,
+            )
+
+    def compile_cartridge(
+        self, req: CompileSpec, dest: Path, cancel: threading.Event
+    ) -> Artifact:
+        import numpy as np
+
+        from imprint.cartridge import write_portal_cartridge
+
+        if cancel.is_set():
+            raise InterruptedError("Preview compilation cancelled.")
+        if req.base != self.base_ref():
+            raise make_error("incompatible_base", "CompileSpec base_ref does not match preview engine.")
+        if not req.examples and not req.teacher_prompt.strip():
+            raise make_error("invalid_request", "CompileSpec requires examples or teacher_prompt.")
+
+        rng = np.random.default_rng(abs(hash(req.name)) % (2**32))
+        L, H, Z, C, R = 1, 8, 8, 4, 2
+        slots = (
+            PortalSlot(0, "mlp", "gate_proj", "gate", 8, 4),
+            PortalSlot(0, "mlp", "up_proj", "up", 8, 4),
+            PortalSlot(0, "mlp", "down_proj", "down", 4, 8),
+        )
+        portal = PortalMeta(
+            first_layer=0,
+            num_layers=L,
+            num_experts=0,
+            latent_dim=Z,
+            hidden_dim=H,
+            canonical_dim=C,
+            rank=R,
+            alpha=8.0,
+            router_enabled=False,
+            proj_names=("gate_proj", "up_proj", "down_proj"),
+            slots=slots,
+        )
+        weights: dict[str, np.ndarray] = {
+            "z_user": rng.normal(size=(Z,)).astype(np.float32),
+            "core.layer_emb": rng.normal(size=(L, H)).astype(np.float32) * 0.02,
+            "core.proj_emb": rng.normal(size=(3, H)).astype(np.float32) * 0.02,
+            "core.film_gamma.weight": np.zeros((H, Z), dtype=np.float32),
+            "core.film_gamma.bias": np.zeros((H,), dtype=np.float32),
+            "core.film_beta.weight": np.zeros((H, Z), dtype=np.float32),
+            "core.film_beta.bias": np.zeros((H,), dtype=np.float32),
+            "core.trunk_fc1.weight": np.eye(H, dtype=np.float32) * 0.1,
+            "core.trunk_fc1.bias": np.zeros((H,), dtype=np.float32),
+            "core.trunk_fc2.weight": np.eye(H, dtype=np.float32) * 0.1,
+            "core.trunk_fc2.bias": np.zeros((H,), dtype=np.float32),
+            "core.head_a.weight": np.zeros((C * R, H), dtype=np.float32),
+            "core.head_a.bias": np.zeros((C * R,), dtype=np.float32),
+            "core.head_b.weight": np.zeros((C * R, H), dtype=np.float32),
+            "core.head_b.bias": np.zeros((C * R,), dtype=np.float32),
+            "alignment.router_bias": np.zeros((L, 1), dtype=np.float32),
+            "alignment.p_in_gate": np.zeros((8, C), dtype=np.float32),
+            "alignment.p_out_gate": np.zeros((C, 4), dtype=np.float32),
+            "alignment.p_in_up": np.zeros((8, C), dtype=np.float32),
+            "alignment.p_out_up": np.zeros((C, 4), dtype=np.float32),
+            "alignment.p_in_down": np.zeros((4, C), dtype=np.float32),
+            "alignment.p_out_down": np.zeros((C, 8), dtype=np.float32),
+        }
+        card_md = self.generate_card((), cancel) if req.include_card else None
+        return write_portal_cartridge(dest, base=req.base, portal=portal, weights=weights, card_md=card_md)
+
+    def generate_card(self, terms: tuple[Term, ...], cancel: threading.Event) -> str:
+        lines = [f"# Specimen Card (Preview): {self.model_id}", ""]
+        for i, prompt in enumerate(SPECIMEN_PROMPTS, start=1):
+            if cancel.is_set():
+                raise InterruptedError("Specimen card cancelled.")
+            req = ChatSpec(model="base", messages=(("user", prompt),), max_tokens=48, temperature=0.0)
+            base_r = "".join(d.text for d in self.stream_chat(req, (), cancel))
+            soul_r = "".join(d.text for d in self.stream_chat(req, terms, cancel)) if terms else base_r
+            lines.extend([f"## {i}. {prompt}", "", f"- **base:** {base_r}", f"- **soul:** {soul_r}", ""])
+        return "\n".join(lines)
+
 
 def has_real_imprint_data(data_dir: Path) -> bool:
-    """True when `data_dir` holds real MLX imprint artifacts that preview mode must not mutate."""
+    """Read-only check: True when `data_dir` holds real MLX artifacts or registered cartridges."""
     imprints = data_dir / "imprints"
     if (imprints / "active_imprint.npz").is_file() or (imprints / "soul.json").is_file():
         return True
+    objects_dir = data_dir / "cartridges" / "objects"
+    if objects_dir.is_dir():
+        for p in objects_dir.iterdir():
+            if p.is_file() and p.suffix in (".soul", ".imprint"):
+                return True
     db_path = data_dir / "imprint.db"
     if db_path.is_file():
-        store = ImprintStore(db_path)
-        for run in store.list_consolidations(limit=50):
-            if not str(run.get("artifact_path", "")).startswith("preview://"):
-                return True
+        try:
+            conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+            try:
+                cur = conn.cursor()
+                tables = {
+                    row[0]
+                    for row in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+                }
+                if "consolidations" in tables:
+                    for (art_path,) in cur.execute(
+                        "SELECT artifact_path FROM consolidations ORDER BY id DESC LIMIT 50"
+                    ):
+                        if not str(art_path or "").startswith("preview://"):
+                            return True
+                if "souls" in tables:
+                    row = cur.execute("SELECT 1 FROM souls LIMIT 1").fetchone()
+                    if row is not None:
+                        return True
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            return False
     return False
 
 

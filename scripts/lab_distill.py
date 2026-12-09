@@ -247,8 +247,14 @@ def build_teacher_pairs(
         rng = random.Random(seed)
         sys_pool = [distill_sys(rng.sample(lines, N_PROMPT_EXAMPLES)) for _ in range(shared_sys_draws)]
         prompts = ALL_TRAIN_PROMPTS[:n_prompts]
-        total = n_prompts * draws
-        return [(sys_pool[i % shared_sys_draws], prompts[i % n_prompts]) for i in range(total)]
+        pairs = [
+            (sys_pool[(p_idx + d) % shared_sys_draws], prompts[p_idx])
+            for d in range(draws)
+            for p_idx in range(n_prompts)
+        ]
+        if draws <= shared_sys_draws:
+            assert len(set(pairs)) == len(pairs), "Duplicate (sys, prompt) pairs in shared_sys_draws"
+        return pairs
 
     pairs: list[tuple[str, str]] = []
     # First 48 prompts x 2 draws = exact baseline stream (seed=0)
