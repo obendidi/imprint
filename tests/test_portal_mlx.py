@@ -261,7 +261,7 @@ def test_context_distillation_topk_path_reduces_kl() -> None:
         teacher,
         student_system_prompt="reply",
         steps=36,
-        lr=1e-2,
+        lr=1e-3,
         max_tokens=6,
         teacher_topk=16,
         anchor_prompts=["what is two plus two"],

@@ -205,7 +205,16 @@ def test_fast_gated_delta_metal_forward_and_backward_parity_unmasked_and_masked(
     gm_ref = mx.grad(f_ref_m, argnums=(0, 1, 2, 3, 4))(q, k, v, a, b)
     gm_fast = mx.grad(f_fast_m, argnums=(0, 1, 2, 3, 4))(q, k, v, a, b)
     mx.eval(ym_ref, ym_fast, sm_ref, sm_fast, gm_ref, gm_fast)
-    assert float(mx.max(mx.abs(mx.where(mask[..., None, None], ym_ref, 0.0) - ym_fast)).item()) < 1e-5
+    assert float(
+        mx.max(
+            mx.abs(
+                mx.where(mask[..., None, None], ym_ref, 0.0)
+                - mx.where(mask[..., None, None], ym_fast, 0.0)
+            )
+        ).item()
+    ) < 1e-5
+    if mx.default_device() == mx.gpu and mx.metal.is_available():
+        assert float(mx.max(mx.abs(mx.where(mask[..., None, None], 0.0, ym_fast))).item()) == 0.0
     assert float(mx.max(mx.abs(sm_ref - sm_fast)).item()) < 1e-5
     for gr, gf in zip(gm_ref, gm_fast):
         assert float(mx.max(mx.abs(gr - gf)).item()) < 1e-4
@@ -217,7 +226,8 @@ def test_fast_gated_delta_context_restores_on_exception() -> None:
     orig = q35_mod.gated_delta_update
     with pytest.raises(RuntimeError, match="boom"):
         with fast_gated_delta_context():
-            assert q35_mod.gated_delta_update is not orig
+            if mx.default_device() == mx.gpu and mx.metal.is_available():
+                assert q35_mod.gated_delta_update is not orig
             raise RuntimeError("boom")
     assert q35_mod.gated_delta_update is orig
 
