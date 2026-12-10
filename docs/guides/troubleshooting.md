@@ -26,7 +26,7 @@ A `.soul` cartridge pins both the base model ID and 40-hex Hugging Face snapshot
 
 ## Blending two souls lets one voice dominate
 
-Weight-space blending scales each cartridge's adapter matrices directly without normalizing across different training update norms. If one soul was trained harder than another (for example `founder` + `french`), dial down the stronger soul and boost the lighter one (for example `founder@0.3+french@1.2`).
+Weight-space blending scales each cartridge's adapter matrices directly without normalizing across different training update norms. If one soul was trained harder than another (for example `founder` + `french`), dial down the stronger soul and boost the lighter one (for example `founder@0.3+french:1.2`).
 
 ## The soul's reply doesn't match the voice
 

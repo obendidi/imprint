@@ -11,14 +11,14 @@ Before you start:
 
 ### 1. Save example replies in a text file
 
-Separate replies with a line containing only `---` (or use `.jsonl` with `{"prompt": "...", "response": "..."}`):
+Separate replies with a blank line (or use `.jsonl` with `{"prompt": "...", "response": "..."}`):
 
 ```text title="my-voice.txt"
 Ship the smallest patch today and schedule the refactor for Monday.
 - Keeps the blast radius under 40 lines.
 - Unblocks QA before 17:00.
 Next step: open the PR and tag Sam.
----
+
 No. Two blockers left: auth migration and load test.
 Next step: freeze scope until Monday.
 ```

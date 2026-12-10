@@ -4,9 +4,9 @@
 
 Partly. Compiling `.soul` cartridges and running `imprint serve` natively use Apple's MLX framework (Apple Silicon Mac, 16 GB+ unified memory). Offline CLI commands (`imprint souls`, `imprint export`, `imprint new --dry-run`) run pure-Python on any OS, and exported PEFT LoRA adapters convert to GGUF for `llama.cpp` on Linux, Windows, CPU, and NVIDIA GPUs ([guide](guides/llama-cpp.md)).
 
-## Can I use it with Cursor, Open WebUI, Continue, SillyTavern, or the OpenAI SDK?
+## Can I use it with Open WebUI, SillyTavern, or the OpenAI SDK?
 
-Yes. Run `uv run imprint serve` and point any OpenAI-compatible client at `http://127.0.0.1:8765/v1`. Select voices with the `model` field (`base`, `wenna`, `wenna@0.7`, or `founder@0.8+french@0.5`) or the `X-Imprint-Soul` header. Both streaming SSE and non-streaming requests are supported. See [HTTP API](reference/api.md).
+Yes. Run `uv run imprint serve` and point any text chat-completions client at `http://127.0.0.1:8765/v1`. Select voices with the `model` field (`base`, `wenna`, `wenna@0.7`, or `founder@0.8+french:0.5`) or the `X-Imprint-Soul` header. Both streaming SSE and non-streaming requests are supported (no `tools` / `tool` role yet). See [HTTP API](reference/api.md).
 
 ## Can I use it with Ollama, LM Studio, or llama.cpp?
 

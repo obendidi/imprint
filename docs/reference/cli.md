@@ -35,7 +35,7 @@ uv run imprint new <name> <source> \
 ```
 
 - `name`: lowercase soul alias (`[a-z][a-z0-9_-]{0,47}`, reserving `base`).
-- `source`: `.txt` / `.md` (replies separated by `---`) or `.jsonl` (`{"prompt": "...", "response": "..."}`). Common secret tokens (OpenAI, Anthropic, GitHub, Hugging Face, AWS, Slack, Google API keys, PEM blocks, emails, phone numbers) are scrubbed before training; `--dry-run` prints the scrubbed preview and redaction count without loading a model.
+- `source`: `.txt` / `.md` (replies separated by blank lines) or `.jsonl` (`{"prompt": "...", "response": "..."}`). Common secret tokens (OpenAI, Anthropic, GitHub, Hugging Face, AWS, Slack, Google API keys, PEM blocks, emails, phone numbers) are scrubbed before training; `--dry-run` prints the scrubbed preview and redaction count without loading a model.
 - `--recipe fast` trains the 8-layer MLP/shared-expert PorTAL adapter; `--recipe deep` trains 24 layers with attention + MLP + router bias and neutral QA anchors.
 - Warns if the input looks like imperative rules rather than example replies in a voice.
 
@@ -45,7 +45,7 @@ uv run imprint new <name> <source> \
 uv run imprint chat [soul] [--base] [--model MODEL_ID] [--temperature 0.7] [--max-tokens 220] [--force]
 ```
 
-Accepts any valid selector (`base`, `wenna`, `wenna@0.7`, `founder@0.8+french@0.5`). Inside the session:
+Accepts any valid selector (`base`, `wenna`, `wenna@0.7`, `founder@0.8+french:0.5`). Inside the session:
 
 | Slash command | What it does |
 | :--- | :--- |

@@ -73,9 +73,9 @@ Think of a `.soul` like a font for how your model writes: a self-contained file 
 
 | Layer | What it holds | Where it lives | Why there |
 | :--- | :--- | :--- | :--- |
-| **`.soul` cartridge** | Voice, cadence, formatting, and decision habits | Immutable `imprint-cartridge/v1` ZIP (`manifest.json`, `adapter.safetensors`, optional `card.md`), zero raw training text | Style is stable and fuzzy; weights keep the prompt empty and un-leakable |
+| **`.soul` cartridge** | Voice, cadence, formatting, and decision habits | Immutable `imprint-cartridge/v1` ZIP (`manifest.json`, `adapter.safetensors`, optional `card.md`), zero raw training text | Style is stable and fuzzy; weights keep persona text out of the context window |
 | **Fact ledger** | Exact names, dates, numbers, and workspace constraints | Local SQLite database, retrieved per turn via BM25 | Facts change and must be deletable; weights blur them and cannot forget cleanly |
-| **OpenAI `/v1` + Studio** | Multi-soul hot-swap (`5.0 µs`), weight-space blending (`founder@0.8+french@0.5`), A/B comparison, and async compile jobs | Local FastAPI server on `127.0.0.1:8765` | Any OpenAI SDK client or the built-in Studio UI uses the same local model without reloading |
+| **OpenAI `/v1` + Studio** | Multi-soul hot-swap (`~5 µs` cached), weight-space blending (`founder@0.8+french:0.5`), A/B comparison, and async compile jobs | Local FastAPI server on `127.0.0.1:8765` | Any text chat-completions client or the built-in Studio UI uses the same local model without reloading |
 
 ## Verified measurements
 
@@ -85,7 +85,7 @@ All results below ran locally on an Apple M4 Pro (48 GB) with 4-bit MLX models a
 - **16 GB Mac tier (`Llama-3.2-3B-Instruct-4bit`, L16-attn under a `10.5 GiB` cap):** compiled in `81.1 s`, peak memory `8.8 GiB`, style `0.531 -> 1.000`, general QA `4/6`, `0/8` loops.
 - **Multi-soul hot-swap and blending (`Qwen3.6-35B-A3B-4bit`):** `5.0 µs` hot-swap between cached L24-attn cartridges (`0.42 µs` for L8), `6.5 ms` exact rank-concat blend, and bit-exact `0.0` drift at `base`.
 - **Gemma-4 stability (`Gemma-4-26B-A4B-it`):** direct training (`0.84`), cross-family alignment from Qwen3.6 (`0.91`), and `0/8` loops / `0/8` `<|channel>` leaks after the `<turn|>` EOT and control-token mask fixes.
-- **PEFT LoRA export (`llama.cpp`):** `imprint export` converts any `.soul` offline into standard PEFT weights for `llama.cpp` and `vLLM` (measured `0.50 -> 0.84` style in `llama.cpp`).
+- **PEFT LoRA export (`llama.cpp`):** `imprint export` converts any `.soul` offline into standard PEFT weights for `llama.cpp` (measured `0.50 -> 0.84` style; `vLLM` untested).
 
 ## Honest limits
 

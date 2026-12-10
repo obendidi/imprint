@@ -11,7 +11,7 @@ Soul alias
 : A local lowercase name (`[a-z][a-z0-9_-]{0,47}`, reserving `base`) pointing at a content-addressed `.soul` digest in SQLite.
 
 Selector
-: The voice string passed in `model` or `X-Imprint-Soul` on `/v1/chat/completions` and `imprint chat`: `base`, a single alias (`wenna`), a scaled soul (`wenna@0.7`), or a blend (`founder@0.8+french@0.5`).
+: The voice string passed in `model` or `X-Imprint-Soul` on `/v1/chat/completions` and `imprint chat`: `base`, a single alias (`wenna`), a scaled soul (`wenna@0.7`), or a blend (`founder@0.8+french:0.5`).
 
 Weight-space blend
 : Combining 2 to 4 compatible `.soul` cartridges on one request by exact rank concatenation (`sum(rank) <= 128`), scaled by each soul's weight in `[-2.0, 2.0]`.

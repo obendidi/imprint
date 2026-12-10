@@ -1,7 +1,7 @@
 [project]
 name = "imprint"
 version = "0.4.0"
-description = "Makes an open-weights model reply in the voice you want via a trained local adapter (plus optional 1 KB hub vectors). Keeps facts in an editable ledger and moves the voice between models. Runs locally."
+description = "Train a writing style into a local model's weights as a .soul file, serve multiple souls over an OpenAI-compatible /v1 API, and keep exact facts in a deletable SQLite ledger."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]

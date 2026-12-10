@@ -13,7 +13,7 @@ Run `uv run imprint init` to detect your machine's memory and pin the matching d
 | **16–24 GB Apple Silicon** | `mlx-community/Llama-3.2-3B-Instruct-4bit` | 1.8 GB | 8.8 GiB | L16-attn `.soul` compiles (`~81 s`), `/v1` serving, Studio UI |
 | **Any OS / <16 GB** | Preview mode (`IMPRINT_ENGINE=mock`) or offline CLI | <1 GB | Small | Studio UI preview, `imprint souls`, `imprint export`, `imprint new --dry-run` |
 
-Imprint checks physical RAM before loading a model and refuses oversized models unless you pass `--force` or pick a smaller `--model`. Finished `.soul` cartridges export offline to PEFT LoRA for [llama.cpp](guides/llama-cpp.md) (Linux, Windows, CPU, NVIDIA) and `vLLM`.
+Imprint checks physical RAM before loading a model and refuses oversized models unless you pass `--force` or pick a smaller `--model`. Finished `.soul` cartridges export offline to PEFT LoRA for [llama.cpp](guides/llama-cpp.md) (Linux, Windows, CPU, NVIDIA; `vLLM` untested).
 
 ## Install
 

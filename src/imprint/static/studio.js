@@ -324,7 +324,13 @@
       rankSum += (s && s.portal && s.portal.rank) || 0;
     }
     const selector = active.length
-      ? active.map(([name, w]) => (Math.abs(w - 1.0) < 0.01 ? name : `${name}@${Number(w).toFixed(1)}`)).join("+")
+      ? active
+          .map(([name, w], idx) => {
+            const weightStr = Number(w).toFixed(1);
+            if (idx === 0) return Math.abs(w - 1.0) < 0.01 ? name : `${name}@${weightStr}`;
+            return `${name}:${weightStr}`;
+          })
+          .join("+")
       : "base";
     return { selector, rankSum, count: active.length };
   }

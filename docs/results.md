@@ -30,7 +30,7 @@ Both in-prompt arms leaked the hidden watermark verbatim; `compiled_soul` leaked
 | `Llama-3.2-3B-Instruct-4bit` (L16-attn distill) | 16 GB Mac (`10.5 GiB` cap) | 81.1 s | 8.8 GiB | 0.531 -> 1.000 | 4/6 -> 4/6 | 0/8 |
 | `Qwen3.6-35B-A3B-4bit` (L8 SDFT, `bench_moe.py`) | 48 GB Mac | 68 s | 29.2 GB | 0.50 -> 0.94 | 5/6 -> 6/6 | 0/8 |
 | `Qwen3.6-35B-A3B-4bit` (L24-attn `.soul`) | 48 GB Mac | 123.5 s | <36 GiB | 0.531 -> 1.000 | 5/6 -> 6/6 | 0/8 |
-| `Gemma-4-26B-A4B-it` (L8 direct, `bench_moe.py`) | 32–48 GB Mac | 115 s | 21.8 GB | 0.56 -> 0.84 | 6/6 -> 6/6 | 0/8* |
+| `Gemma-4-26B-A4B-it` (L8 direct SDFT, `bench_moe.py`) | 48 GB M4 Pro (targets 32 GB tier) | 115 s | 21.8 GB | 0.56 -> 0.84 | 6/6 -> 6/6 | 0/8* |
 
 <small>*After fixing Gemma-4's `<turn|>` (token 106) end-of-turn encoding and masking `<|channel>` / `<|think|>` control tokens when thinking is disabled, a 24-step Gemma-4 SDFT check produced `0/8` loops and `0/8` control-token leaks.</small>
 
@@ -65,7 +65,7 @@ Souls trained on 32 lines each for 8 famous characters and 8 original characters
 | Replies reciting training lines | 0/96 | 3/96 | 51/96 | 0/96 | 0/96 |
 | Style match (chance 12.5%, real lines 53%) | 24% | 32% | 53% | 30% | 53% |
 
-- On 8 original characters, scaling PorTAL to 24 layers + attention + router bias + 16 QA anchors cut held-out KL from `0.575` to `0.332`, beat name-only in `79%` of blind judge comparisons (`88%` with `soul + name`), tied `name + 8 lines` (`52%`), quoted `0` training lines (vs `16/96` for an 8-line prompt), and kept `0/192` loops and `40/48` general QA.
+- On 8 original characters, scaling PorTAL to 24 layers + attention + router bias + 16 QA anchors cut held-out distillation KL from `0.61` to `0.33`, beat name-only in `79%` of blind judge comparisons (`88%` with `soul + name`; ties count as half), tied `name + 8 lines` (`52%`), quoted `0` training lines (vs `16/96` for an 8-line prompt), and kept `0/192` loops and `40/48` general QA.
 - With no name at all, 8 lines in the prompt still won (`74%` vs `26%` for the soul). Full breakdown: [Roleplay benchmark](roleplay-benchmark.md).
 
 ## 5. Outside Imprint (`llama.cpp`)

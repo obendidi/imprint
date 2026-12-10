@@ -30,7 +30,7 @@ Compiled weights are written to an uncompressed, deterministic ZIP archive (`.so
 `ModelService` owns the loaded MLX model on one dedicated thread behind a bounded FIFO queue and a per-data-dir advisory file lock (`.imprint-metal.lock`).
 
 - **Lazy slot caching:** the first request for a `.soul` cartridge materializes its per-layer `(A, B)` tensors into an LRU cache (`16` entries). Subsequent requests swap pointers in `5.0 µs` on Qwen3.6 L24-attn (`0.42 µs` on L8 MLP).
-- **Exact rank-concatenation blending:** when a selector names multiple souls (for example `founder@0.8+french@0.5`, up to 4 souls, combined rank `<= 128`), Imprint scales each soul's `B` matrix by its weight and concatenates `(A_i, w_i * B_i)` along the rank dimension (`6.5 ms` on L24-attn). Passing `base` disables the adapter with bit-exact `0.0` drift.
+- **Exact rank-concatenation blending:** when a selector names multiple souls (for example `founder@0.8+french:0.5`, up to 4 souls, combined rank `<= 128`), Imprint scales each soul's `B` matrix by its weight and concatenates `(A_i, w_i * B_i)` along the rank dimension (`6.5 ms` on L24-attn). Passing `base` disables the adapter with bit-exact `0.0` drift.
 
 ### 3. Context distillation and sleep consolidation
 

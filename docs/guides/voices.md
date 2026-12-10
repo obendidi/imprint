@@ -49,7 +49,7 @@ In terminal chat (`uv run imprint chat wenna`), switch live with `/soul founder`
 Combine up to 4 compatible `.soul` cartridges in a single request (`sum(rank) <= 128`, weights in `[-2.0, 2.0]`):
 
 - `wenna@0.6` — dial a single soul down to 60% strength (or negative to push away from it).
-- `founder@0.4+french@1.2` — exact rank-concatenated blend of two cartridges (`6.5 ms` on cached L24-attn slots).
+- `founder@0.4+french:1.2` — exact rank-concatenated blend of two cartridges (`6.5 ms` on cached L24-attn slots).
 
 In Imprint Studio, click **Blend** in the Studio toolbar to mix compatible souls with live weight sliders and a rank budget meter.
 
