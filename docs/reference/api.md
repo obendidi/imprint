@@ -79,7 +79,19 @@ curl -X POST http://127.0.0.1:8765/api/chat \
 | `POST /api/onboarding/synthesize` | Turn answers (`decision_style`, `formatting_rules`, `pet_peeves`, `sample_messages`, `include_founder_pack`) into training pairs to review. |
 | `POST /api/onboarding`, `POST /api/onboarding/imprint` | Save the profile and pairs; with `run_consolidation: true`, also train. |
 
-### Soul and models
+### Soul registry and compile jobs (Studio)
+
+| Method and path | What it does |
+| :--- | :--- |
+| `GET /api/souls` | List installed `.soul` cartridges with SHA-256 digest, pinned base model/revision, active-base compatibility flag, PorTAL architecture, and file size. Never triggers a lazy model download. |
+| `GET /api/souls/{name}` | Return full metadata plus the embedded `card.md` specimen sheet for one installed soul. |
+| `GET /api/souls/{name}/download` | Download the immutable `.soul` ZIP archive (`application/octet-stream`). |
+| `POST /api/souls/install?name=<alias>&replace=false` | Validate and install a raw `.soul` binary request body (up to 64 MiB) into the local registry. |
+| `DELETE /api/souls/{name}` | Remove an alias and garbage-collect its object file once no alias references it. |
+| `POST /api/souls/{name}/card` | Regenerate an 8-question base-vs-soul specimen card against the active model. |
+| `GET /api/compile/jobs` | List async `/v1/compile` jobs from SQLite, newest first. |
+
+### Soul and models (workbench & experimental lab)
 
 | Method and path | What it does |
 | :--- | :--- |

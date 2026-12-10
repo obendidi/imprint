@@ -1,24 +1,26 @@
 # Run a soul in llama.cpp
 
-**A trained soul can leave Imprint as a standard LoRA adapter, about 1 MB, and run in llama.cpp on a Mac, on Linux, on an NVIDIA GPU or on a plain CPU.** On the voice benchmark it raised the style score from 0.50 to 0.84 in llama.cpp, against 0.94 inside Imprint.
+**Any trained `.soul` cartridge exports offline to a standard PEFT LoRA adapter (`adapter_config.json` + `adapter_model.safetensors`) that converts to GGUF and runs in `llama.cpp` on macOS, Linux, Windows, CPU, or NVIDIA GPUs.** On the voice benchmark, the exported adapter raised Qwen3.6's style score from `0.50` to `0.84` in `llama.cpp`, against `0.94` inside Imprint.
 
-Status: <span class="status status--measured">Measured</span> for trained souls on Qwen3.6. Hub souls (0-step switch, cold start) can't be exported yet.
+Status: <span class="status status--measured">Measured</span> for trained adapters on Qwen3.6. Supported export presets cover `Qwen3.6-35B-A3B`, `Gemma-4-26B-A4B`, `Llama-3.2-3B-Instruct`, and `Qwen3-1.7B`. Experimental hub vectors cannot be exported.
 
-Training still happens in Imprint, which needs MLX today. Only the finished soul moves.
+Training requires Apple Silicon MLX; `imprint export` is pure Python and runs on any OS without loading a base model.
 
-## 1. Export the soul
+## 1. Export the `.soul` cartridge
 
-Train a soul in Imprint first ([Your first soul](../tutorials/first-soul.md)), then:
+Export an installed soul alias or any `.soul` file directly:
 
 ```bash
-uv run python scripts/export_lora.py --out exports/my-voice
+uv run imprint export wenna --llama-cpp ./exports/wenna-peft
 ```
 
-This writes a PEFT adapter, `adapter_model.safetensors` (about 2 MB, float32) and `adapter_config.json`, for the original Hugging Face checkpoint `Qwen/Qwen3.6-35B-A3B`. It reads `alpha` from the bundle's `.json` metadata (defaulting to `8.0` on legacy bundles), covers the shared expert of layers 32 to 39 (or all adapted attention/MLP slots when `include_attn=True`), and refuses to silently drop non-zero `router_bias` unless `--allow-drop-router-bias` is passed. The export matches Imprint's own adapter to within 5 × 10⁻⁷.
+This writes `adapter_config.json` and `adapter_model.safetensors` with the exact trained `alpha` read from `manifest.json`, matching Imprint's internal adapter to within `5e-7`. If the cartridge includes nonzero MoE `router_bias`, the exporter refuses to silently drop it unless you pass `--allow-drop-router-bias`.
 
-## 2. Convert it for llama.cpp
+*(For legacy workbench `.npz` bundles outside the `.soul` registry, `uv run python scripts/export_lora.py --out exports/my-voice` remains available.)*
 
-llama.cpp loads adapters in its GGUF format. Use the converter from the llama.cpp release you run (build `b12774` here). Its pinned `transformers` 4.57.6 doesn't know Qwen3.6, so upgrade it:
+## 2. Convert to GGUF for llama.cpp
+
+Use the converter from your `llama.cpp` release (tested on build `b12774`):
 
 ```bash
 git clone --depth 1 --branch b12774 https://github.com/ggml-org/llama.cpp
@@ -27,59 +29,50 @@ VIRTUAL_ENV=.venv-llama uv pip install -r llama.cpp/requirements/requirements-co
 VIRTUAL_ENV=.venv-llama uv pip install -U transformers
 .venv-llama/bin/python llama.cpp/convert_lora_to_gguf.py \
   --base-model-id Qwen/Qwen3.6-35B-A3B --outtype f16 \
-  --outfile my-voice.gguf exports/my-voice
+  --outfile wenna.gguf ./exports/wenna-peft
 ```
 
-The result is `my-voice.gguf`, 987 KB in f16: 48 tensors on `blk.32` to `blk.39` `ffn_{gate,up,down}_shexp`.
+For an L8 shared-expert soul on Qwen3.6, `wenna.gguf` is `987 KB` in f16 (48 tensors across `blk.32`–`blk.39` `ffn_{gate,up,down}_shexp`).
 
-## 3. Run it
-
-Get the base model (20.5 GB), then start llama-server with the soul:
+## 3. Serve with `llama-server`
 
 ```bash
 curl -L -C - -O https://huggingface.co/ggml-org/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-Q4_K_M.gguf
-llama-server -m Qwen3.6-35B-A3B-Q4_K_M.gguf --lora my-voice.gguf \
+llama-server -m Qwen3.6-35B-A3B-Q4_K_M.gguf --lora wenna.gguf \
   --chat-template-kwargs '{"enable_thinking": false}' -c 4096 -ngl 99
 ```
 
-llama-server answers on `http://127.0.0.1:8080` with an OpenAI-compatible API (`/v1/chat/completions`). Use the same short system line you used in Imprint, such as `You are a personal assistant.`
+`llama-server` serves an OpenAI-compatible API on `http://127.0.0.1:8080/v1`. Pass `"lora": [{"id": 0, "scale": 1.0}]` per request (or `"scale": 0` for the untouched base model) when started with `--lora-init-without-apply`.
 
-To switch the soul per request, add `"lora": [{"id": 0, "scale": 1.0}]` to the request body, or `"scale": 0` for the plain model. Start the server with `--lora-init-without-apply` to make "off" the default.
+## 4. Evaluate
 
-## 4. Check it
-
-`scripts/eval_lora_llamacpp.py` runs the voice benchmark against a running llama-server, with the soul off and then on. Start the server as above with `--lora-init-without-apply` added, then:
+`scripts/eval_lora_llamacpp.py` runs the voice benchmark against `llama-server` with the adapter off and on:
 
 ```bash
 uv run python scripts/eval_lora_llamacpp.py --out results.json
 ```
 
-It uses the same 8 held-out questions, 6 general-knowledge questions, 5-word system prompt, greedy decoding and style checklist as the MLX benchmark.
+## Measured results
 
-## Results
+Measured on 2026-12-04 on an Apple M4 Pro (48 GB), `llama.cpp 1.1.0` (build `b12774`, Metal), with the Founder Voice adapter trained on 36 examples. Raw outputs: [`docs/lora_llamacpp_results.json`](https://github.com/obendidi/imprint/blob/main/docs/lora_llamacpp_results.json).
 
-Measured on 2026-12-04 on an Apple M4 Pro (48 GB), llama.cpp 1.1.0 (build `b12774`, Metal), with the Founder Voice soul trained on 36 examples. Raw output, with every reply: [`docs/lora_llamacpp_results.json`](https://github.com/obendidi/imprint/blob/main/docs/lora_llamacpp_results.json).
-
-| | Base model | With the soul | Same soul in Imprint (MLX) |
+| Metric | Base model | With exported soul | Same soul in Imprint (MLX) |
 | :--- | :---: | :---: | :---: |
-| Style score, 8 unseen questions | 0.50 | 0.84 | 0.94 |
-| General questions right | 5/6 | 6/6 | 6/6 |
+| Style score (8 unseen questions) | 0.50 | 0.84 | 0.94 |
+| General QA | 5/6 | 6/6 | 6/6 |
 | Prompt tokens per message | 40.4 | 40.4 | 40 |
-| Generation speed | 40.4 tok/s | 32.4 tok/s | 67.4 tok/s |
+| End-to-end throughput | 40.4 tok/s | 32.4 tok/s | 67.4 tok/s |
 
-- With the soul, 6 of 8 replies ended with a `Next step:` line (0 of 8 without it), and all 8 used bullets.
-- 2 of the 8 soul replies looped: one repeats `Next step:` four times, another prints 49 empty bullets. The checklist still scored them 0.75 and 0.50.
-- The base model scores the same in llama.cpp and in Imprint, so the test setup matches.
-- Speed in both columns is reply tokens divided by total request time (`mlx_lm.generate` wall time in `bench_moe.py` and HTTP request time in `eval_lora_llamacpp.py`), so both include prompt prefill plus decode.
-- The soul is weaker here than in Imprint. Likely causes, not tested: the base weights are quantized differently (GGUF `Q4_K_M` vs MLX 4-bit), and the adapter is stored in f16.
+- 6 of 8 soul replies ended with a `Next step:` line (0 of 8 without it), and all 8 used bullets.
+- 2 of 8 replies looped on this earlier `kl_weight=0.03` run.
+- The drop from `0.94` to `0.84` is likely from quantization differences (`Q4_K_M` GGUF vs 4-bit MLX) and f16 adapter storage; not isolated experimentally.
 
 ## Other runtimes
 
 | Runtime | Status |
 | :--- | :--- |
-| llama.cpp | <span class="status status--measured">Measured</span>, this page |
-| vLLM | <span class="status status--built">Built</span>. vLLM 0.34 reports LoRA support for this model class, and `scripts/eval_lora_vllm.py` runs the same benchmark. It has not run on a GPU yet. |
-| Ollama | Not possible. Ollama no longer loads LoRA adapters (`LoRA adapters are no longer supported` in 0.40.17). The soul would have to be merged into a full copy of the model, about 23 GB per soul. |
-| Hub souls, anywhere | Not exportable yet. They steer the model's internal states, which these runtimes don't expose. llama.cpp control vectors could carry part of a hub soul; untested. |
-
-The export also knows the layer names for Gemma-4-26B-A4B, but no Gemma-4 soul has been exported and run outside Imprint yet.
+| **Imprint `/v1` (`imprint serve`)** | <span class="status status--measured">Measured</span> — native Apple Silicon MLX multi-soul serving with 5 µs hot-swap and blending |
+| **llama.cpp** | <span class="status status--measured">Measured</span> — this guide |
+| **vLLM** | <span class="status status--built">Built</span> — `scripts/eval_lora_vllm.py` targets vLLM PEFT LoRA; not yet benchmarked on an NVIDIA GPU |
+| **Ollama** | Not supported — Ollama 0.40.17 dropped dynamic LoRA loading |
+| **Experimental hub vectors** | Not exportable — hub steering injects activation directions not exposed by external LoRA loaders |

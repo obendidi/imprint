@@ -1,49 +1,47 @@
 # FAQ
 
-## Does it run on Linux, Windows or an NVIDIA GPU?
+## Does it run on Linux, Windows, or an NVIDIA GPU?
 
-Partly. Training a soul needs MLX, which needs Apple Silicon. A trained soul then becomes a standard LoRA adapter that runs in llama.cpp, which runs on Linux, Windows, NVIDIA GPUs and plain CPUs: see [Run a soul in llama.cpp](guides/llama-cpp.md). It was measured in llama.cpp on a Mac only. Hub souls can't leave Imprint yet.
+Partly. Compiling `.soul` cartridges and running `imprint serve` natively use Apple's MLX framework (Apple Silicon Mac, 16 GB+ unified memory). Offline CLI commands (`imprint souls`, `imprint export`, `imprint new --dry-run`) run pure-Python on any OS, and exported PEFT LoRA adapters convert to GGUF for `llama.cpp` on Linux, Windows, CPU, and NVIDIA GPUs ([guide](guides/llama-cpp.md)).
 
-## Can I use it with Ollama, LM Studio or llama.cpp?
+## Can I use it with Open WebUI, SillyTavern, or the OpenAI SDK?
 
-- **llama.cpp:** yes, for trained souls. Export the soul, convert it to GGUF and pass it with `--lora`. See [Run a soul in llama.cpp](guides/llama-cpp.md).
-- **Ollama:** no. Ollama 0.40.17 refuses LoRA adapters ("LoRA adapters are no longer supported"), so a soul would have to be merged into a full copy of the model.
+Yes. Run `uv run imprint serve` and point any text chat-completions client at `http://127.0.0.1:8765/v1`. Select voices with the `model` field (`base`, `wenna`, `wenna@0.7`, or `founder@0.8+french:0.5`) or the `X-Imprint-Soul` header. Both streaming SSE and non-streaming requests are supported (no `tools` / `tool` role yet). See [HTTP API](reference/api.md).
+
+## Can I use it with Ollama, LM Studio, or llama.cpp?
+
+- **llama.cpp:** yes. Run `uv run imprint export <soul> --llama-cpp ./out`, convert to GGUF, and load with `--lora`. See [Run a soul in llama.cpp](guides/llama-cpp.md).
+- **Ollama:** no. Ollama 0.40.17 dropped dynamic LoRA adapter loading.
 - **LM Studio:** not tested.
-
-Hub souls work only inside Imprint for now: they add directions to the model's internal state, which these runtimes don't expose.
-
-## Can a chat front-end like Open WebUI or SillyTavern use a soul?
-
-Probably, through llama.cpp: `llama-server` serves an OpenAI-compatible API with the soul applied ([guide](guides/llama-cpp.md)). This hasn't been tested with those apps. Imprint's own [HTTP API](reference/api.md) is not OpenAI-compatible.
 
 ## Is my data sent anywhere?
 
-No. Imprint's code makes no network calls of its own. The network is used to download models from Hugging Face and the calibration bundle from GitHub. Your messages, facts and soul stay in the [data folder](reference/data-folder.md).
+No. Imprint makes no telemetry or API calls of its own. Network access is used only to download base models from Hugging Face (and, if you opt into experimental Lab features, the hub calibration bundle from GitHub). Your database, facts, and `.soul` archives stay inside your local [data folder](reference/data-folder.md).
 
-## How is this different from a long system prompt?
+## Does a `.soul` file contain my training messages or secrets?
 
-A system prompt is sent with every message and fades as the chat grows. The soul works inside the model, so the prompt stays at 5 words. In the voice benchmark, a 155-token written profile reached a style score of 1.00 and the soul 0.94, with 40 prompt tokens instead of 155. The written profile still scores higher, so the soul's gains are in cost, context room and portability, not in raw adherence.
+No. A `.soul` (`imprint-cartridge/v1`) contains only float32 PorTAL weights, strict manifest metadata, and an optional 8-question `card.md` specimen sheet. Before training, `imprint new` also redacts common API tokens, PEM private keys, emails, and phone numbers.
 
-## How is this different from fine-tuning a LoRA?
+## How is this different from a `SOUL.md` system prompt?
 
-A LoRA is trained for one model, and a new model means training again. Imprint stores the voice as 256 numbers that generate the adapter. A trained soul moves to another family by retraining only a thin alignment layer, and a hub soul moves with no training. Sleep consolidation also checks every update and rolls back a worse one.
+A pasted `SOUL.md` burns prompt tokens on every turn, competes with long agent tool harnesses, and can be extracted verbatim. In an 11,069-token agent harness test on Qwen3.6, both top- and bottom-placed `SOUL.md` prompts leaked a hidden watermark (2/10 adversarial probes), while a compiled `.soul` scored `1.000` style and `8/8` harness rules with `0/10` leaks and `0` voice tokens in the prompt. When 8 lines easily fit and prompt extraction is not a concern, an in-prompt example block is still simpler and beats a no-name soul in roleplay comparisons.
 
-## How is this different from memory tools such as Mem0?
+## Can I put rules or facts ("never force-push", birthdays) in a `.soul`?
 
-Memory tools store facts and add the relevant ones to the prompt. Imprint's fact ledger does the same with a local SQLite table. The soul is the other half: the voice the model replies in, held in the model rather than in the prompt.
+No. A `.soul` learns voice, cadence, and structure. Hard rules and exact facts belong in your system prompt or the local [Fact Ledger](guides/facts.md), where they stay exact and deletable.
 
-## How is this different from a character card?
+## How is this different from memory tools like Mem0?
 
-A character card is prompt text. A soul is loaded into the model, so it doesn't take context space or fade the same way, and it can move to another model. The ledger plays the part of a lorebook. See [Roleplay and characters](use-cases/roleplay.md).
+Memory tools store facts and retrieve them into the prompt. Imprint's Fact Ledger does that locally in SQLite. The `.soul` cartridge solves the other half: moving *how* the model writes into immutable weights.
 
 ## What does it cost?
 
-Nothing beyond your own hardware. All results in these docs used $0 of cloud compute.
+Nothing beyond your own hardware. Every benchmark in these docs ran locally on an Apple M4 Pro with $0 of cloud compute.
 
 ## Is it ready for daily use?
 
-It is a research prototype that runs end to end on one machine. Check the [known issues](status.md#known-issues) first: souls can loop at temperature 0, the app holds one voice at a time, and nothing has been rated by people yet.
+It is a working local prototype with a verified v1 `.soul` pipeline, OpenAI `/v1` server, and Studio UI. Check [Limits and status](status.md) first: symmetric blends don't auto-normalize strength, training requires Apple Silicon, and human blind ratings have not been run yet.
 
-## Can I make a soul of someone else?
+## Can I build a soul from someone else's writing?
 
-Technically, 4 of their messages are enough for a cold start. Only do it with their agreement, and only build souls from text you wrote or have rights to.
+Only build or share souls from writing you own or have explicit permission to use.

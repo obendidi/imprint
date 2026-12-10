@@ -1,18 +1,19 @@
 # Install
 
-**Preview mode runs every screen with no model download. Real models need, for now, an Apple Silicon Mac with about 48 GB of memory and a 20 GB download, or less memory if you start with Gemma-4.**
+**Imprint trains and serves `.soul` cartridges natively on Apple Silicon Macs starting at 16 GB of unified memory.** Offline `.soul` inspection, registry management, PEFT LoRA export, and preview mode run pure-Python on macOS, Linux, and Windows (Python 3.11–3.13).
 
-## What you need
+## Hardware tiers
 
-| | Preview mode | Real models |
-| :--- | :--- | :--- |
-| Machine | Mac with Apple Silicon | Mac with Apple Silicon, 48 GB unified memory recommended; 32 GB may work with Gemma-4 (see below) |
-| Disk | under 1 GB | 20.4 GB for `Qwen3.6-35B-A3B`, plus 15.6 GB for `Gemma-4-26B-A4B` to try a model switch |
-| Memory in use | small | 29.2 GB peak with Qwen3.6, 21.8 GB with Gemma-4 (one model is loaded at a time) |
-| Replies | canned sample replies | real model output |
-| Tools | [`uv`](https://docs.astral.sh/uv/), Python 3.11+ | same |
+Run `uv run imprint init` to detect your machine's memory and pin the matching default model:
 
-This version trains and runs models interactively with MLX, Apple's machine-learning library, so training needs Apple Silicon. Finished trained adapters can be exported as PEFT LoRA weights and run in llama.cpp ([Run a soul in llama.cpp](guides/llama-cpp.md)); vLLM export/eval is built (not yet run on a GPU), while Ollama no longer loads LoRA adapters. Smaller models are listed in [Supported models](reference/models.md) but not benchmarked.
+| Hardware tier | Default model | Download | Peak memory | What works |
+| :--- | :--- | ---: | ---: | :--- |
+| **48 GB+ Apple Silicon** | `mlx-community/Qwen3.6-35B-A3B-4bit` | 20.4 GB | 29.2 GB (L8) / <36 GiB (L24) | Full L8 fast & L24 deep `.soul` compiles, multi-soul `/v1` serving, Studio UI |
+| **32 GB Apple Silicon** | `lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit` | 15.6 GB | 21.8 GB | Direct `.soul` compiles, multi-soul `/v1` serving, Studio UI |
+| **16–24 GB Apple Silicon** | `mlx-community/Llama-3.2-3B-Instruct-4bit` | 1.8 GB | 8.8 GiB | L16-attn `.soul` compiles (`~81 s`), `/v1` serving, Studio UI |
+| **Any OS / <16 GB** | Preview mode (`IMPRINT_ENGINE=mock`) or offline CLI | <1 GB | Small | Studio UI preview, `imprint souls`, `imprint export`, `imprint new --dry-run` |
+
+Imprint checks physical RAM before loading a model and refuses oversized models unless you pass `--force` or pick a smaller `--model`. Finished `.soul` cartridges export offline to PEFT LoRA for [llama.cpp](guides/llama-cpp.md) (Linux, Windows, CPU, NVIDIA; `vLLM` untested).
 
 ## Install
 
@@ -20,57 +21,64 @@ This version trains and runs models interactively with MLX, Apple's machine-lear
 git clone https://github.com/obendidi/imprint.git
 cd imprint
 uv sync
-uv run python scripts/seed_demo.py   # optional: sample facts and voice corrections
+uv run imprint init
 ```
 
-## Run
+## Quickstart
 
-=== "Preview mode"
+=== "Voice-first CLI"
 
     ```bash
+    # 1. Compile a .soul cartridge from example replies (.txt, .md, or .jsonl)
+    uv run imprint new wenna replies.txt --recipe fast
+
+    # 2. Chat in the terminal (/base toggles soul off, /soul switches, /fix queues an edit)
+    uv run imprint chat wenna
+
+    # 3. Inspect the 8-question base-vs-soul specimen card
+    uv run imprint card wenna
+
+    # 4. Serve multiple souls over an OpenAI-compatible /v1 API (and Studio UI)
+    uv run imprint serve wenna.soul french.soul
+    ```
+
+    Use `--recipe deep` on 48 GB Macs for 24-layer attention+MLP distillation with neutral QA anchors. See [CLI reference](reference/cli.md) for every subcommand and flag.
+
+=== "Studio UI (real model)"
+
+    ```bash
+    uv run imprint ui
+    ```
+
+    Open <http://127.0.0.1:8765>. Bare `uv run imprint` is an alias for `uv run imprint ui`. The first real generation downloads the active model from Hugging Face (ungated; no token needed).
+
+=== "Preview mode (zero download)"
+
+    ```bash
+    uv run python scripts/seed_demo.py     # optional: sample facts and voice corrections
     IMPRINT_ENGINE=mock uv run imprint
     ```
 
-    The engine returns sample replies and placeholder training numbers, so you can click through every screen without a model. Don't read anything into the scores it shows.
+    Opens Imprint Studio at <http://127.0.0.1:8765> with canned replies and placeholder metrics. Preview mode automatically diverts to `<data_dir>/preview` whenever `<data_dir>` holds real MLX workbench data so it never overwrites trained weights or queues.
 
-=== "Real models"
+## Calibration data for the hub (experimental) { #calibration-data-for-the-hub }
 
-    ```bash
-    uv run imprint
-    ```
-
-    The first chat downloads `Qwen3.6-35B-A3B` (4-bit) from Hugging Face, and progress shows in the terminal. The models are ungated, so no token is needed.
-
-### With less memory: start on Gemma-4
-
-Load Gemma-4-26B-A4B instead of Qwen3.6 and train your soul on it directly:
-
-```bash
-IMPRINT_MODEL=lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit uv run imprint
-```
-
-On an M4 Pro (48 GB), a soul trained directly on Gemma-4 from 36 example replies raised the style score from 0.56 to 0.84, with general questions at 6/6. Training took 115 s and memory peaked at 21.5 GB. That is close to the share of memory macOS lets the GPU use on a 32 GB Mac, so it should fit there but hasn't been tried. Close other large apps first.
-
-Then open <http://127.0.0.1:8765>. Settings such as the port, the model and the data folder are environment variables: see [Configuration](reference/configuration.md).
-
-## Calibration data for the hub
-
-The 0-step model switch, cold start and the research scripts use calibration data (24.6 MB) that is not stored in git. It is attached to the `v0.2.0-platonic` GitHub release:
+The experimental 0-step cross-family hub switch and 4-message cold start (under **Lab** in Studio) use a 24.6 MB calibration bundle attached to the `v0.2.0-platonic` GitHub release:
 
 ```bash
 mkdir -p ~/.cache/imprint/platonic && curl -fsSL https://github.com/obendidi/imprint/releases/download/v0.2.0-platonic/platonic-calibration-v0.2.0.tar.gz | tar -xz -C ~/.cache/imprint/platonic
 ```
 
-To keep it elsewhere, extract it to another folder and set `IMPRINT_PLATONIC_DIR` to that path. Without it, those features return an error that says what is missing; everything else works.
-
-Cold start also needs the SigLIP2 text encoder ONNX files (vision ONNX is lazy-loaded only when encoding image facts):
+Set `IMPRINT_PLATONIC_DIR` if you extract it elsewhere. Cold start also uses the SigLIP2 text encoder ONNX files (vision ONNX loads lazily only for image facts):
 
 ```bash
 uv run hf download onnx-community/siglip2-so400m-patch16-256-ONNX onnx/text_model_int8.onnx tokenizer.json
 ```
 
-The first time a model is steered, Imprint runs 16 short calibration prompts through it and caches the result in the same folder.
+Without these downloads, all `.soul` cartridge compilation, `/v1` serving, blending, Studio UI, and Fact Ledger features work normally.
 
 ## Next
 
-[Your first soul](tutorials/first-soul.md) walks through the app, from describing a voice to checking what the soul changed. Your data stays in the `data/` folder: see [Data folder](reference/data-folder.md).
+- Walk through creating and testing a voice in [Your first soul](tutorials/first-soul.md).
+- Explore every command in the [CLI reference](reference/cli.md).
+- Point OpenAI SDK clients at `http://127.0.0.1:8765/v1` with the [HTTP API reference](reference/api.md).

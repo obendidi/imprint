@@ -50,4 +50,4 @@ Uncheck *Use facts from the ledger* in chat, or send `"use_ledger": false` to `P
 
 ## Export
 
-*Download soul + data (JSON)* in *Soul & portability* (or `GET /api/export/soul`) returns your profile, all facts, all corrections and the 1 KB hub soul as JSON. The trained adapter's weights stay in `data/imprints/` and are not in this export. See [Several voices and backups](voices.md).
+**Download workbench JSON backup** under **Lab** (or `GET /api/export/soul`) returns your profile, all facts, all corrections, and any experimental 1 KB hub vector as JSON. Trained `.soul` cartridges are exported separately from **Souls** or `imprint export`. See [Several voices and blending](voices.md).

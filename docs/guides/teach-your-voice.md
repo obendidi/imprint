@@ -8,11 +8,11 @@ Best for a first soul. [Your first soul](../tutorials/first-soul.md) walks throu
 
 ![Step 1 of the onboarding wizard](../assets/wizard.png)
 
-1. Open *Onboarding wizard*.
-2. Describe how the voice decides, how it formats replies and what it avoids ("Certainly!", emoji piles, vague adjectives). Paste at least 4 messages written in that voice, separated by `---`. They can be yours, a character's or a brand's. Or click *Load Founder Voice preset (36 pairs)* to try a ready-made voice.
-3. Click *Synthesize profile pack* and check the number of examples, and how many are yours.
-4. Click *Train soul*. This runs a first consolidation and shows the loss curve. On an M4 Pro with Qwen3.6, 36 pairs trained in 89 s.
-5. Click *Test in A/B Chat* to compare the base model with your soul.
+1. Open **Train → Voice setup** in Imprint Studio.
+2. Describe how the voice decides, how it formats replies and what it avoids ("Certainly!", emoji piles, vague adjectives). Paste at least 4 messages written in that voice, separated by `---`. They can be yours, a character's or a brand's. Or click *Load Founder Voice preset* to try a ready-made voice.
+3. Click *Review training pairs* and check the number of examples, and how many are yours.
+4. Click *Train adapter*. This runs a first consolidation and shows the loss curve. On an M4 Pro with Qwen3.6, 36 pairs trained in 89 s.
+5. Click *Open in Studio* to compare the base model with your soul.
 
 Your answers and your messages are used differently:
 
@@ -55,13 +55,13 @@ Duplicates are skipped. Imported samples go into the corrections queue; run a co
 
 Best for ongoing tuning.
 
-On any reply in *Chat & A/B compare*, click *Edit & teach weights* and write what you would have said, then *Queue for sleep consolidation*. You can also add a pair by hand in *Sleep consolidation* with *Save pair*; its optional *Why* field becomes the style note the teacher sees for that pair.
+On any reply in **Studio**, click *Edit reply*, write what you would have said, and click *Queue correction*. You can also add a pair by hand in **Train → Sleep consolidation** with *Save pair*; its optional *Style note* field is shown to the teacher during training.
 
 ![Editing a reply to queue a correction](../assets/edit-reply.png)
 
 ## Run sleep consolidation
 
-Open *Sleep consolidation* and click *Consolidate into weights*, or call the API:
+Open **Train → Sleep consolidation** and click *Consolidate*, run `uv run imprint sleep`, or call the API:
 
 ```bash
 curl -X POST http://127.0.0.1:8765/api/consolidate \

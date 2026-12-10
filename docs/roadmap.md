@@ -1,21 +1,24 @@
 # Roadmap
 
-**These are open, not scheduled.** The first list comes from the known issues and untested areas in [Limits and status](status.md). The second lists gaps found while writing these docs.
+**Open items are prioritized engineering and research work, not scheduled commitments.**
+
+## Shipped in v1
+
+- Immutable `.soul` cartridge format (`imprint-cartridge/v1`) with strict schema validation, zero raw training text, and embedded 8-question `card.md` specimen sheets.
+- OpenAI-compatible multi-soul `/v1` server (`/v1/models`, streaming SSE `/v1/chat/completions`, async `/v1/compile` with cancellation) with `5.0 µs` hot-swap and exact rank-concat blending.
+- Voice-first CLI (`imprint init`, `new`, `chat`, `sleep`, `card`, `serve`, `souls`, `export`, `ui`) with secret scrubbing, RAM-tier checks, and offline pure-Python commands.
+- 16 GB Apple Silicon tier verified on `Llama-3.2-3B-Instruct-4bit` (`8.8 GiB` peak, `81.1 s` compile, `1.000` style).
+- Gemma-4 `<turn|>` end-of-turn fix and `<|channel>` / `<|think|>` control-token masking (`0/8` loops and `0/8` leaks).
+- Direct `.soul` -> PEFT LoRA export preserving trained `alpha` across MoE and dense models.
+- Imprint Studio UI with `.soul` library, specimen card viewer, live SSE streaming, and weight-space blend mixer.
 
 ## Open
 
-1. Make a soul match example lines in the prompt with no name. In the [roleplay benchmark](roleplay-benchmark.md), more distillation messages and steps plateaued on the 8-layer shared-expert adapter (held-out KL 0.575 nats/token, 6% vs 8 lines). Extending native PorTAL to the last 24 layers with `self_attn` and `linear_attn` projections, router bias, and 16 neutral QA anchors cut held-out KL to 0.332, lifted `soul vs 8 lines` from 2% to 26% (33% against the non-reciting teacher prompt), flipped `soul vs name` to 79%, beat `name + 8 lines` with `soul + name` (52%), and kept 0 loops and 40/48 general QA. Still open: closing the remaining no-name gap (adapting earlier layers across all 40 blocks, and testing on famous characters and Gemma-4).
-2. Train app souls with context distillation. Precomputing top-256 teacher distributions, batched greedy generation, and frozen-prefix caching are now in `run_context_distillation` (cutting 8-layer 288-step distillation from ~13.4 to ~9 minutes per soul on an M4 Pro), but the 24-layer attention setup takes ~23 minutes per soul against 1.5 for the app's current standard recipe. Switching the app needs an async consolidation job with progress reporting, bundle-shape migration for larger adapters, a few-shot teacher prompt builder for 1 to 8 corrections, and a rollback gate on held-out NLL/KL.
-3. Make hub-steered generation reliable at temperature 0, or default hub chats to sampling.
-4. Switch souls per message, so one conversation can hold several voices or characters.
-5. Bring the multimodal fact ledger (image facts, embedding search) from the research pipeline into the app.
-6. Add long-session (100+ turns) and human-rated evaluations. The roleplay benchmark checks its judge with two frontier models on a blind sample; no person has rated replies yet.
-7. Run souls outside MLX. Done for trained souls in llama.cpp ([guide](guides/llama-cpp.md)). Still open: a vLLM run on a GPU, and hub souls through a PyTorch runtime or llama.cpp control vectors.
-8. Support Qwen4-35B-A3B once an `mlx-lm` release can load it. Its layout matches Qwen3.6 (40 layers, a 512-wide shared expert), so souls attach without code changes; then benchmark it and feature it with Gemma-4.
-9. Research souls for Inkling-2-Mini. It has no shared expert and loops its 24 layers, so the adapter needs a different target, and its MLX support is still an open `mlx-lm` pull request.
-
-## Proposed
-
-10. Add an OpenAI-compatible chat endpoint to Imprint itself. For trained souls, llama.cpp's server already offers one.
-11. List Llama-3.2-3B in the model picker; today it is reachable only through the API.
-12. Record the calibration bundle version in the soul file, and add a soul import.
+1. **Norm-aware weight blending:** normalize or expose per-cartridge effective update norms so blending two souls with different training KL shifts works predictably near equal weights.
+2. **Close the remaining no-name roleplay gap:** adapt earlier layers across all 40 blocks, run matched L24 anchor vs no-anchor ablations, and test famous characters and Gemma-4 on the deep recipe.
+3. **PyTorch / CUDA compilation backend:** add non-MLX training support so Linux and NVIDIA GPU users can compile `.soul` cartridges natively instead of only running exported PEFT adapters.
+4. **Live vLLM GPU benchmark:** run `scripts/eval_lora_vllm.py` on a real NVIDIA GPU to verify parity alongside `llama.cpp`.
+5. **Multimodal fact ledger in Studio:** bring image facts and SigLIP2 embedding search from `scripts/eval_platonic.py` into the app and Studio UI.
+6. **Long-session and human evaluations:** measure 100+ turn voice retention, safety-refusal stability, and blind human preference ratings.
+7. **Experimental hub reliability:** stabilize temperature-0 generation for hub vectors and record the calibration bundle version inside `imprint-hub-soul/v1`.
+8. **New base model families:** benchmark `Qwen4-35B-A3B` and `Inkling-2-Mini` once `mlx-lm` supports them.

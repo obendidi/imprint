@@ -1,11 +1,215 @@
-/* Status labels used in the use-case tables. */
+/* Imprint Docs — Clean dual-theme workbench styling matching Imprint Studio */
+
+:root {
+  --md-text-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  --md-code-font: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Light scheme */
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #ffffff;
+  --md-default-fg-color: #0f172a;
+  --md-default-fg-color--light: #475569;
+  --md-default-fg-color--lighter: #64748b;
+  --md-default-fg-color--lightest: #e2e8f0;
+
+  --md-primary-fg-color: #0f172a;
+  --md-primary-fg-color--light: #334155;
+  --md-primary-fg-color--dark: #020617;
+  --md-primary-bg-color: #ffffff;
+
+  --md-accent-fg-color: #0969da;
+  --md-accent-fg-color--transparent: rgba(9, 105, 218, 0.08);
+  --md-typeset-a-color: #0969da;
+
+  --md-code-bg-color: #f8fafc;
+  --md-code-fg-color: #0f172a;
+  --imprint-border: #e2e8f0;
+  --imprint-surface: #f8fafc;
+  --imprint-accent-border: rgba(9, 105, 218, 0.25);
+}
+
+/* Dark scheme (Monaco neutral dark) */
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #1e1e1e;
+  --md-default-fg-color: #e2e2e7;
+  --md-default-fg-color--light: #b2b2bc;
+  --md-default-fg-color--lighter: #94949e;
+  --md-default-fg-color--lightest: #36363a;
+
+  --md-primary-fg-color: #18181b;
+  --md-primary-fg-color--light: #27272a;
+  --md-primary-fg-color--dark: #111113;
+  --md-primary-bg-color: #e2e2e7;
+
+  --md-accent-fg-color: #58a6ff;
+  --md-accent-fg-color--transparent: rgba(88, 166, 255, 0.12);
+  --md-typeset-a-color: #58a6ff;
+
+  --md-code-bg-color: #252526;
+  --md-code-fg-color: #e2e2e7;
+  --imprint-border: #38383b;
+  --imprint-surface: #252526;
+  --imprint-accent-border: rgba(88, 166, 255, 0.3);
+}
+
+/* Crisp header & tabs */
+.md-header {
+  box-shadow: none;
+  border-bottom: 1px solid var(--imprint-border);
+}
+
+[data-md-color-scheme="default"] .md-header,
+[data-md-color-scheme="default"] .md-tabs {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+[data-md-color-scheme="default"] .md-header__button,
+[data-md-color-scheme="default"] .md-tabs__link,
+[data-md-color-scheme="default"] .md-source {
+  color: #334155;
+}
+
+[data-md-color-scheme="default"] .md-tabs__link--active,
+[data-md-color-scheme="default"] .md-tabs__link:hover {
+  color: #0969da;
+}
+
+[data-md-color-scheme="default"] .md-search__form {
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+[data-md-color-scheme="default"] .md-search__input,
+[data-md-color-scheme="default"] .md-search__input::placeholder,
+[data-md-color-scheme="default"] .md-search__icon {
+  color: #475569;
+}
+
+.md-tabs {
+  border-bottom: 1px solid var(--imprint-border);
+}
+
+/* Typography & reading rhythm */
+.md-typeset {
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.md-typeset h1 {
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  margin-bottom: 0.9em;
+}
+
+.md-typeset h2 {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  border-bottom: 1px solid var(--imprint-border);
+  padding-bottom: 0.3em;
+  margin-top: 2em;
+}
+
+.md-typeset h3 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Hairline tables with tabular numerals */
+.md-typeset table:not([class]) {
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--imprint-border);
+  border-radius: 8px;
+  box-shadow: none;
+  overflow: hidden;
+  font-size: 0.8rem;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--imprint-surface);
+  font-weight: 600;
+  border-bottom: 1px solid var(--imprint-border);
+}
+
+.md-typeset table:not([class]) td {
+  border-top: 1px solid var(--imprint-border);
+}
+
+/* Code blocks */
+.md-typeset pre > code {
+  border: 1px solid var(--imprint-border);
+  border-radius: 8px;
+}
+
+.md-typeset code:not(pre code) {
+  border: 1px solid var(--imprint-border);
+  border-radius: 4px;
+  padding: 0.08em 0.35em;
+}
+
+/* Clean card grids */
+.md-typeset .grid.cards > ul > li,
+.md-typeset .grid.cards > ol > li {
+  border: 1px solid var(--imprint-border);
+  border-radius: 8px;
+  box-shadow: none;
+  background: var(--imprint-surface);
+  transition: border-color 140ms ease;
+}
+
+.md-typeset .grid.cards > ul > li:hover,
+.md-typeset .grid.cards > ol > li:hover {
+  border-color: var(--imprint-accent-border);
+  box-shadow: none;
+}
+
+/* Side-by-side comparison boxes */
+.imprint-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 1.25rem 0;
+}
+
+.imprint-compare__col {
+  border: 1px solid var(--imprint-border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: var(--md-default-bg-color);
+  font-size: 0.84rem;
+}
+
+.imprint-compare__col--soul {
+  background: var(--imprint-surface);
+  border-color: var(--imprint-accent-border);
+}
+
+.imprint-compare__label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--md-default-fg-color--light);
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--imprint-border);
+}
+
+@media (max-width: 720px) {
+  .imprint-compare {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Status labels */
 .md-typeset .status {
   display: inline-block;
-  padding: 0 0.45em;
-  border-radius: 4px;
-  font-size: 0.75em;
+  padding: 0.05em 0.5em;
+  border-radius: 999px;
+  font-size: 0.74em;
   font-weight: 600;
   white-space: nowrap;
+  vertical-align: middle;
 }
 
 .md-typeset .status--measured {
@@ -19,21 +223,21 @@
 }
 
 .md-typeset .status--idea {
-  background: #f3e8ff;
-  color: #6b21a8;
+  background: #fef3c7;
+  color: #92400e;
 }
 
 [data-md-color-scheme="slate"] .md-typeset .status--measured {
-  background: #14532d;
-  color: #bbf7d0;
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
 }
 
 [data-md-color-scheme="slate"] .md-typeset .status--built {
-  background: #0c4a6e;
-  color: #bae6fd;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
 }
 
 [data-md-color-scheme="slate"] .md-typeset .status--idea {
-  background: #4c1d95;
-  color: #e9d5ff;
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde047;
 }
