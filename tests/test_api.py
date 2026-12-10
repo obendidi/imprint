@@ -223,3 +223,105 @@ def test_multiturn_chat_history_isolation_no_orphan_on_error_and_version(tmp_pat
     html = client.get("/").text
     assert "loadMessages()" in html
     assert "Colab Stage B reference" not in html
+
+
+def test_studio_static_assets_and_soul_registry_api(tmp_path: Path) -> None:
+    import time
+
+    cfg = Settings(data_dir=tmp_path / "data", engine_mode="mock")
+    app = create_app(cfg)
+
+    with TestClient(app) as client:
+        # Static Studio assets serve cleanly
+        assert client.get("/").status_code == 200
+        css = client.get("/static/studio.css")
+        js = client.get("/static/studio.js")
+        assert css.status_code == 200 and "--accent:" in css.text
+        assert js.status_code == 200 and "window.ImprintStudio" in js.text
+
+        # Empty soul list & jobs list
+        res0 = client.get("/api/souls")
+        assert res0.status_code == 200
+        assert res0.json()["souls"] == []
+        assert client.get("/api/compile/jobs").json()["jobs"] == []
+
+        # Compile a .soul asynchronously via /v1/compile and watch it via /api/compile/jobs
+        comp = client.post(
+            "/v1/compile",
+            json={
+                "name": "wenna",
+                "examples": [["Give a short update.", "Done. Shipped the patch."]],
+                "steps": 4,
+                "include_card": True,
+            },
+        )
+        assert comp.status_code == 202
+        job_id = comp.json()["id"]
+
+        deadline = time.monotonic() + 5.0
+        final_state = None
+        while time.monotonic() < deadline:
+            jobs = client.get("/api/compile/jobs").json()["jobs"]
+            match = next((j for j in jobs if j["id"] == job_id), None)
+            if match and match["state"] not in ("queued", "running"):
+                final_state = match["state"]
+                break
+            time.sleep(0.02)
+        assert final_state == "succeeded"
+
+        # List, inspect, download, regenerate card, re-upload, and delete
+        souls = client.get("/api/souls").json()["souls"]
+        assert len(souls) == 1
+        assert souls[0]["name"] == "wenna"
+        assert souls[0]["compatible"] is True
+        assert souls[0]["size_bytes"] > 0
+
+        detail = client.get("/api/souls/wenna")
+        assert detail.status_code == 200
+        assert "## 1." in detail.json()["soul"]["card_md"]
+
+        dl = client.get("/api/souls/wenna/download")
+        assert dl.status_code == 200
+        raw_soul = dl.content
+        assert raw_soul[:2] == b"PK"
+
+        regen = client.post("/api/souls/wenna/card")
+        assert regen.status_code == 200
+        assert "## 1." in regen.json()["card_md"]
+
+        # Upload raw .soul bytes under a new alias
+        up = client.post(
+            "/api/souls/install?name=wenna-copy",
+            content=raw_soul,
+            headers={"Content-Type": "application/octet-stream"},
+        )
+        assert up.status_code == 200
+        assert up.json()["soul"]["name"] == "wenna-copy"
+
+        # Validation errors on install
+        assert client.post("/api/souls/install?name=base", content=raw_soul).status_code == 400
+        assert client.post("/api/souls/install?name=empty", content=b"").status_code == 400
+        assert client.post("/api/souls/install?name=bad", content=b"not a zip").status_code == 422
+
+        # Delete alias cleanly
+        assert client.delete("/api/souls/wenna-copy").status_code == 200
+        assert client.delete("/api/souls/wenna-copy").status_code == 404
+
+
+def test_list_souls_does_not_trigger_lazy_model_load(tmp_path: Path) -> None:
+    from imprint.engine import MockImprintEngine
+    from imprint.storage import ImprintStore
+
+    cfg = Settings(data_dir=tmp_path / "data", engine_mode="mock")
+    store = ImprintStore(cfg.data_dir / "imprint.db")
+
+    class _NoLoadEngine(MockImprintEngine):
+        def ensure_loaded(self) -> None:
+            raise AssertionError("GET /api/souls must not trigger ensure_loaded()")
+
+    app = create_app(cfg, engine=_NoLoadEngine(cfg, store), store=store)
+    with TestClient(app) as client:
+        res = client.get("/api/souls")
+        assert res.status_code == 200
+        assert res.json()["souls"] == []
+

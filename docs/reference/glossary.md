@@ -1,82 +1,58 @@
 # Glossary
 
-**The words used in the app and these docs, in plain terms.** The first group is what you need to use Imprint; the second explains the research behind it.
+**Terms used in Imprint Studio, the CLI, and these docs.** The first section covers everyday concepts; the second covers internals and experimental research terms.
 
 ## Using Imprint
 
-Soul
-: 256 numbers (1 KB) that hold a voice. A *trained soul* comes from sleep consolidation and drives an adapter on one model. A *hub soul* is read through the hub and steers any calibrated model with no training.
+`.soul` cartridge
+: An immutable `imprint-cartridge/v1` ZIP archive containing trained PorTAL weights (`adapter.safetensors`), strict manifest metadata (`manifest.json`), and an optional 8-question `card.md` specimen sheet. Contains zero raw training text.
+
+Soul alias
+: A local lowercase name (`[a-z][a-z0-9_-]{0,47}`, reserving `base`) pointing at a content-addressed `.soul` digest in SQLite.
+
+Selector
+: The voice string passed in `model` or `X-Imprint-Soul` on `/v1/chat/completions` and `imprint chat`: `base`, a single alias (`wenna`), a scaled soul (`wenna@0.7`), or a blend (`founder@0.8+french@0.5`).
+
+Weight-space blend
+: Combining 2 to 4 compatible `.soul` cartridges on one request by exact rank concatenation (`sum(rank) <= 128`), scaled by each soul's weight in `[-2.0, 2.0]`.
+
+Specimen card (`card.md`)
+: An optional 8-question base-vs-soul comparison embedded inside a `.soul` archive so anyone can inspect how a voice behaves before serving it.
+
+Fast / Deep recipe
+: Compile presets for `imprint new` and `POST /v1/compile`. `fast` adapts the last 8 MLP/shared-expert layers (rank 8); `deep` adapts the last 24 layers including attention projections, router bias, and 16 neutral QA anchors (rank 16, alpha 16).
 
 Fact ledger
-: A local SQLite table of short facts. On each message, the 3 most relevant ones are added to the prompt. Delete a fact and it is gone; nothing was trained.
+: A local SQLite table of short facts retrieved per turn via BM25 keyword search. Deleting a fact deletes the row; facts are never trained into weights.
 
 Sleep consolidation
-: A short training run that folds your example replies and corrections into the soul, and rolls back if the result is worse.
-
-Correction
-: A question paired with the reply you wanted. Corrections wait in a queue until the next consolidation.
-
-Hub
-: The shared style space that lets one soul steer several model families. Each family is calibrated once; your data is never trained on.
-
-Cold start
-: A soul predicted from 1 to 4 messages, with no training.
-
-Active imprint
-: Whichever soul the right-hand chat card uses: the trained adapter or the hub soul. The last successful action decides.
-
-System line
-: The short system prompt sent with every message. It defaults to `You are a personal assistant.`
+: A local SDFT training pass (`imprint sleep` or **Train** in Studio) that folds queued `/fix` corrections into the workbench adapter and rolls back automatically if the eval gate fails.
 
 Preview mode
-: Running with `IMPRINT_ENGINE=mock`: every screen works, but replies are canned and numbers are placeholders.
+: Running with `IMPRINT_ENGINE=mock`. Every Studio screen and API route runs with canned replies and no model download, isolated from real workbench data.
 
-Data folder
-: The folder that holds one voice: database and soul files. Set with `IMPRINT_DATA_DIR`.
-
-## Under the hood
-
-Activation
-: The numbers a model computes inside itself while reading text. Hub steering adds a direction to them.
-
-BM25
-: A keyword-relevance formula that rewards rare words shared by the question and a fact. The ledger uses it to rank facts.
+## Under the hood & experimental lab
 
 Eval gate
-: The check after each consolidation: your examples must be at least as likely as before, and drift must stay under a ceiling. Otherwise the previous soul is restored.
+: The post-training check during consolidation: preferred replies must not lose likelihood and KL drift must remain below the ceiling, or the prior adapter is restored.
 
 KL divergence
-: How much a model's word probabilities changed. 0 means identical. Imprint uses it to measure drift from the base model.
+: How far the adapted model's token probabilities moved from the untouched base model. `0.0` means bit-identical output.
 
-LoRA
-: A small add-on to a weight matrix, made of two thin matrices. Removing it restores the original weights exactly.
+LoRA / PEFT
+: Low-rank weight matrices (`A` and `B`) added to frozen base layers. Imprint exports `.soul` cartridges offline to standard PEFT files for `llama.cpp` and `vLLM`.
+
+Metal lock (`.imprint-metal.lock`)
+: A non-blocking per-data-dir file lock preventing two Imprint processes from loading MLX weights onto the GPU simultaneously.
 
 MoE (Mixture of Experts)
-: A model where each word goes through only a few of its expert sub-networks. `Qwen3.6-35B-A3B` has 35B parameters in total and runs about 3B per word.
-
-Nats per token
-: The unit for likelihood changes in the results. +1 nat per token means the model finds a text about 2.7 times more likely at each word.
-
-NLL (negative log-likelihood)
-: How surprised a model is by a text. Lower means more natural to the model.
-
-Null-space projection
-: Removing from a steering direction anything that overlaps with how the model answers neutral factual questions, so steering changes style rather than facts.
-
-Platonic hub
-: The research name for the hub, after the idea that different models learn similar internal representations.
+: A model where each token activates a subset of routed experts plus (on Qwen3.6 and Gemma-4) a shared expert/MLP that runs on every token.
 
 PorTAL
-: The adapter generator from Ramp Labs that Imprint uses for trained souls: a shared core plus a thin per-model alignment layer.
+: The shared-core plus per-model-alignment adapter generator (Ramp Labs) that generates layer-specific low-rank adapters from a 256-float `z_user` vector.
 
 SDFT (self-distillation fine-tuning)
-: The training method behind sleep consolidation. A teacher copy of the model sees your correction or style note in its prompt; the student learns to answer the same way without it.
+: Training where a teacher pass sees the example or style note in its prompt while the student learns to match the teacher's token distribution without that prompt.
 
-Shared expert
-: The part of an MoE layer that runs for every word. Imprint's trained adapter changes only this part.
-
-User-JEPA
-: The research name for the cold-start predictor.
-
-z_user
-: The name of a trained soul in the code and in API responses.
+Hub soul (experimental)
+: A 1,024-byte (`imprint-hub-soul/v1`) coordinate vector in the calibrated Platonic Hub space used by 0-step cross-family steering and 4-message User-JEPA cold start under **Lab**.

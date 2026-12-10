@@ -1,7 +1,7 @@
 site_name: Imprint
 site_description: >-
-  A local, open-weights AI whose voice and habits live in a 1 KB "soul" you own,
-  with exact facts kept in a deletable ledger.
+  SOUL.md is a prompt. A .soul is weights. Local voice cartridges for
+  open-weights models with an OpenAI-compatible /v1 API and deletable fact ledger.
 site_url: https://obendidi.github.io/imprint/
 repo_url: https://github.com/obendidi/imprint
 repo_name: obendidi/imprint
@@ -22,22 +22,25 @@ validation:
 
 theme:
   name: material
+  font: false
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: deep purple
-      accent: amber
+      primary: custom
+      accent: custom
       toggle:
-        icon: material/brightness-7
+        icon: material/weather-night
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: deep purple
-      accent: amber
+      primary: custom
+      accent: custom
       toggle:
-        icon: material/brightness-4
+        icon: material/weather-sunny
         name: Switch to light mode
   features:
+    - navigation.instant
+    - navigation.tracking
     - navigation.tabs
     - navigation.sections
     - navigation.top
@@ -45,6 +48,7 @@ theme:
     - search.suggest
     - search.highlight
     - content.code.copy
+    - content.code.annotate
     - content.tabs.link
 
 extra_css:
@@ -81,10 +85,10 @@ nav:
   - Guides:
       - Teach it a voice: guides/teach-your-voice.md
       - Facts and memory: guides/facts.md
+      - Several voices and blending: guides/voices.md
+      - Run a soul in llama.cpp: guides/llama-cpp.md
       - Switch models: guides/switch-models.md
       - Cold start: guides/cold-start.md
-      - Several voices and backups: guides/voices.md
-      - Run a soul in llama.cpp: guides/llama-cpp.md
       - Run the benchmarks: guides/benchmarks.md
       - Troubleshooting: guides/troubleshooting.md
   - Concepts:
@@ -94,9 +98,10 @@ nav:
       - Roleplay and characters: use-cases/roleplay.md
       - Research background: research-synthesis.md
   - Reference:
+      - CLI: reference/cli.md
       - HTTP API: reference/api.md
-      - Configuration: reference/configuration.md
       - Soul file format: reference/soul-format.md
+      - Configuration: reference/configuration.md
       - Data folder: reference/data-folder.md
       - Supported models: reference/models.md
       - Glossary: reference/glossary.md

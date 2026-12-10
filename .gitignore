@@ -14,3 +14,4 @@ data/
 .DS_Store
 benchmarks/visual_notes/
 runs/
+site/

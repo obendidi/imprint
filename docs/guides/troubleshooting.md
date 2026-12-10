@@ -1,71 +1,57 @@
 # Troubleshooting
 
-**Most problems come from a missing download, the wrong model loaded, or memory.** Find the message you see below. Errors from the API come back as JSON with a `detail` field; the app shows the same text in a toast.
+**Most issues come from RAM tier limits, a second process holding the Metal GPU lock, a mismatched base model revision, or missing optional lab downloads.** OpenAI `/v1` routes return `{"error": {"code": "...", "message": "..."}}`; `/api/*` routes return `{"detail": "..."}` and surface the same text in a Studio toast.
 
-## "Platonic calibration data not found"
+## "... requires at least 48 GiB RAM, but this machine has ..."
 
-Model switches with 0 align steps and cold start need the hub calibration bundle. Download it:
+Imprint checks host physical RAM before loading MLX weights. Run `uv run imprint init` to pick the checkpoint matching your Mac (`Llama-3.2-3B-Instruct-4bit` on 16–24 GB, `Gemma-4-26B-A4B` on 32 GB, `Qwen3.6-35B-A3B` on 48 GB+), pass `--model <id>`, or pass `--force` to override.
 
-```bash
-mkdir -p ~/.cache/imprint/platonic && curl -fsSL https://github.com/obendidi/imprint/releases/download/v0.2.0-platonic/platonic-calibration-v0.2.0.tar.gz | tar -xz -C ~/.cache/imprint/platonic
-```
+## "Another Imprint process already owns the model (lock .../.imprint-metal.lock)"
 
-If you keep it elsewhere, set `IMPRINT_PLATONIC_DIR` to that folder. An empty `IMPRINT_PLATONIC_DIR` turns hub features off on purpose.
+Only one process can hold MLX weights on the Metal GPU per data folder at a time. Stop the other `imprint serve`, `imprint ui`, `imprint chat`, or `imprint new` process, or use a separate `--data-dir` if you are running preview mode (`IMPRINT_ENGINE=mock`).
 
-## "… Download it with: hf download onnx-community/siglip2-so400m-patch16-256-ONNX …"
+## `incompatible_base`: "Soul '...' targets ... but the active base is ..."
 
-Cold start needs the SigLIP2 text encoder ONNX files (vision ONNX is lazy-loaded only when encoding image facts). Run the download through uv so the `hf` command from Imprint's environment is used:
+A `.soul` cartridge pins both the base model ID and 40-hex Hugging Face snapshot revision. Either start Imprint with that base model (`--model <id>`), or recompile the soul against the currently loaded base model.
 
-```bash
-uv run hf download onnx-community/siglip2-so400m-patch16-256-ONNX onnx/text_model_int8.onnx tokenizer.json
-```
+## "Compile failed" or "Rolled back"
 
-## "… can be read from but not steered: the hub has no learned gate for it"
+- **Compile failed:** inspect the error detail in the **Souls** compile jobs tray or `GET /v1/compile/{job_id}`. Check that the alias is lowercase (`[a-z][a-z0-9_-]{0,47}`, not `base`) and that you passed `--replace` if overwriting an existing alias.
+- **Consolidation rolled back:** the eval gate restored the previous adapter because NLL worsened or KL drift exceeded the ceiling. Add fresh corrections, lower **Steps**, or keep `kl_weight >= 0.3`.
 
-The hub can't steer the loaded model. Today that means Qwen3.6. Switch to Gemma-4 or Llama-3.2 with 0 align steps, or use align steps above 0 to retrain the trained adapter for this model instead. Nothing was unloaded when this error appeared.
+## The reply loops or repeats tokens
 
-## "… is not calibrated for the hub"
+- For trained `.soul` cartridges and workbench consolidation, keep `kl_weight >= 0.3` (the default). Gemma-4's `<turn|>` end-of-turn encoding and `<|channel>` / `<|think|>` control-token masking are fixed in v1 (`0/8` loops and `0/8` leaks in local checks).
+- For **Lab** 0-step hub vectors on Gemma-4 at `temperature = 0`, some vectors still loop; switch to a trained `.soul` cartridge or raise `temperature`.
 
-The model isn't one of the three calibrated families (Qwen3.6, Gemma-4, Llama-3.2). Use align steps above 0. See [Supported models](../reference/models.md).
+## Blending two souls lets one voice dominate
 
-## "Add at least one preferred reply or correction before consolidating."
+Weight-space blending scales each cartridge's adapter matrices directly without normalizing across different training update norms. If one soul was trained harder than another (for example `founder` + `french`), dial down the stronger soul and boost the lighter one (for example `founder@0.3+french@1.2`).
 
-The corrections queue is empty. Add example replies with the [onboarding wizard](teach-your-voice.md#1-the-onboarding-wizard), an [import](teach-your-voice.md#2-import-writing-you-already-have) or *Edit & teach weights* in chat.
+## The soul's reply doesn't match the voice
 
-## The consolidation says "Rolled back"
+- Uncheck **Facts** in **Studio** to test the voice without retrieved ledger entries.
+- Verify the active voice dropdown in **Studio** is set to your `.soul` alias (not `Base model`).
+- Check that your training input contained real example replies, not imperative rules.
 
-The new soul made your examples less likely or drifted too far from the base model, so the previous soul stayed active. Nothing is lost. It happens when the queue holds nothing new, when examples disagree with each other, or with too many steps. Add new corrections and try again, or lower *Steps*.
+## Preview mode wrote into `data/preview/`
 
-## The reply loops or repeats a token
+When `IMPRINT_ENGINE=mock` starts against a data folder that already contains real MLX workbench files (`imprints/active_imprint.npz`, `imprints/soul.json`, or non-preview consolidation runs), Imprint automatically diverts preview writes to `<data_dir>/preview` so real data is never overwritten. Serving immutable `.soul` files in mock mode (`IMPRINT_ENGINE=mock imprint serve x.soul`) stays in `<data_dir>`.
 
-With a hub soul on Gemma-4 at temperature 0 (the chat default), some souls make the model repeat a token, a list or a `<|channel>thought` marker; that hub-soul issue does not have a fix yet. For trained adapters, raising `kl_weight` to `0.3` (now the app default) reduced roleplay loops from 30% (58/192) to 6% (12/192), and offline context distillation reached 0/192 loops; earlier runs trained at `kl_weight=0.03` looped on 1 of 3 saved replies on Gemma-4 and 2 of 8 in llama.cpp. If you still see loops, re-consolidate with `kl_weight >= 0.3` or pass a `temperature` above 0 through `POST /api/chat` (sampling has not been benchmarked).
+## Experimental Lab errors (Platonic Hub / Cold start)
 
-## The soul's reply doesn't sound like the soul
-
-- Uncheck *Use facts from the ledger* and ask again. In one local check, a retrieved fact in the prompt turned the trained voice into a checklist.
-- Check the soul was trained on the messages you pasted: if the *Add the 36-example Founder Voice preset* box was checked in the wizard, those examples were mixed in. See [Your first soul](../tutorials/first-soul.md#2-describe-the-voice-and-paste-example-messages).
-- A hub soul after a 0-step switch changes the model's probabilities more than it changes the text. A trained soul is stronger.
-
-## The first message takes minutes
-
-The first request downloads the model from Hugging Face (20.4 GB for Qwen3.6) and loads it. Later starts load from disk. Progress shows in the terminal.
-
-## The Mac runs out of memory
-
-Qwen3.6 peaks at 29.2 GB and Gemma-4 at 21.8 GB. Only one model is loaded at a time, but close other large apps on a 32 GB Mac or smaller. Preview mode needs no model: `IMPRINT_ENGINE=mock uv run imprint`.
+- **"Platonic calibration data not found":** download the optional `v0.2.0-platonic` bundle into `~/.cache/imprint/platonic` ([Install](../getting-started.md#calibration-data-for-the-hub)), or leave `IMPRINT_PLATONIC_DIR` empty to keep hub features off.
+- **"Download it with: hf download onnx-community/siglip2-so400m-patch16-256-ONNX ...":** run `uv run hf download onnx-community/siglip2-so400m-patch16-256-ONNX onnx/text_model_int8.onnx tokenizer.json`.
+- **"... can be read from but not steered":** the experimental hub can read souls on Qwen3.6 but only steers Gemma-4 and Llama-3.2 with 0 training steps.
 
 ## Port 8765 is already in use
 
-Another Imprint, or another program, is using the port. Pick another one:
+Start on another port:
 
 ```bash
-IMPRINT_PORT=8766 uv run imprint
+uv run imprint serve --port 8766
 ```
 
 ## Changes in `.env` have no effect
 
-Imprint doesn't read `.env` by itself. Start it with `uv run --env-file .env imprint`, or export the variables in your shell. See [Configuration](../reference/configuration.md).
-
-## The scores in preview mode look wrong
-
-Preview mode (`IMPRINT_ENGINE=mock`) returns canned replies and placeholder numbers. Use a real model to judge results.
+Imprint does not auto-load `.env`. Start it with `uv run --env-file .env imprint` or export the variables in your shell.

@@ -16,7 +16,7 @@
 
 ## In the app
 
-1. Open *Soul & portability*.
+1. Open **Lab** in Imprint Studio.
 2. Pick the target model, for example `Gemma-4-26B-A4B`.
 3. Leave **Align steps** at 0 for a hub switch, or set it above 0 (up to 80 in the app/API) to retrain the alignment layer. The offline MoE benchmark (`scripts/bench_moe.py`) used 96 alignment steps on Gemma-4 after 108 source steps on Qwen3.6; fewer steps run faster, but their quality was not measured.
 4. Click *Switch model*.
@@ -47,7 +47,7 @@ A hub switch to a model the hub can't steer returns HTTP 409 with the reason, an
 
 ## Results
 
-- **Hub switch, in the app:** souls read on Qwen3.6 made 4 held-out personas' real replies more likely on Gemma-4 by +0.80 to +2.09 nats per token, with 0 training steps. See [Limits and status](../status.md#measured-in-the-app).
+- **Hub switch, in the app:** souls read on Qwen3.6 made 4 held-out personas' real replies more likely on Gemma-4 by +0.80 to +2.09 nats per token, with 0 training steps. See [Results](../results.md).
 - **Hub switch, research blind test:** on 4 unseen personas, the right persona was identified 78% of the time (chance 25%), and general QA on Gemma-4 stayed at 48/48 with each soul applied. See [Platonic Soul results](../platonic-soul-results.md).
 - **Alignment retraining:** moving a soul trained on 36 examples from `Qwen3.6-35B-A3B` to `Gemma-4-26B-A4B` raised Gemma's style score from 0.56 to 0.91, with general QA at 6/6. See [MoE benchmarks](../moe-benchmarks.md).
 

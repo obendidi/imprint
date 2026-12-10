@@ -11,9 +11,9 @@ Status: <span class="status status--measured">Measured</span> in the research be
 
 ## In the app
 
-1. Open *Soul & portability*.
+1. Open **Lab** in Imprint Studio.
 2. In *Cold start from 4 messages*, paste up to 4 messages, with a line containing only `---` between them.
-3. Click *Build soul from messages*.
+3. Click *Predict hub vector*.
 
 The soul is saved to `data/imprints/soul.json`. If the loaded model can be steered, the soul is applied at once and becomes the active imprint for the next chat. If not, the card says why and your current imprint stays active; switch to Gemma-4 with 0 align steps and the saved soul is used.
 

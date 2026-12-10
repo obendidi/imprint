@@ -1,43 +1,65 @@
-# Several voices and backups
+# Several voices and blending
 
-**Each data folder holds one voice: its soul, facts, corrections, chat history and system line.** To keep several voices, give each its own folder. To back one up or move it to another Mac, copy the folder.
+**One Imprint data folder holds an entire registry of `.soul` cartridges.** You can switch between installed voices per request in microseconds, blend up to four voices in weight space, and share or back up individual voices as self-contained `.soul` files.
 
-## One folder per voice
+## Manage multiple souls in one workspace
 
-```bash
-IMPRINT_DATA_DIR=./data/work uv run imprint       # your work voice
-IMPRINT_DATA_DIR=./data/mara uv run imprint       # a character
-```
-
-The app holds one active imprint at a time, so switching voices means restarting with another folder. Switching per message is on the [roadmap](../roadmap.md).
-
-Keep folders separate rather than mixing voices in one: training on mixed styles averages them into a blurry soul.
-
-## Back up and restore
-
-Stop the app, then copy the folder:
+Install or compile as many `.soul` cartridges as you need into one data folder:
 
 ```bash
-cp -R ./data/work ~/Backups/imprint-work-2026-12-04
+uv run imprint new founder founder-replies.txt --recipe fast
+uv run imprint new wenna wenna-replies.txt --recipe deep
+uv run imprint souls add ./french.soul --name french
+uv run imprint souls ls
 ```
 
-To restore, copy it back and start the app with `IMPRINT_DATA_DIR` pointing at it. The same works to move a voice to another Mac, as long as the same models and calibration bundle are installed there.
+In Imprint Studio, open **Souls** to browse installed cartridges, inspect their 8-question specimen cards, import `.soul` files from disk, download any installed `.soul`, or compile a new voice asynchronously.
 
-The folder holds everything: see [Data folder](../reference/data-folder.md) for what each file is.
+## Switch voices per request (5 µs hot-swap)
 
-## Export as JSON
+Start one server and serve every installed soul matching the active base model without reloading weights:
 
-*Download soul + data (JSON)* in *Soul & portability*, or `GET /api/export/soul`, returns one JSON file with:
+```bash
+uv run imprint serve
+```
 
-- your profile and system line
-- all facts
-- all corrections and example replies
-- the 1 KB hub soul (`soul`), if one exists
+Pick the voice per request with the OpenAI `model` field or the `X-Imprint-Soul` header:
 
-It does not include the trained adapter's weights (`data/imprints/*.npz`). There is no import yet, so use the folder copy to restore a voice, and the JSON to read or share what is in it.
+```bash
+# Request 1: Founder voice
+curl http://127.0.0.1:8765/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model": "founder", "messages": [{"role": "user", "content": "Status update on staging?"}]}'
 
-## Share a soul
+# Request 2: Wenna voice (5.0 µs pointer swap on cached L24-attn slots)
+curl http://127.0.0.1:8765/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model": "wenna", "messages": [{"role": "user", "content": "What do you make of phones?"}]}'
 
-The hub soul is one file, `data/imprints/soul.json`, 1.6 KB of JSON holding 1 KB of numbers. Its format is documented in [Soul file format](../reference/soul-format.md). It only works with the same calibration bundle it was made with.
+# Request 3: Untouched base model (0.0 drift)
+curl http://127.0.0.1:8765/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model": "base", "messages": [{"role": "user", "content": "What is 17 * 23?"}]}'
+```
 
-A soul copies a writing style. Share only souls of your own voice, or of people and characters you have the rights and agreement for.
+In terminal chat (`uv run imprint chat wenna`), switch live with `/soul founder` or `/base`. In Studio, use the voice dropdown at the top of **Studio**.
+
+## Blend voices in weight space
+
+Combine up to 4 compatible `.soul` cartridges in a single request (`sum(rank) <= 128`, weights in `[-2.0, 2.0]`):
+
+- `wenna@0.6` — dial a single soul down to 60% strength (or negative to push away from it).
+- `founder@0.4+french@1.2` — exact rank-concatenated blend of two cartridges (`6.5 ms` on cached L24-attn slots).
+
+In Imprint Studio, click **Blend** in the Studio toolbar to mix compatible souls with live weight sliders and a rank budget meter.
+
+!!! warning "Blend weights do not auto-normalize update magnitude"
+    Two souls trained with different step counts or KL shifts can have very different weight norms. In an M4 Pro check combining `founder.soul` (`KL 1.41 -> 0.39`) and `french.soul` (`KL 0.27 -> 0.02`), symmetric weights (`0.7 / 0.7` and `1.0 / 1.0`) let the larger-delta English voice override French (`0/8` French). Use asymmetric weights when blending a heavy voice with a lighter one.
+
+## Share and back up souls
+
+- **Share one voice:** hand over the `.soul` file (download from **Souls** in Studio or copy from `data/cartridges/objects/<sha256>.soul`). A `.soul` file contains **zero raw training text or facts** — only PorTAL weights, manifest metadata, and an optional `card.md` specimen sheet.
+- **Back up an entire workspace:** stop `imprint serve` / `imprint ui` and copy `IMPRINT_DATA_DIR` (see [Data folder](../reference/data-folder.md)).
+- **Separate fact ledgers:** if two characters or assistants need separate SQLite fact ledgers, keep them in separate `IMPRINT_DATA_DIR` folders.
+
+Only build or share souls from writing you own or have permission to use.
