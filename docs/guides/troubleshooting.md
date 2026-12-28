@@ -17,6 +17,7 @@ A `.soul` cartridge pins both the base model ID and 40-hex Hugging Face snapshot
 ## "Compile failed" or "Rolled back"
 
 - **Compile failed:** inspect the error detail in the **Souls** compile jobs tray or `GET /v1/compile/{job_id}`. Check that the alias is lowercase (`[a-z][a-z0-9_-]{0,47}`, not `base`) and that you passed `--replace` if overwriting an existing alias.
+- **`training_rejected`:** the eval gate rolled training back because NLL worsened, KL drift exceeded the ceiling, or the loss became NaN. No soul is written, and with `--replace` the existing soul is kept. Use 20–36 example replies, or lower `--lr` if you raised it.
 - **Consolidation rolled back:** the eval gate restored the previous adapter because NLL worsened or KL drift exceeded the ceiling. Add fresh corrections, lower **Steps**, or keep `kl_weight >= 0.3`.
 
 ## The reply loops or repeats tokens

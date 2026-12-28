@@ -77,6 +77,7 @@ ERROR_STATUS_MAP: dict[str, int] = {
     "invalid_tensor": 422,
     "digest_mismatch": 422,
     "unsupported_format": 422,
+    "training_rejected": 422,
     "queue_full": 429,
     "insufficient_memory": 503,
     "engine_unavailable": 503,
