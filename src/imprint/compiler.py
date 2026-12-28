@@ -37,6 +37,7 @@ from imprint.sdft import (
 )
 
 DEFAULT_MINIMAL_SYSTEM = "Reply to the user."
+MAX_COMPILE_KL_DRIFT = 2.5
 
 
 def format_chat_messages(tokenizer: Any, messages: Sequence[tuple[str, str]]) -> str:
@@ -244,7 +245,7 @@ def compile_portal_cartridge(
                 )
                 for p, r in req.examples
             ]
-            run_sdft_consolidation(
+            metrics = run_sdft_consolidation(
                 candidate,
                 tokenizer,
                 examples,
@@ -253,9 +254,16 @@ def compile_portal_cartridge(
                 steps=req.steps,
                 lr=req.lr,
                 kl_weight=req.kl_weight,
-                max_kl_gate=2.5,
+                max_kl_gate=MAX_COMPILE_KL_DRIFT,
                 cancel=cancel,
             )
+            if not metrics.promoted:
+                raise make_error(
+                    "training_rejected",
+                    f"Training was rolled back by the eval gate (NLL {metrics.nll_before:.2f} -> "
+                    f"{metrics.nll_after:.2f}, KL drift {metrics.kl_drift:.2f}, limit {MAX_COMPILE_KL_DRIFT}). "
+                    "No soul was written. Add more example replies or lower the learning rate.",
+                )
         else:
             train_prompts = list(req.train_prompts) or [ex.prompt for ex in FOUNDER_VOICE_TRAIN]
             pairs = [(req.teacher_prompt.strip(), msg) for msg in train_prompts]

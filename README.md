@@ -172,7 +172,7 @@ Imprint trains a 256-float latent vector and small adapter generator based on [P
 
 ```bash
 uv sync --extra dev --group docs
-uv run pytest                  # 128 tests (~4 s on Apple Silicon; MLX tests require macOS arm64; E2E uses mock)
+uv run pytest                  # 129 tests (~4 s on Apple Silicon; MLX tests require macOS arm64; E2E uses mock)
 uv run ruff check .            # lint
 uv run mkdocs build --strict   # docs build
 ```
