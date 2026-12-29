@@ -96,7 +96,7 @@ def eval_arm(
     qa_hits = 0
     qa_samples = []
     for q, ans in GENERIC_QA:
-        out, _, _, _ = gen_once(handle.model, tokenizer, sys_prompt, q, max_tokens=48)
+        out, _, _, _ = gen_once(handle.model, tokenizer, sys_prompt, q, max_tokens=256)
         matched = qa_answer_matches(out, ans)
         if matched:
             qa_hits += 1

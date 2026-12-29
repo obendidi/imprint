@@ -102,6 +102,17 @@ def test_cli_init_new_dry_run_and_help(
     assert "imperative rules" in captured.err
     assert "Redactions: 1" in captured.out
     assert "ghp_" not in captured.out
+    assert "fast (32 steps" in captured.out
+
+    # --recipe deep defaults to 144 steps; explicit --steps overrides
+    rc3 = cli.main(["--data-dir", str(tmp_path / "d16"), "new", "wenna", str(src), "--recipe", "deep", "--dry-run"])
+    assert rc3 == 0
+    assert "deep (144 steps" in capsys.readouterr().out
+    rc4 = cli.main(
+        ["--data-dir", str(tmp_path / "d16"), "new", "wenna", str(src), "--recipe", "deep", "--steps", "64", "--dry-run"]
+    )
+    assert rc4 == 0
+    assert "deep (64 steps" in capsys.readouterr().out
 
 
 def test_cli_chat_slash_commands_and_fix_queue(tmp_path: Path) -> None:

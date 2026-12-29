@@ -54,7 +54,7 @@ def score_arm(llm: Any, tokenizer: Any, lora: Any) -> dict[str, Any]:
 
     qa_outs = llm.generate(
         [chat_prompt(tokenizer, q) for q, _ in GENERIC_QA],
-        SamplingParams(temperature=0.0, max_tokens=48),
+        SamplingParams(temperature=0.0, max_tokens=256),
         lora_request=lora,
         use_tqdm=False,
     )

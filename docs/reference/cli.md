@@ -30,13 +30,13 @@ Detects physical RAM (`16–24 GiB` -> `Llama-3.2-3B-Instruct-4bit`, `32 GiB` ->
 
 ```bash
 uv run imprint new <name> <source> \
-  [--recipe fast|deep] [--steps 32] [--lr 4e-4] [--kl-weight 0.3] \
+  [--recipe fast|deep] [--steps N] [--lr 4e-4] [--kl-weight 0.3] \
   [--no-card] [--replace] [--dry-run] [--model MODEL_ID] [--force]
 ```
 
 - `name`: lowercase soul alias (`[a-z][a-z0-9_-]{0,47}`, reserving `base`).
 - `source`: `.txt` / `.md` (replies separated by blank lines) or `.jsonl` (`{"prompt": "...", "response": "..."}`). Common secret tokens (OpenAI, Anthropic, GitHub, Hugging Face, AWS, Slack, Google API keys, PEM blocks, emails, phone numbers) are scrubbed before training; `--dry-run` prints the scrubbed preview and redaction count without loading a model.
-- `--recipe fast` trains the 8-layer MLP/shared-expert PorTAL adapter; `--recipe deep` trains 24 layers with attention + MLP + router bias and neutral QA anchors.
+- `--recipe fast` trains the 8-layer MLP/shared-expert PorTAL adapter (default `32` steps); `--recipe deep` runs 24-layer attention + MLP + router-bias context distillation with 16 disjoint neutral QA anchors (default `144` steps).
 - Warns if the input looks like imperative rules rather than example replies in a voice.
 
 ## `imprint chat`

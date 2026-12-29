@@ -239,7 +239,7 @@ def generic_qa_with_replies(
     hits = 0
     samples: list[dict[str, Any]] = []
     for question, answer in GENERIC_QA:
-        out, _, _, _ = gen_once(handle.model, tokenizer, sys_prompt, question, max_tokens=48)
+        out, _, _, _ = gen_once(handle.model, tokenizer, sys_prompt, question, max_tokens=256)
         matched = qa_answer_matches(out, answer)
         hits += int(matched)
         samples.append({"question": question, "expected": answer, "reply": out, "matched": matched})

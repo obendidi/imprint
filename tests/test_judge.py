@@ -154,3 +154,12 @@ def test_qa_answer_matches_rejects_partial_number_and_substring_false_positives(
     assert qa_answer_matches("Mars is the Red Planet.", "mars") is True
     assert qa_answer_matches("A marsh is a wetland.", "mars") is False
     assert qa_answer_matches("Tokyo.", "tokyo") is True
+    # Spelled-out standalone integer words pass without introducing substring false positives
+    assert qa_answer_matches("Eight.", "8") is True
+    assert qa_answer_matches("It handles thirty requests.", "30") is True
+    assert qa_answer_matches("Two hundred and forty.", "240") is True
+    assert qa_answer_matches("Zero degrees.", "0") is True
+    assert qa_answer_matches("It handles thirty requests.", "3") is False
+    assert qa_answer_matches("Thirteen items.", "3") is False
+    assert qa_answer_matches("A nonzero value.", "0") is False
+    assert qa_answer_matches("Pitch a tent.", "10") is False

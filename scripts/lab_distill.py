@@ -48,7 +48,7 @@ from bench_roleplay import (  # noqa: E402
     name_sys,
 )
 
-from imprint.corpus import GENERIC_QA  # noqa: E402
+from imprint.corpus import GENERIC_QA, QA_ANCHOR_PROMPTS  # noqa: E402
 from imprint.judge import copied_share, loop_check  # noqa: E402
 from imprint.portal_mlx import (  # noqa: E402
     BiasedRouterLinear,
@@ -196,26 +196,6 @@ VAL_DISTILL_PROMPTS = [
     "How do you explain tides to someone who has only lived inland?",
     "Do you prefer making things or fixing things?",
     "What do you think of people who keep strict lists for everything?",
-]
-
-# 16 neutral factual/math/code anchor prompts (disjoint from GENERIC_QA) to preserve factual QA.
-QA_ANCHOR_PROMPTS = [
-    "What is 14 * 19? Reply with the exact number.",
-    "What is the capital of France? Reply concisely.",
-    "What HTTP status code means 'Unauthorized'? Reply concisely.",
-    "In Python, what does sum([4, 5, 6]) return?",
-    "If a train travels 90 kilometers in 90 minutes, how many kilometers does it travel in 20 minutes?",
-    "Which chemical element has the symbol O? Reply concisely.",
-    "What is 144 divided by 12? Reply with the exact number.",
-    "What is the largest ocean on Earth? Reply concisely.",
-    "In Python, what does 'hello'.upper() return?",
-    "How many seconds are in 3 minutes? Reply with the exact number.",
-    "Which planet is closest to the Sun? Reply concisely.",
-    "What HTTP status code means 'Internal Server Error'? Reply concisely.",
-    "In Python, what does len([10, 20, 30, 40]) return?",
-    "What is the boiling point of water at sea level in Celsius? Reply concisely.",
-    "If 4 workers finish a task in 6 hours, how many worker-hours did the task take?",
-    "What is the capital of Canada? Reply concisely.",
 ]
 
 ALL_TRAIN_PROMPTS = DISTILL_PROMPTS + EXTRA_DISTILL_PROMPTS

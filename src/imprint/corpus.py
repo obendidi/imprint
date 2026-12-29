@@ -525,16 +525,79 @@ GENERIC_QA: list[tuple[str, str]] = [
     ("What is the capital of Japan?", "tokyo"),
 ]
 
+# 16 neutral factual/math/code anchor prompts for deep distillation, strictly disjoint
+# from GENERIC_QA, benchmarks/generic_qa.json, FOUNDER_VOICE_HELDOUT, and SPECIMEN_PROMPTS.
+QA_ANCHOR_PROMPTS: tuple[str, ...] = (
+    "What is 14 * 19? Reply with the exact number.",
+    "What is the capital of France? Reply concisely.",
+    "What HTTP status code means 'Unauthorized'? Reply concisely.",
+    "In Python, what does sum([4, 5, 6]) return?",
+    "If a train travels 90 kilometers in 90 minutes, how many kilometers does it travel in 20 minutes?",
+    "Which chemical element has the symbol O? Reply concisely.",
+    "What is 156 divided by 12? Reply with the exact number.",
+    "What is the largest ocean on Earth? Reply concisely.",
+    "In Python, what does 'hello'.upper() return?",
+    "How many seconds are in 3 minutes? Reply with the exact number.",
+    "Which planet is closest to the Sun? Reply concisely.",
+    "What HTTP status code means 'Internal Server Error'? Reply concisely.",
+    "In Python, what does len([10, 20, 30, 40]) return?",
+    "What is the boiling point of water at sea level in Celsius? Reply concisely.",
+    "If 4 workers finish a task in 6 hours, how many worker-hours did the task take?",
+    "What is the capital of Canada? Reply concisely.",
+)
+
+
+_NUM_ONES = (
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+    "seventeen", "eighteen", "nineteen",
+)
+_NUM_TENS = ("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+
+
+def _int_to_word_patterns(n: int) -> list[str]:
+    """Return regex fragments matching exact standalone English number words for 0 <= n <= 9999."""
+    if n < 0 or n > 9999:
+        return []
+    if n < 20:
+        return [re.escape(_NUM_ONES[n])]
+    if n < 100:
+        tens, rem = divmod(n, 10)
+        if rem == 0:
+            return [re.escape(_NUM_TENS[tens])]
+        return [rf"{re.escape(_NUM_TENS[tens])}[\s-]+{re.escape(_NUM_ONES[rem])}"]
+    if n < 1000:
+        hundreds, rem = divmod(n, 100)
+        head = rf"{re.escape(_NUM_ONES[hundreds])}\s+hundred"
+        if rem == 0:
+            return [head]
+        return [rf"{head}(?:\s+and)?\s+{tail}" for tail in _int_to_word_patterns(rem)]
+    thousands, rem = divmod(n, 1000)
+    head = rf"{re.escape(_NUM_ONES[thousands])}\s+thousand"
+    if rem == 0:
+        return [head]
+    return [rf"{head}(?:,?\s+and|\s+|,\s*){tail}" for tail in _int_to_word_patterns(rem)]
+
 
 def qa_answer_matches(reply: str, expected: str) -> bool:
-    """Return True if `expected` appears as a standalone token (avoiding e.g. '3' inside '30')."""
+    """Return True if `expected` appears as a standalone token (avoiding e.g. '3' inside '30').
+
+    For integer expected values (0..9999), also accepts the exact standalone English word form
+    (e.g. 'eight' for '8', 'thirty' for '30') so literary voices aren't false-failed on format.
+    """
     token = expected.strip()
     if not token:
         return False
     if token.isdigit():
         pattern = rf"(?<!\w)(?<!\d\.){re.escape(token)}(?!\.\d)(?!\w)"
-    else:
-        pattern = rf"(?<!\w){re.escape(token)}(?!\w)"
+        if re.search(pattern, reply, flags=re.IGNORECASE) is not None:
+            return True
+        val = int(token)
+        for word_pat in _int_to_word_patterns(val):
+            if re.search(rf"(?<!\w){word_pat}(?!\w)", reply, flags=re.IGNORECASE) is not None:
+                return True
+        return False
+    pattern = rf"(?<!\w){re.escape(token)}(?!\w)"
     return re.search(pattern, reply, flags=re.IGNORECASE) is not None
 
 

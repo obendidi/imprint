@@ -6,6 +6,7 @@ router bias + QA anchors), Gemma-4 control-token logit masking, and online 3x n-
 
 from __future__ import annotations
 
+import random
 import threading
 from collections.abc import Sequence
 from pathlib import Path
@@ -20,7 +21,7 @@ from imprint.contracts import (
     CompileSpec,
     make_error,
 )
-from imprint.corpus import FOUNDER_VOICE_TRAIN, GENERIC_QA, TrainingExample
+from imprint.corpus import FOUNDER_VOICE_TRAIN, QA_ANCHOR_PROMPTS, TrainingExample
 from imprint.platonic import resolve_gemma4_control_token_ids
 from imprint.portal_mlx import (
     PorTALHandle,
@@ -38,6 +39,36 @@ from imprint.sdft import (
 
 DEFAULT_MINIMAL_SYSTEM = "Reply to the user."
 MAX_COMPILE_KL_DRIFT = 2.5
+
+
+def _build_example_distill_pairs(
+    examples: Sequence[tuple[str, str]],
+    train_prompts: Sequence[str],
+    *,
+    teacher_prompt: str = "",
+    minimal_system_prompt: str = DEFAULT_MINIMAL_SYSTEM,
+    max_examples_per_prompt: int = 8,
+    shared_draws: int = 4,
+    seed: int = 0,
+) -> list[tuple[str, str]]:
+    """Build non-reciting example-conditioned `(teacher_system, prompt)` pairs for deep distillation."""
+    replies = [r.strip() for _, r in examples if r.strip()]
+    if not replies:
+        return []
+    extra_hint = teacher_prompt.strip()
+    k = min(max_examples_per_prompt, len(replies))
+    n_pools = 1 if len(replies) <= k else max(1, min(shared_draws, len(train_prompts)))
+    rng = random.Random(seed)
+    sys_pool: list[str] = []
+    for _ in range(n_pools):
+        sample = replies if len(replies) <= k else rng.sample(replies, k)
+        joined = "\n".join(f"- {line}" for line in sample)
+        header = f"{minimal_system_prompt}\n\n{extra_hint}" if extra_hint else minimal_system_prompt
+        sys_pool.append(
+            f"{header}\n\nYou speak in the same voice as these lines you have said:\n{joined}\n\n"
+            "Answer the message in your own words and in this voice. Do not quote these lines."
+        )
+    return [(sys_pool[i % len(sys_pool)], msg) for i, msg in enumerate(train_prompts)]
 
 
 def format_chat_messages(tokenizer: Any, messages: Sequence[tuple[str, str]]) -> str:
@@ -236,7 +267,7 @@ def compile_portal_cartridge(
             use_router_bias=use_router_bias,
             include_attn=include_attn,
         )
-        if req.examples:
+        if req.examples and req.recipe == "fast":
             examples = [
                 TrainingExample(
                     prompt=p,
@@ -266,7 +297,20 @@ def compile_portal_cartridge(
                 )
         else:
             train_prompts = list(req.train_prompts) or [ex.prompt for ex in FOUNDER_VOICE_TRAIN]
-            pairs = [(req.teacher_prompt.strip(), msg) for msg in train_prompts]
+            if req.examples:
+                pairs = _build_example_distill_pairs(
+                    req.examples,
+                    train_prompts,
+                    teacher_prompt=req.teacher_prompt,
+                    minimal_system_prompt=minimal_system_prompt,
+                )
+                if not pairs:
+                    raise make_error(
+                        "invalid_request",
+                        "CompileSpec requires at least one non-empty example reply or `teacher_prompt`.",
+                    )
+            else:
+                pairs = [(req.teacher_prompt.strip(), msg) for msg in train_prompts]
             train_items, _, _ = precompute_distillation_cache(
                 candidate,
                 tokenizer,
@@ -281,7 +325,7 @@ def compile_portal_cartridge(
                 raise InterruptedError("Cartridge compilation cancelled after teacher cache.")
             anchor_items = None
             if req.recipe == "deep":
-                anchor_pairs = [(minimal_system_prompt, q) for q, _ in GENERIC_QA]
+                anchor_pairs = [(minimal_system_prompt, q) for q in QA_ANCHOR_PROMPTS]
                 anchor_items, _, _ = precompute_distillation_cache(
                     candidate,
                     tokenizer,

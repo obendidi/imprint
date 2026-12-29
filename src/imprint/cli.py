@@ -50,7 +50,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_new.add_argument("name", help="Soul alias (lowercase, e.g. wenna)")
     p_new.add_argument("source", type=Path, help="Path to example replies (.txt, .md, .jsonl)")
     p_new.add_argument("--recipe", choices=("fast", "deep"), default="fast", help="Training recipe (default: fast L8)")
-    p_new.add_argument("--steps", type=int, default=32, help="Optimization steps")
+    p_new.add_argument("--steps", type=int, default=None, help="Optimization steps (default: 32 for fast, 144 for deep)")
     p_new.add_argument("--lr", type=float, default=4e-4, help="Learning rate")
     p_new.add_argument("--kl-weight", type=float, default=0.3, help="KL regularization weight")
     p_new.add_argument("--no-card", action="store_true", help="Skip generating specimen card.md")
@@ -262,11 +262,12 @@ def _cmd_new(cfg: Settings, args: argparse.Namespace) -> int:
             "Souls learn how to talk; keep rules and facts in text or the fact ledger.",
             file=sys.stderr,
         )
+    steps = args.steps if args.steps is not None else (144 if args.recipe == "deep" else 32)
     if args.dry_run:
         print(f"Dry run for soul '{args.name}' from {args.source}")
         print(f"  Examples:   {len(pairs)}")
         print(f"  Redactions: {redactions} secret(s) scrubbed")
-        print(f"  Recipe:     {args.recipe} ({args.steps} steps, lr={args.lr}, kl={args.kl_weight})")
+        print(f"  Recipe:     {args.recipe} ({steps} steps, lr={args.lr}, kl={args.kl_weight})")
         for i, (_, r) in enumerate(pairs[:3], 1):
             preview = r.replace("\n", " ")[:90]
             print(f"  Sample {i}:   {preview}")
@@ -287,14 +288,14 @@ def _cmd_new(cfg: Settings, args: argparse.Namespace) -> int:
             name=args.name,
             base=engine.base_ref(),
             examples=tuple(pairs),
-            steps=args.steps,
+            steps=steps,
             lr=args.lr,
             kl_weight=args.kl_weight,
             recipe=args.recipe,
             include_card=not args.no_card,
             replace=args.replace,
         )
-        print(f"Training soul '{args.name}' ({len(pairs)} examples, recipe={args.recipe}, steps={args.steps})...")
+        print(f"Training soul '{args.name}' ({len(pairs)} examples, recipe={args.recipe}, steps={steps})...")
         art = engine.compile_cartridge(spec, dest, threading.Event())
         installed = reg.install(art.path, name=args.name, replace=args.replace)
         if dest.exists() and dest != installed.path:

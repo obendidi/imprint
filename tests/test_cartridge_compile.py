@@ -354,3 +354,154 @@ def test_mlx_base_ref_loads_uncached_hf_model_and_slot_cache_avoids_rereads(
     eng._materialize_terms_locked((Term(art, 1.0),))
     eng._materialize_terms_locked((Term(art, 0.5),))
     assert read_calls == 1
+
+
+def test_deep_recipe_anchors_are_disjoint_from_eval_sets() -> None:
+    import json
+
+    from imprint.contracts import SPECIMEN_PROMPTS
+    from imprint.corpus import FOUNDER_VOICE_HELDOUT, GENERIC_QA, QA_ANCHOR_PROMPTS
+
+    def _stem(text: str) -> str:
+        return text.split("?")[0].strip().lower()
+
+    assert len(QA_ANCHOR_PROMPTS) == 16
+    anchor_stems = {_stem(q) for q in QA_ANCHOR_PROMPTS}
+    assert len(anchor_stems) == len(QA_ANCHOR_PROMPTS)
+
+    eval_stems = {_stem(q) for q, _ in GENERIC_QA}
+    eval_stems |= {_stem(ex.prompt) for ex in FOUNDER_VOICE_HELDOUT}
+    eval_stems |= {_stem(p) for p in SPECIMEN_PROMPTS}
+    bench_qa_path = Path(__file__).resolve().parents[1] / "benchmarks" / "generic_qa.json"
+    if bench_qa_path.is_file():
+        bench_items = json.loads(bench_qa_path.read_text(encoding="utf-8"))["items"]
+        eval_stems |= {_stem(item["prompt"]) for item in bench_items}
+
+    assert anchor_stems.isdisjoint(eval_stems), f"Anchor/eval leak: {anchor_stems & eval_stems}"
+
+
+def test_deep_recipe_uses_disjoint_qa_anchors_not_generic_qa(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import imprint.compiler as compiler_mod
+    from imprint.contracts import BaseRef
+    from imprint.corpus import GENERIC_QA, QA_ANCHOR_PROMPTS
+    from imprint.sdft import DistillationCacheItem, DistillationMetrics
+
+    mx.random.seed(21)
+    model = _ToyDenseLM(vocab=128, d=16, inter=8, n_layers=3, model_type="llama")
+    tok = _ToyVocabTokenizer(gemma_style=False)
+    active = attach_portal_to_mlx_model(
+        model, last_n_layers=2, rank=2, latent_dim=8, hidden_dim=16, canonical_dim=4
+    )
+
+    seen_calls: list[tuple[bool, list[str]]] = []
+
+    def _fake_precompute(handle, tokenizer, pairs, *, is_anchor=False, **kwargs):
+        seen_calls.append((bool(is_anchor), [msg for _, msg in pairs]))
+        return [DistillationCacheItem(s_ids=[2, 3, 4], s_start=2, is_anchor=is_anchor)], 0.0, 0.0
+
+    def _fake_train(handle, train_items, *, anchor_items=None, **kwargs):
+        return DistillationMetrics(
+            steps=1,
+            teacher_replies=len(train_items),
+            kl_first=0.5,
+            kl_last=0.2,
+            wall_seconds=0.01,
+            loss_curve=[0.5, 0.2],
+            anchor_replies=len(anchor_items or []),
+        )
+
+    monkeypatch.setattr(compiler_mod, "precompute_distillation_cache", _fake_precompute)
+    monkeypatch.setattr(compiler_mod, "train_from_distillation_cache", _fake_train)
+
+    req = CompileSpec(
+        name="deep-check",
+        base=BaseRef("mlx-community/Llama-3.2-3B-Instruct-4bit", "b" * 40),
+        teacher_prompt="Speak concisely.",
+        train_prompts=("Should we ship now?",),
+        steps=2,
+        lr=1e-3,
+        recipe="deep",
+        include_card=False,
+    )
+    dest = tmp_path / "deep.soul"
+    compile_portal_cartridge(model, tok, active, req, dest, threading.Event())
+    assert dest.is_file()
+
+    anchor_calls = [msgs for is_anc, msgs in seen_calls if is_anc]
+    assert len(anchor_calls) == 1
+    assert tuple(anchor_calls[0]) == QA_ANCHOR_PROMPTS
+    generic_questions = {q for q, _ in GENERIC_QA}
+    assert generic_questions.isdisjoint(set(anchor_calls[0]))
+
+
+def test_deep_recipe_with_examples_runs_context_distillation_and_disjoint_anchors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import imprint.compiler as compiler_mod
+    from imprint.contracts import BaseRef
+    from imprint.corpus import QA_ANCHOR_PROMPTS
+    from imprint.sdft import DistillationCacheItem, DistillationMetrics
+
+    mx.random.seed(23)
+    model = _ToyDenseLM(vocab=128, d=16, inter=8, n_layers=3, model_type="llama")
+    tok = _ToyVocabTokenizer(gemma_style=False)
+    active = attach_portal_to_mlx_model(
+        model, last_n_layers=2, rank=2, latent_dim=8, hidden_dim=16, canonical_dim=4
+    )
+
+    def _forbid_sft(*args, **kwargs):
+        raise AssertionError("deep recipe with examples must distill, not run raw SFT")
+
+    seen: list[tuple[bool, list[tuple[str, str]]]] = []
+
+    def _fake_precompute(handle, tokenizer, pairs, *, is_anchor=False, **kwargs):
+        seen.append((bool(is_anchor), list(pairs)))
+        return [DistillationCacheItem(s_ids=[2, 3, 4], s_start=2, is_anchor=is_anchor)], 0.0, 0.0
+
+    def _fake_train(handle, train_items, *, anchor_items=None, grad_accum=1, **kwargs):
+        assert anchor_items is not None
+        assert grad_accum == 4
+        return DistillationMetrics(
+            steps=2,
+            teacher_replies=len(train_items),
+            kl_first=0.5,
+            kl_last=0.2,
+            wall_seconds=0.01,
+            loss_curve=[0.5, 0.2],
+            anchor_replies=len(anchor_items),
+        )
+
+    monkeypatch.setattr(compiler_mod, "run_sdft_consolidation", _forbid_sft)
+    monkeypatch.setattr(compiler_mod, "precompute_distillation_cache", _fake_precompute)
+    monkeypatch.setattr(compiler_mod, "train_from_distillation_cache", _fake_train)
+
+    req = CompileSpec(
+        name="wenna-deep",
+        base=BaseRef("mlx-community/Llama-3.2-3B-Instruct-4bit", "c" * 40),
+        examples=(
+            ("Reply to the user.", "Trim the wick before dusk."),
+            ("Reply to the user.", "Check the shutters when the gale turns."),
+        ),
+        train_prompts=("What do you make of phones?", "Is it ever right to lie?"),
+        steps=4,
+        lr=4e-4,
+        recipe="deep",
+        include_card=False,
+    )
+    dest = tmp_path / "wenna-deep.soul"
+    compile_portal_cartridge(model, tok, active, req, dest, threading.Event())
+    assert dest.is_file()
+
+    teacher_calls = [pairs for is_anc, pairs in seen if not is_anc]
+    anchor_calls = [pairs for is_anc, pairs in seen if is_anc]
+    assert len(teacher_calls) == 1
+    assert [msg for _, msg in teacher_calls[0]] == [
+        "What do you make of phones?",
+        "Is it ever right to lie?",
+    ]
+    assert "Trim the wick before dusk." in teacher_calls[0][0][0]
+    assert "Do not quote these lines." in teacher_calls[0][0][0]
+    assert len(anchor_calls) == 1
+    assert tuple(msg for _, msg in anchor_calls[0]) == QA_ANCHOR_PROMPTS

@@ -56,7 +56,7 @@ def score_arm(url: str, scale: float) -> dict[str, Any]:
     qa_hits = 0
     qa_samples = []
     for q, ans in GENERIC_QA:
-        text = (chat(url, q, scale=scale, max_tokens=48)["choices"][0]["message"].get("content") or "").strip()
+        text = (chat(url, q, scale=scale, max_tokens=256)["choices"][0]["message"].get("content") or "").strip()
         matched = qa_answer_matches(text, ans)
         qa_hits += int(matched)
         qa_samples.append({"question": q, "expected": ans, "reply": text, "matched": matched})

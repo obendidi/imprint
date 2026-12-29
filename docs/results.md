@@ -90,6 +90,7 @@ Full breakdown: [Platonic Soul benchmark report](platonic-soul-results.md).
 ## What these numbers do not show
 
 - **Small test sets:** 8 unseen voice questions, 10 extraction probes, 4 unseen hub personas.
+- **Historical `5/6 -> 6/6` QA rows:** earlier benchmark runs capped `GENERIC_QA` at `max_tokens=48`, which truncated base Qwen3.6 mid-derivation on Q5 (`120 req/min in 15s`); at `max_tokens=256`, base Qwen3.6 scores `6/6` on `GENERIC_QA` and `18/18` on disjoint unseen QA. The v1 `deep` compiler now anchors on 16 strictly disjoint `QA_ANCHOR_PROMPTS` rather than `GENERIC_QA`, and the benchmark scripts now use `max_tokens=256`.
 - **No human raters:** automated rubrics and cross-family / frontier LLM judges stand in for human evaluation.
 - **Likelihood is not generated text (hub):** 0-step hub steering shifts reply likelihoods strongly, while generated format adherence was `0.175` on Gemma-4.
 - **Single machine:** all MLX runs executed on one M4 Pro (48 GB); 16 GB memory tests used an enforced `10.5 GiB` MLX limit on that host.
